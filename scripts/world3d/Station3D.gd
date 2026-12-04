@@ -20,6 +20,7 @@ var _indicator: StationIndicator
 var _glow_tween: Tween
 var _bounce_tween: Tween
 var needed_only := false
+var body: StaticBody3D
 ## Height (m) of the station's task bubble; speech bubbles sit above it.
 var speech_height := 2.0
 var hovered := false
@@ -83,6 +84,13 @@ func speech_side() -> float:
 	return 0.0
 
 
+## Turns the collider on or off (e.g. the vault door once it is open).
+func set_solid(on: bool) -> void:
+	if body == null:
+		return
+	body.collision_layer = LAYER_WORLD if on else 0
+
+
 func has_player(player: Node3D) -> bool:
 	return players_in_zone.has(player)
 
@@ -95,12 +103,13 @@ func show_progress(ratio: float) -> void:
 func _process(_delta: float) -> void:
 	if _indicator == null:
 		return
-	var needed := QuestManager.is_station_needed(station_id)
+	var needed := QuestManager.is_station_needed(station_id) or Campaign.is_station_needed(station_id)
 	if needed_only:
 		visual_root.visible = QuestManager.is_station_involved(station_id) # e.g. the stain exists while its quest is active
 	var icon: Texture2D = null
 	if needed:
-		icon = Item3D.ICONS.get(QuestManager.icon_item_for(station_id))
+		var quest_icon := QuestManager.icon_item_for(station_id)
+		icon = Item3D.ICONS.get(quest_icon if quest_icon != &"" else Campaign.icon_item_for(station_id))
 	_indicator.set_task(needed, icon, not players_in_zone.is_empty())
 	_indicator.set_progress(_progress, Time.get_ticks_msec() - _progress_stamp < 150)
 
@@ -108,7 +117,7 @@ func _process(_delta: float) -> void:
 # --- construction ------------------------------------------------------------
 
 func _add_collider(size: Vector2, height: float) -> void:
-	var body := StaticBody3D.new()
+	body = StaticBody3D.new()
 	body.name = "Collider"
 	body.collision_layer = LAYER_WORLD
 	body.collision_mask = 0

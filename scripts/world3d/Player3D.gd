@@ -17,7 +17,19 @@ extends CharacterBody3D
 ## Metres walked per full stride; keeps the leg swing in step with the ground speed.
 @export var stride_length: float = 1.9
 
+## false in the heist: the left mouse button shoots there instead of walking.
+@export var mouse_control: bool = true
+signal health_changed(value: float, max_value: float)
+signal died
+
 var held_item: Item3D = null
+## While set (a direction on the ground), the husband looks that way instead of where he walks (aiming).
+var look_override: Variant = null
+var health := 100.0
+var max_health := 100.0
+var dead := false
+## Cartoon-style recovery: after a few quiet seconds the health slowly comes back.
+var _since_hit := 99.0
 var carry_point: Marker3D
 
 var _prefix := "p1_"
@@ -94,7 +106,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
-	if GameManager.is_playing():
+	if GameManager.is_playing() and not dead:
 		input = Input.get_vector(_prefix + "move_left", _prefix + "move_right", _prefix + "move_up", _prefix + "move_down")
 	if input != Vector2.ZERO:
 		_cancel_nav() # keyboard wins over the mouse
@@ -115,7 +127,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	position.y = 0.0
 
-	if dir != Vector3.ZERO:
+	if look_override != null:
+		var look: Vector3 = look_override
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(look.x, look.z), 1.0 - exp(-25.0 * delta))
+	elif dir != Vector3.ZERO:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-turn_speed * delta))
 	_animate(delta)
 	_update_interaction(delta)
@@ -191,6 +206,8 @@ func _update_interaction(delta: float) -> void:
 		var station := _current_station()
 		if station != null:
 			var result := QuestManager.try_work(station.station_id, held_item_id(), delta)
+			if result.is_empty():
+				result = Campaign.try_work(station.station_id, held_item_id(), delta)
 			if not result.is_empty():
 				Sfx.set_working(self, not result["done"])
 				station.show_progress(result["progress"])
@@ -231,7 +248,7 @@ func _current_station() -> Station3D:
 		var station := node as Station3D
 		if station == null or not station.has_player(self):
 			continue
-		var can := QuestManager.can_work(station.station_id, held_item_id())
+		var can := QuestManager.can_work(station.station_id, held_item_id()) or Campaign.can_work(station.station_id, held_item_id())
 		var d := Vector2(station.global_position.x - global_position.x, station.global_position.z - global_position.z).length()
 		if (can and not best_can) or (can == best_can and d < best_dist):
 			best_dist = d
@@ -257,7 +274,7 @@ func _nearest_item() -> Item3D:
 # --- Mouse -----------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if player_id != 1 or not GameManager.is_playing():
+	if player_id != 1 or not mouse_control or not GameManager.is_playing():
 		return
 	if event is InputEventMouseButton:
 		var click := event as InputEventMouseButton
@@ -280,7 +297,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_nav_floor(floor_point)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if player_id == 1 and not dead:
+		_since_hit += delta
+		if health < max_health and _since_hit > 4.0 and GameManager.is_playing():
+			heal(7.0 * delta)
 	if player_id != 1:
 		return
 	_update_hover()
@@ -475,3 +496,26 @@ func _update_marker() -> void:
 		_marker.global_position = Vector3(_nav_target.x, 0.03, _nav_target.z)
 		var pulse := 1.0 + sin(Time.get_ticks_msec() / 120.0) * 0.12
 		_marker.scale = Vector3(pulse, 1.0, pulse)
+
+
+# --- Health (used in the heist) ---------------------------------------------------------
+
+func take_damage(amount: float, _from_dir: Vector3 = Vector3.ZERO) -> void:
+	if dead or not GameManager.is_playing():
+		return
+	_since_hit = 0.0
+	health = maxf(health - amount, 0.0)
+	health_changed.emit(health, max_health)
+	# A quick flash of the body so a hit can be seen.
+	_visual.scale = Vector3(1.12, 0.9, 1.12)
+	if health <= 0.0:
+		dead = true
+		died.emit()
+		var tw := create_tween()
+		tw.tween_property(_visual, "rotation:x", -1.45, 0.35)
+		tw.parallel().tween_property(_visual, "position:y", -0.1, 0.35)
+
+
+func heal(amount: float) -> void:
+	health = minf(health + amount, max_health)
+	health_changed.emit(health, max_health)

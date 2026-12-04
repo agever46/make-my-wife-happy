@@ -3,7 +3,16 @@ extends Node3D
 ## Turns HouseLayout (grid data) into 3D: floor tiles per zone, cut-away walls with a doorframe,
 ## half walls, furniture and stations. Everything snaps to the 1 m grid, so nothing overlaps.
 
-const T := HouseLayout.WALL_THICKNESS
+## Which layout to build (HouseLayout for the home, BankLayout for the heist). Both expose the same constants.
+var layout: GDScript = HouseLayout
+var T := 0.4
+var _wall_height := 2.4
+var _front_wall_height := 0.55
+var _interior_chars := "kwD"
+var _floors := {}
+var _partitions: Array = []
+var _stations: Array = []
+var _props: Array = []
 
 const KITCHEN_A := Color(0.5, 0.72, 0.7)
 const KITCHEN_B := Color(0.64, 0.82, 0.8)
@@ -21,10 +30,20 @@ const WALL_LOW := Color(0.86, 0.68, 0.5)
 const FRAME := Color(0.62, 0.42, 0.26)
 const EARTH := Color(0.36, 0.26, 0.24)
 
-var _map: Array = HouseLayout.MAP
+var _map: Array = []
 
 
 func build() -> void:
+	var c := layout.get_script_constant_map()
+	_map = c["MAP"]
+	T = c["WALL_THICKNESS"]
+	_wall_height = c["WALL_HEIGHT"]
+	_front_wall_height = c["FRONT_WALL_HEIGHT"]
+	_interior_chars = c.get("INTERIOR", "kwD")
+	_floors = c.get("FLOORS", {})
+	_partitions = c["PARTITIONS"]
+	_stations = c["STATIONS"]
+	_props = c["PROPS"]
 	_build_base()
 	_build_floor()
 	_build_walls()
@@ -59,6 +78,9 @@ func _build_floor() -> void:
 
 func _floor_color(ch: String, x: int, z: int) -> Color:
 	var checker := (x + z) % 2 == 0
+	if _floors.has(ch):
+		var pair: Array = _floors[ch]
+		return pair[0] if checker else pair[1]
 	match ch:
 		"k": return KITCHEN_A if checker else KITCHEN_B
 		"w", "D": return WOOD_A if x % 2 == 0 else WOOD_B
@@ -74,7 +96,7 @@ func _floor_color(ch: String, x: int, z: int) -> Color:
 func _is_inside(x: int, z: int) -> bool:
 	if z < 0 or z >= _map.size() or x < 0 or x >= String(_map[z]).length():
 		return false
-	return "kwD".contains(String(_map[z])[x])
+	return _interior_chars.contains(String(_map[z])[x])
 
 
 ## True when cell (x, z) is inside and its neighbour in direction (dx, dz) is not.
@@ -93,12 +115,12 @@ func _build_walls() -> void:
 	var d := _map.size()
 	# North and south walls run along x; they extend by T to close the corners.
 	for z in d:
-		_run_walls(walls, w, true, z, 0, -1, HouseLayout.WALL_HEIGHT, WALL, "North")
-		_run_walls(walls, w, true, z, 0, 1, HouseLayout.FRONT_WALL_HEIGHT, WALL_LOW, "SouthLow")
+		_run_walls(walls, w, true, z, 0, -1, _wall_height, WALL, "North")
+		_run_walls(walls, w, true, z, 0, 1, _front_wall_height, WALL_LOW, "SouthLow")
 	# West and east walls run along z.
 	for x in w:
-		_run_walls(walls, d, false, x, -1, 0, HouseLayout.WALL_HEIGHT, WALL, "West")
-		_run_walls(walls, d, false, x, 1, 0, HouseLayout.WALL_HEIGHT, WALL, "East")
+		_run_walls(walls, d, false, x, -1, 0, _wall_height, WALL, "West")
+		_run_walls(walls, d, false, x, 1, 0, _wall_height, WALL, "East")
 
 
 ## Finds runs of consecutive cells along a line that need a wall and builds one box per run.
@@ -155,7 +177,7 @@ func _build_partitions() -> void:
 	var parts := Node3D.new()
 	parts.name = "Partitions"
 	add_child(parts)
-	for p in HouseLayout.PARTITIONS:
+	for p in _partitions:
 		var length: float = p["z1"] - p["z0"]
 		_solid_box(parts, "Half", Vector3(0.28, 0.9, length), Vector3(p["x"], 0.0, p["z0"] + length * 0.5), WALL_LOW, 0.06)
 		var cap := PlaceholderFactory.box(parts, "Cap", Vector3(0.36, 0.06, length + 0.02), Vector3(p["x"], 0.9, p["z0"] + length * 0.5), FRAME, 0.02)
@@ -181,7 +203,7 @@ func _build_door_frame() -> void:
 	var x_center := door_x + 1.0 + T * 0.5
 	var depth := T + 0.14
 	var post := 0.2
-	var h := HouseLayout.WALL_HEIGHT
+	var h := _wall_height
 	PlaceholderFactory.box(frame, "PostA", Vector3(depth, h + 0.04, post), Vector3(x_center, 0.0, z0 - post * 0.25), FRAME, 0.04)
 	PlaceholderFactory.box(frame, "PostB", Vector3(depth, h + 0.04, post), Vector3(x_center, 0.0, z1 + post * 0.25), FRAME, 0.04)
 	PlaceholderFactory.box(frame, "Lintel", Vector3(depth, 0.4, z1 - z0 + post * 1.5), Vector3(x_center, h - 0.4, (z0 + z1) * 0.5), FRAME, 0.04)
@@ -194,7 +216,7 @@ func _build_furniture() -> void:
 	var furniture := Node3D.new()
 	furniture.name = "Furniture"
 	add_child(furniture)
-	for def in HouseLayout.STATIONS:
+	for def in _stations:
 		var station: Station3D
 		match def.get("script", ""):
 			"wife": station = Wife3D.new()
@@ -202,7 +224,7 @@ func _build_furniture() -> void:
 			_: station = Station3D.new()
 		furniture.add_child(station)
 		station.setup(def)
-	for def in HouseLayout.PROPS:
+	for def in _props:
 		var prop := Station3D.new()
 		furniture.add_child(prop)
 		prop.setup(def)

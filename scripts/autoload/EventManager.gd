@@ -31,6 +31,8 @@ const RECIPE: Array[StringName] = [&"cook_pasta", &"cook_tomato", &"cook_cheese"
 const MAX_OPEN_REQUESTS := 2
 const EAT_TIME := 6.0
 
+## false in the crime game (no bus, no kids).
+var enabled := true
 var kids_home := false
 var kids_playing := false
 var cooking := false
@@ -51,7 +53,7 @@ func _ready() -> void:
 
 
 func _on_tick(_delta: float) -> void:
-	if not _bus_called and GameManager.elapsed_time >= BUS_TIME:
+	if enabled and not _bus_called and GameManager.elapsed_time >= BUS_TIME:
 		call_bus()
 
 

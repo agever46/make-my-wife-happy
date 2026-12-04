@@ -25,6 +25,8 @@ const SPAWN_GAP_START := Vector2(9.0, 13.0)
 const SPAWN_GAP_END := Vector2(4.5, 7.0)
 
 ## Story flags set by events (e.g. kids_home). Quests may require one.
+## false in the crime game (no household chores).
+var enabled := true
 var flags := {}
 var active: Array[ActiveQuest] = []
 var _spawn_cooldown := FIRST_SPAWN_DELAY
@@ -36,7 +38,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not GameManager.is_playing():
+	if not enabled or not GameManager.is_playing():
 		return
 	for quest in active.duplicate():
 		quest.time_left -= delta

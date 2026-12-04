@@ -19,3 +19,7 @@
 - Click anywhere on the Game Over / Day Complete screen to start again; click on the Pause screen to continue.
 
 Implementation: `Player3D.gd` (`_unhandled_input`, `_click_at`, `_nav_input`), picking via camera ray against the stations' `pick_aabb()` and a sphere around items.
+
+## Crime game (default)
+- Home: as above. Hold E at the car to start the bank job, hold E at the wife to give her what she wants.
+- Heist: WASD move, mouse aim, hold left mouse button to shoot, hold E to loot / crack the vault / escape in the van. See `docs/CRIME.md`.

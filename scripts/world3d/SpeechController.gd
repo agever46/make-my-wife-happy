@@ -9,6 +9,8 @@ const KID_BORDER := {&"kid_a": Color(1.0, 0.6, 0.2), &"kid_b": Color(0.3, 0.75, 
 
 func _ready() -> void:
 	QuestManager.quest_added.connect(_on_quest_added)
+	Campaign.demand_changed.connect(_on_demand_changed)
+	Campaign.demand_met.connect(_on_demand_met)
 
 
 func _on_quest_added(quest: ActiveQuest) -> void:
@@ -39,3 +41,24 @@ func _react(speaker: Station3D) -> void:
 	var tw := speaker.create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	speaker.visual_root.scale = Vector3(0.94, 1.1, 0.94)
 	tw.tween_property(speaker.visual_root, "scale", Vector3.ONE, 0.5)
+
+
+## Crime game: the wife says what she wants now.
+func _on_demand_changed(demand: Dictionary) -> void:
+	if not GameMode.is_crime():
+		return
+	await get_tree().create_timer(0.8).timeout
+	var wife := _find_speaker(&"")
+	if wife == null:
+		return
+	var text := "I want %s! ($ %d)" % [demand["title"], int(demand["price"])]
+	SpeechBubble.say(wife, text, Item3D.ICONS.get(demand["icon"]), WIFE_BORDER, wife.speech_anchor(), wife.speech_side())
+	_react(wife)
+
+
+func _on_demand_met(demand: Dictionary) -> void:
+	var wife := _find_speaker(&"")
+	if wife == null:
+		return
+	SpeechBubble.say(wife, "I LOVE it! You are the best!", Item3D.ICONS.get(demand["icon"]), Color(0.95, 0.5, 0.65), wife.speech_anchor(), wife.speech_side())
+	_react(wife)

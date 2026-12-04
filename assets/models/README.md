@@ -35,6 +35,12 @@ a built-in placeholder, so you can replace models one at a time. No code changes
 | `Interact_TomatoBed` / `Interact_CarrotBed` / `Interact_HerbBed` | 1x0.7 / 0.9x0.7 / 1x0.6 | garden beds in the yard |
 | `Interact_BuildTable` | 1.5 x 1.5 | station `build_plate` (kids' brick table; the 6x6 stud base plate sits at y = 0.78) |
 | `Interact_BrickBox` | 0.8 x 0.6 | station `brick_box` |
+| `Char_Guard` / `Char_Cop` | standing, ~1.8 m | bank guard and police officer with a toy-like gun; optional child nodes `LegL`/`LegR`, `ArmL`/`ArmR` (the right arm is raised when aiming), `Head` |
+| `Interact_VaultDoor` | 0.5 x 3 | station `vault_door` in the bank |
+| `Interact_CashRegister` | 1 x 1 | stations `cash_1`..`cash_4` |
+| `Interact_MoneyPile` | 1 x 1 | stations `vault_cash_1`..`3` |
+| `Interact_Van` | 1.4 x 2.8 | station `getaway_van`, front towards +Z |
+| `Prop_Crate` / `Prop_Bench` | 1x1 / 2x0.7 | cover in the bank |
 | `Prop_DiningTable` | 2 x 1 | |
 | `Prop_Chair` | 0.6 x 0.6 | back towards -Z |
 | `Prop_Bus` | 2.2 x 5 | the school bus; front towards +Z, door on the -X side |

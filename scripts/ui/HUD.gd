@@ -85,6 +85,7 @@ func _ready() -> void:
 	_on_happiness_changed(GameManager.wife_happiness, GameManager.wife_happiness)
 	_on_money_changed(GameManager.money, GameManager.money)
 	_on_time_changed(int(GameManager.DAY_LENGTH))
+	_clock_panel.visible = not GameMode.is_crime()
 
 
 func _process(_delta: float) -> void:
@@ -335,11 +336,14 @@ func _on_state_changed(new_state: int, _old_state: int) -> void:
 
 
 func _on_day_won(stars: int, final_score: int) -> void:
-	_show_result("DAY COMPLETE!", GOOD, stars, "Score: %d\nPress Enter for the next day" % final_score)
+	if GameMode.is_crime():
+		_show_result("SHE IS HAPPY!", GOOD, stars, "You gave her everything.\nScore: %d\nPress Enter to play again" % final_score)
+	else:
+		_show_result("DAY COMPLETE!", GOOD, stars, "Score: %d\nPress Enter for the next day" % final_score)
 
 
 func _on_game_over(_final_score: int) -> void:
-	_show_result("GAME OVER", BAD, 0, "She is NOT happy.\nPress Enter to try again")
+	_show_result("GAME OVER", BAD, 0, ("She left you...\nPress Enter to try again" if GameMode.is_crime() else "She is NOT happy.\nPress Enter to try again"))
 
 
 func _show_result(title: String, color: Color, stars: int, sub: String) -> void:

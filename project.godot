@@ -21,6 +21,8 @@ config/icon="res://icon.svg"
 GameManager="*res://scripts/autoload/GameManager.gd"
 QuestManager="*res://scripts/autoload/QuestManager.gd"
 EventManager="*res://scripts/autoload/EventManager.gd"
+GameMode="*res://scripts/autoload/GameMode.gd"
+Campaign="*res://scripts/autoload/Campaign.gd"
 Sfx="*res://scripts/autoload/Sfx.gd"
 DebugConsole="*res://scripts/autoload/DebugConsole.gd"
 

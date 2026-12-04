@@ -40,6 +40,9 @@ var decay_per_second: float = BASE_DECAY_PER_SECOND
 var player_count: int = 0
 ## Debug: while true the Wife-O-Meter cannot go down (see DebugConsole).
 var god_mode := false
+## Crime game: no day clock, and the wife loses patience more slowly.
+var day_timer_enabled := true
+var base_decay := BASE_DECAY_PER_SECOND
 
 var _timer: Timer
 
@@ -68,7 +71,7 @@ func start_game() -> void:
 	wife_happiness = START_HAPPINESS
 	money = 0
 	elapsed_time = 0.0
-	decay_per_second = BASE_DECAY_PER_SECOND
+	decay_per_second = base_decay
 	happiness_changed.emit(wife_happiness, wife_happiness)
 	money_changed.emit(money, money)
 	time_changed.emit(int(DAY_LENGTH))
@@ -152,6 +155,11 @@ func happiness_ratio() -> float:
 	return wife_happiness / MAX_HAPPINESS
 
 
+func configure_for_crime(crime: bool) -> void:
+	day_timer_enabled = not crime
+	base_decay = 0.28 if crime else BASE_DECAY_PER_SECOND
+
+
 # --- Debug helpers (used by the debug console) --------------------------------
 
 func set_happiness(value: float) -> void:
@@ -193,7 +201,7 @@ func _on_tick() -> void:
 		return
 	time_changed.emit(time_left())
 	tick.emit(TICK_SECONDS)
-	if elapsed_time >= DAY_LENGTH:
+	if day_timer_enabled and elapsed_time >= DAY_LENGTH:
 		win_day()
 
 
