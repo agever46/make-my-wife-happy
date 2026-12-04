@@ -55,6 +55,9 @@ const STATIONS := [
 	{"id": &"dog", "model": "Interact_Dog", "cell": Vector2(15, 7), "size": Vector2(1, 1), "rot": 0.0, "height": 0.8, "bubble": 1.4},
 	{"id": &"car", "model": "Interact_Car", "cell": Vector2(14, 9), "size": Vector2(2, 1), "rot": 0.0, "height": 1.0, "bubble": 1.8},
 	{"id": &"toy_box", "model": "Interact_ToyBox", "cell": Vector2(12, 9), "size": Vector2(1, 1), "rot": 0.0, "height": 0.6, "bubble": 1.4},
+	# Brick building (kids ask for a tower, a house or a bridge): the husband takes bricks from the box to the table.
+	{"id": &"brick_box", "model": "Interact_BrickBox", "cell": Vector2(12.2, 3.0), "size": Vector2(0.8, 0.6), "rot": 0.0, "height": 0.5, "bubble": 1.3, "zone_margin": 0.9},
+	{"id": &"build_plate", "model": "Interact_BuildTable", "cell": Vector2(11.4, 1.2), "size": Vector2(1.5, 1.5), "rot": 0.0, "height": 0.78, "pick_height": 1.4, "bubble": 2.1, "zone_margin": 0.9, "script": "build"},
 	# The wife sits on the couch. No collider of her own (the couch is solid); her zone reaches the floor in front of it.
 	{"id": &"wife", "model": "Char_Wife", "cell": Vector2(9, 1.1), "size": Vector2(1, 1), "rot": 0.0, "height": 1.5, "bubble": 2.2,
 		"solid": false, "shadow": false, "zone_margin": 1.3, "script": "wife"},
@@ -80,7 +83,7 @@ const PLAYER_START := Vector2(7, 5)
 
 ## Where lost items (keys) can be hidden (cells, must be reachable).
 const HIDING_SPOTS := [
-	Vector2(2, 2), Vector2(5, 6), Vector2(1, 9), Vector2(12, 2), Vector2(11, 9),
+	Vector2(2, 2), Vector2(5, 6), Vector2(1, 9), Vector2(10, 3), Vector2(11, 9),
 	Vector2(8, 6), Vector2(16, 2), Vector2(13, 9), Vector2(18, 3),
 ]
 
@@ -97,7 +100,7 @@ const KIDS := [
 
 ## Where the kids run around and play after dinner (living room, away from the furniture).
 const PLAY_POINTS := [
-	Vector2(11.7, 2.6), Vector2(12.6, 4.2), Vector2(11.9, 6.3), Vector2(12.4, 8.2),
+	Vector2(11.3, 3.7), Vector2(12.6, 4.5), Vector2(11.9, 6.3), Vector2(12.4, 8.2),
 	Vector2(10.9, 9.2), Vector2(9.0, 9.3), Vector2(8.3, 8.4), Vector2(8.4, 5.8), Vector2(11.2, 5.6),
 ]
 

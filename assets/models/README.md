@@ -33,6 +33,8 @@ a built-in placeholder, so you can replace models one at a time. No code changes
 | `Interact_ToyBox` | 1 x 1 | station `toy_box` |
 | `Interact_Pantry` | 1 x 1 | station `pantry` (pasta) |
 | `Interact_TomatoBed` / `Interact_CarrotBed` / `Interact_HerbBed` | 1x0.7 / 0.9x0.7 / 1x0.6 | garden beds in the yard |
+| `Interact_BuildTable` | 1.5 x 1.5 | station `build_plate` (kids' brick table; the 6x6 stud base plate sits at y = 0.78) |
+| `Interact_BrickBox` | 0.8 x 0.6 | station `brick_box` |
 | `Prop_DiningTable` | 2 x 1 | |
 | `Prop_Chair` | 0.6 x 0.6 | back towards -Z |
 | `Prop_Bus` | 2.2 x 5 | the school bus; front towards +Z, door on the -X side |

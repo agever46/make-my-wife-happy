@@ -195,7 +195,11 @@ func _build_furniture() -> void:
 	furniture.name = "Furniture"
 	add_child(furniture)
 	for def in HouseLayout.STATIONS:
-		var station: Station3D = Wife3D.new() if def.get("script", "") == "wife" else Station3D.new()
+		var station: Station3D
+		match def.get("script", ""):
+			"wife": station = Wife3D.new()
+			"build": station = BuildPlate3D.new()
+			_: station = Station3D.new()
 		furniture.add_child(station)
 		station.setup(def)
 	for def in HouseLayout.PROPS:

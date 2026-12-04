@@ -5,6 +5,8 @@ extends Node
 
 signal quest_added(quest: ActiveQuest)
 signal quest_step_changed(quest: ActiveQuest)
+## A step was just completed (before the quest moves on or ends). step_index = the step that was done.
+signal quest_step_done(quest: ActiveQuest, step_index: int)
 signal quest_completed(quest: ActiveQuest)
 signal quest_failed(quest: ActiveQuest)
 signal quests_cleared
@@ -83,7 +85,7 @@ func spawn_random() -> ActiveQuest:
 			continue
 		if data.event_only or (data.requires != &"" and not flags.get(data.requires, false)):
 			continue
-		if _is_active(data.id):
+		if _is_active(data.id) or (data.group != &"" and _group_active(data.group)):
 			continue
 		candidates.append(data)
 	if candidates.is_empty():
@@ -196,6 +198,7 @@ func _step_can_run(step: Dictionary, station_id: StringName, held_item: StringNa
 
 func _advance(quest: ActiveQuest) -> void:
 	quest.work_done = 0.0
+	quest_step_done.emit(quest, quest.step_index)
 	if quest.step_index + 1 >= quest.data.steps.size():
 		_finish(quest, true)
 	else:
@@ -213,6 +216,13 @@ func _finish(quest: ActiveQuest, success: bool) -> void:
 	else:
 		quest_failed.emit(quest)
 		GameManager.remove_happiness(quest.data.fail_penalty)
+
+
+func _group_active(group: StringName) -> bool:
+	for quest in active:
+		if quest.data.group == group:
+			return true
+	return false
 
 
 func _is_active(id: StringName) -> bool:

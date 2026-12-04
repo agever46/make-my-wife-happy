@@ -32,6 +32,8 @@ static func make(model_name: String) -> Node3D:
 		"Interact_Stove": _stove(root)
 		"Interact_ToyBox": _toy_box(root)
 		"Interact_Pantry": _pantry(root)
+		"Interact_BuildTable": _build_table(root)
+		"Interact_BrickBox": _brick_box(root)
 		"Interact_TomatoBed": _garden_bed(root, Vector2(1.0, 0.7), "tomato")
 		"Interact_CarrotBed": _garden_bed(root, Vector2(0.9, 0.7), "carrot")
 		"Interact_HerbBed": _garden_bed(root, Vector2(1.0, 0.6), "herb")
@@ -392,3 +394,42 @@ static func _garden_bed(r: Node3D, size: Vector2, kind: String) -> void:
 					box(r, "Carrot", Vector3(0.07, 0.07, 0.07), Vector3(px, 0.25, pz), Color(0.98, 0.55, 0.15), 0.02)
 				_:
 					box(r, "Leaf", Vector3(0.26, 0.3, 0.26), Vector3(px, 0.22, pz), Color(0.35, 0.78, 0.4), 0.07)
+
+
+# --- brick building -----------------------------------------------------------------
+
+static func _build_table(r: Node3D) -> void:
+	var wood := Color(0.78, 0.55, 0.35)
+	box(r, "Top", Vector3(1.5, 0.06, 1.5), Vector3(0, 0.66, 0), wood, 0.03)
+	for x in [-0.65, 0.65]:
+		for z in [-0.65, 0.65]:
+			box(r, "Leg", Vector3(0.08, 0.66, 0.08), Vector3(x, 0.0, z), Color(0.6, 0.42, 0.27), 0.02)
+	# The base plate: a flat green board with a grid of studs (6 x 6).
+	var plate := BrickBlueprints.PLATE_STUDS * BrickBlueprints.STUD
+	box(r, "BasePlate", Vector3(plate + 0.1, 0.06, plate + 0.1), Vector3(0, 0.72, 0), Color(0.3, 0.66, 0.42), 0.02)
+	var stud_mat := mat(Color(0.34, 0.72, 0.46))
+	var stud_mesh := CylinderMesh.new()
+	stud_mesh.top_radius = Brick3D.STUD_RADIUS
+	stud_mesh.bottom_radius = Brick3D.STUD_RADIUS
+	stud_mesh.height = 0.02
+	stud_mesh.radial_segments = 8
+	var half := BrickBlueprints.PLATE_STUDS * 0.5
+	for ix in BrickBlueprints.PLATE_STUDS:
+		for iz in BrickBlueprints.PLATE_STUDS:
+			var stud := MeshInstance3D.new()
+			stud.mesh = stud_mesh
+			stud.material_override = stud_mat
+			stud.position = Vector3((ix + 0.5 - half) * BrickBlueprints.STUD, 0.78 + 0.01, (iz + 0.5 - half) * BrickBlueprints.STUD)
+			stud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			r.add_child(stud)
+
+
+static func _brick_box(r: Node3D) -> void:
+	box(r, "Crate", Vector3(0.8, 0.34, 0.6), Vector3.ZERO, Color(0.9, 0.62, 0.35), 0.05)
+	box(r, "Rim", Vector3(0.86, 0.06, 0.66), Vector3(0, 0.34, 0), Color(0.8, 0.52, 0.28), 0.03)
+	var colors := [Color(0.93, 0.32, 0.3), Color(0.27, 0.52, 0.92), Color(0.98, 0.8, 0.25), Color(0.35, 0.78, 0.45)]
+	for i in 4:
+		var brick := Brick3D.make(2 if i % 2 == 0 else 1, 1, colors[i])
+		brick.position = Vector3(-0.22 + i * 0.15, 0.4, (i % 2 - 0.5) * 0.2)
+		brick.rotation.y = 0.3 * (i - 1.5)
+		r.add_child(brick)

@@ -23,3 +23,7 @@ extends Resource
 @export var event_only: bool = false
 ## Which kid station this quest is about (kid_a / kid_b), for the reaction animation. Empty = none.
 @export var kid: StringName = &""
+## At most one quest of the same group is on the board at a time (e.g. only one brick build, there is one build table).
+@export var group: StringName = &""
+## Id in BrickBlueprints when this quest is a brick build; the build table draws it.
+@export var blueprint: StringName = &""

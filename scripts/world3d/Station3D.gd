@@ -31,7 +31,7 @@ var _progress_stamp := -100000
 func setup(def: Dictionary) -> void:
 	station_id = def.get("id", &"")
 	needed_only = def.get("needed_only", false)
-	_pick_size = Vector3(def["size"].x, maxf(def.get("height", 1.0), 0.7), def["size"].y) + Vector3(0.3, 0.0, 0.3)
+	_pick_size = Vector3(def["size"].x, maxf(def.get("pick_height", def.get("height", 1.0)), 0.7), def["size"].y) + Vector3(0.3, 0.0, 0.3)
 	var size: Vector2 = def["size"]
 	var height: float = def.get("height", 1.0)
 	name = String(station_id) if station_id != &"" else String(def["model"])

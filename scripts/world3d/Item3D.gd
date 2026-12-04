@@ -25,6 +25,10 @@ const ICONS := {
 	&"carrot": preload("res://assets/items/carrot.png"),
 	&"basil": preload("res://assets/items/basil.png"),
 	&"cheese": preload("res://assets/items/cheese.png"),
+	&"brick_red": preload("res://assets/items/brick_red.png"),
+	&"brick_blue": preload("res://assets/items/brick_blue.png"),
+	&"brick_yellow": preload("res://assets/items/brick_yellow.png"),
+	&"brick_green": preload("res://assets/items/brick_green.png"),
 }
 const PIXEL_SIZE := 0.0045
 

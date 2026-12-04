@@ -46,6 +46,7 @@ static func all() -> Array[QuestData]:
 	list.append(remote)
 	list.append_array(_kid_quests())
 	list.append_array(_cooking_quests())
+	list.append_array(_build_quests())
 	var tidy := _quest(&"tidy", "The toys are EVERYWHERE!", 34.0, [
 		_step(&"toy_box", "Put the toy in the toy box", 0.5, &"toy"),
 	], &"toy")
@@ -135,4 +136,30 @@ static func _cooking_quests() -> Array[QuestData]:
 		q.reward_happiness = 6.0
 		q.fail_penalty = 10.0
 		out.append(q)
+	return out
+
+
+## "Build me a tower!": the kids ask for a brick build while they play. One quest per kid and blueprint.
+## Steps alternate: grab the next brick from the box, snap it on the build plate.
+static func _build_quests() -> Array[QuestData]:
+	var out: Array[QuestData] = []
+	for kid in [[&"kid_a", "a", "Mia"], [&"kid_b", "b", "Noah"]]:
+		for bp_id in BrickBlueprints.ids():
+			var bp: Dictionary = BrickBlueprints.BLUEPRINTS[bp_id]
+			var steps: Array = []
+			for brick in bp["bricks"]:
+				var color: StringName = brick["color"]
+				var item := BrickBlueprints.item_for(color)
+				var color_name: String = BrickBlueprints.COLORS[color]["name"]
+				steps.append(_step(&"brick_box", "Grab a %s brick from the box" % color_name, 0.5, &"", item))
+				steps.append(_step(&"build_plate", "Snap it on the plate (hold!)", 0.9, item))
+			var q := _quest(StringName("build_%s_%s" % [bp_id, kid[1]]), "%s: build me a %s!" % [kid[2], bp["title"]], 28.0 + 9.0 * bp["bricks"].size(), steps, bp["icon"])
+			q.requires = &"kids_playing"
+			q.kid = kid[0]
+			q.group = &"build"
+			q.blueprint = bp_id
+			q.reward_money = 20
+			q.reward_happiness = 14.0
+			q.fail_penalty = 12.0
+			out.append(q)
 	return out
