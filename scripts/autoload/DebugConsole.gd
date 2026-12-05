@@ -8,6 +8,8 @@ const MAX_LOG_LINES := 200
 const ITEM_SCRIPT := preload("res://scripts/world3d/Item3D.gd")
 const HELP := {
 	"help": "help [command]  - list commands",
+	"newgame": "newgame  - delete the save and start a brand-new family",
+	"save": "save  - save now",
 	"status": "status  - show happiness, money, time, state, quests",
 	"happy": "happy <0-100>  - set the Wife-O-Meter",
 	"money": "money <n>  - set the money",
@@ -185,6 +187,12 @@ func execute(line: String) -> void:
 		"bus":
 			EventManager.call_bus()
 			_print("Bus called.")
+		"newgame":
+			Campaign.new_game()
+			_print("Save deleted. New family.")
+		"save":
+			Campaign.save_game()
+			_print("Saved.")
 		"play":
 			EventManager.start_playtime()
 			_print("Playtime." if EventManager.kids_playing else "The kids are not home yet (use bus).")

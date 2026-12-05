@@ -44,6 +44,8 @@ func build() -> void:
 	_partitions = c["PARTITIONS"]
 	_stations = c["STATIONS"]
 	_props = c["PROPS"]
+	if layout == HouseLayout:
+		_props = _props + HomeUpgrades.extra_props() # what the family has bought for the house
 	_build_base()
 	_build_floor()
 	_build_walls()

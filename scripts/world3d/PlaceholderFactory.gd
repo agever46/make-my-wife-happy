@@ -18,6 +18,9 @@ static func make(model_name: String) -> Node3D:
 		"Char_Wife": _wife(root)
 		"Char_Disguise": _disguise(root)
 		"Car_taxi": _taxi_car(root)
+		"Prop_Plant": _plant(root)
+		"Prop_Bookshelf": _bookshelf(root)
+		"Prop_Safe": _safe(root)
 		"Interact_Fridge": _fridge(root)
 		"Interact_CoffeeMachine": _coffee_machine(root)
 		"Interact_TrashCan": _trash_can(root)
@@ -725,6 +728,27 @@ static func _recolor_outfit(r: Node3D, outfit_id: StringName) -> void:
 	elif outfit_id == &"hoodie":
 		box(r.find_child("Head", true, false), "Hood", Vector3(0.44, 0.16, 0.4), Vector3(0, 0.27, -0.02), Color(0.12, 0.12, 0.15), 0.06)
 		box(r.find_child("Head", true, false), "HoodBack", Vector3(0.42, 0.4, 0.1), Vector3(0, -0.1, -0.2), Color(0.12, 0.12, 0.15), 0.05)
+
+
+static func _plant(r: Node3D) -> void:
+	box(r, "Pot", Vector3(0.36, 0.34, 0.36), Vector3.ZERO, Color(0.8, 0.45, 0.3), 0.06)
+	box(r, "Leaves", Vector3(0.5, 0.5, 0.5), Vector3(0, 0.3, 0), Color(0.3, 0.7, 0.35), 0.2)
+	box(r, "LeavesTop", Vector3(0.3, 0.35, 0.3), Vector3(0, 0.7, 0), Color(0.4, 0.8, 0.42), 0.12)
+
+
+static func _bookshelf(r: Node3D) -> void:
+	box(r, "Frame", Vector3(1.3, 1.7, 0.4), Vector3.ZERO, Color(0.55, 0.38, 0.24), 0.04)
+	var cols := [Color(0.8, 0.25, 0.25), Color(0.25, 0.5, 0.8), Color(0.9, 0.75, 0.25), Color(0.3, 0.65, 0.4)]
+	for shelf in 3:
+		for i in 6:
+			box(r, "Book", Vector3(0.14, 0.38, 0.28), Vector3(-0.5 + i * 0.2, 0.1 + shelf * 0.52, 0.06), cols[(i + shelf) % 4], 0.01)
+
+
+static func _safe(r: Node3D) -> void:
+	box(r, "Body", Vector3(0.8, 0.9, 0.7), Vector3.ZERO, Color(0.42, 0.45, 0.5), 0.06)
+	box(r, "Door", Vector3(0.62, 0.72, 0.04), Vector3(0, 0.09, 0.35), Color(0.55, 0.58, 0.64), 0.02)
+	box(r, "Dial", Vector3(0.16, 0.16, 0.05), Vector3(0, 0.37, 0.38), Color(0.95, 0.8, 0.3), 0.03)
+	box(r, "Handle", Vector3(0.05, 0.3, 0.05), Vector3(0.2, 0.3, 0.38), Color(0.9, 0.9, 0.95), 0.015)
 
 
 static func _taxi_car(r: Node3D) -> void:

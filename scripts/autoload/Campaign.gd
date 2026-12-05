@@ -74,6 +74,8 @@ var gifts: Array[StringName] = []
 var disguised := false
 ## The clothes you wear (see the clothes shop): dark clothes are harder to spot.
 var outfit: StringName = &"default"
+## Upgrades of the family home (see HomeUpgrades.gd).
+var home_upgrades: Array[StringName] = []
 var outfits_owned: Array[StringName] = [&"default"]
 ## The police-scanner app on the phone (bought once).
 var scanner_installed := false
@@ -105,9 +107,25 @@ var _last_station: StringName = &""
 
 func _ready() -> void:
 	GameManager.game_started.connect(_on_game_started)
+	GameManager.money_changed.connect(func(_a: int, _b: int) -> void: _queue_save())
 
 
+## A new run starts (also after the wife left you): only the RUN state is reset here. What you built up
+## (gifts given, cars, weapons, clothes, home upgrades, ...) is the meta state: see _reset_meta and save_game.
 func _on_game_started() -> void:
+	pursuit_active = false
+	disguised = false
+	pending_loot = 0
+	pending_intel = {}
+	market = 1.0
+	_progress = 0.0
+	started = true
+	GameManager.decay_factor = HomeUpgrades.decay_factor()
+	demand_changed.emit(current())
+
+
+## A brand-new family: everything back to the start.
+func _reset_meta() -> void:
 	index = 0
 	heists_done = 0
 	successful_heists = 0
@@ -116,28 +134,140 @@ func _on_game_started() -> void:
 	equipped = &"pistol"
 	has_vest = false
 	gifts = []
-	pursuit_active = false
-	disguised = false
 	outfit = &"default"
 	outfits_owned = [&"default"]
 	scanner_installed = false
-	pending_loot = 0
-	pending_intel = {}
 	intel = {}
-	market = 1.0
 	car_model = &"starter"
 	cars_owned = [&"starter"]
 	car_upgrades = {}
 	car_condition = {}
-	_progress = 0.0
-	started = true
+	home_upgrades = []
+	GameManager.decay_factor = 1.0
 	demand_changed.emit(current())
+
+
+## Delete the save and start over (debug console: `newgame`).
+func new_game() -> void:
+	_delete_save()
+	_reset_meta()
+	GameManager.start_game()
+	started = true
+	go_home()
+
+
+# --- saving ------------------------------------------------------------------------------------
+
+const SAVE_PATH := "user://savegame.json"
+const SAVE_VERSION := 1
+var _save_pending := false
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+func _delete_save() -> void:
+	if has_save():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+
+
+## Saves the meta state and the cash. Called a moment after money changes and when you change scene, so it is always current.
+func save_game() -> void:
+	if not started or GameManager.state == GameManager.GameState.GAME_OVER or GameManager.state == GameManager.GameState.VICTORY:
+		return
+	var data := {
+		"version": SAVE_VERSION, "index": index, "heists_done": heists_done, "successful_heists": successful_heists,
+		"owned": owned, "equipped": equipped, "has_vest": has_vest, "gifts": gifts,
+		"outfit": outfit, "outfits_owned": outfits_owned, "scanner_installed": scanner_installed,
+		"intel": intel, "car_model": car_model, "cars_owned": cars_owned, "car_upgrades": car_upgrades,
+		"car_condition": car_condition, "home_upgrades": home_upgrades,
+		"money": GameManager.money, "happiness": GameManager.wife_happiness,
+	}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(data))
+
+
+func _queue_save() -> void:
+	if _save_pending:
+		return
+	_save_pending = true
+	await get_tree().create_timer(1.0).timeout
+	_save_pending = false
+	save_game()
+
+
+func _names(v: Variant) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for x in v:
+		out.append(StringName(str(x)))
+	return out
+
+
+## Loads the save over a freshly started run. Returns false if there is none (or it is broken).
+func load_save() -> bool:
+	if not has_save():
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var parsed: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("version", 0)) != SAVE_VERSION:
+		return false
+	var d: Dictionary = parsed
+	index = clampi(int(d.get("index", 0)), 0, DEMANDS.size() - 1)
+	heists_done = int(d.get("heists_done", 0))
+	successful_heists = int(d.get("successful_heists", 0))
+	owned = _names(d.get("owned", ["pistol"]))
+	equipped = StringName(str(d.get("equipped", "pistol")))
+	has_vest = bool(d.get("has_vest", false))
+	gifts = _names(d.get("gifts", []))
+	outfit = StringName(str(d.get("outfit", "default")))
+	outfits_owned = _names(d.get("outfits_owned", ["default"]))
+	scanner_installed = bool(d.get("scanner_installed", false))
+	intel = {}
+	for k in d.get("intel", {}):
+		intel[StringName(k)] = int(d["intel"][k])
+	car_model = StringName(str(d.get("car_model", "starter")))
+	cars_owned = _names(d.get("cars_owned", ["starter"]))
+	car_upgrades = {}
+	for m in d.get("car_upgrades", {}):
+		var kinds := {}
+		for kind in d["car_upgrades"][m]:
+			kinds[StringName(kind)] = int(d["car_upgrades"][m][kind])
+		car_upgrades[StringName(m)] = kinds
+	car_condition = {}
+	for m in d.get("car_condition", {}):
+		car_condition[StringName(m)] = float(d["car_condition"][m])
+	home_upgrades = _names(d.get("home_upgrades", []))
+	GameManager.decay_factor = HomeUpgrades.decay_factor()
+	GameManager.add_money(int(d.get("money", 0)) - GameManager.money)
+	demand_changed.emit(current())
+	return true
+
+
+## Buy something for the house. Returns the message to show.
+func buy_home_upgrade(id: StringName) -> String:
+	if id in home_upgrades:
+		return "You already have that"
+	var u := HomeUpgrades.get_upgrade(id)
+	if GameManager.money < int(u["price"]):
+		return "You need $%d for that" % int(u["price"])
+	GameManager.add_money(-int(u["price"]))
+	home_upgrades.append(id)
+	GameManager.decay_factor = HomeUpgrades.decay_factor()
+	EventManager.announcement.emit("%s!  It is yours for good" % String(u["name"]))
+	save_game()
+	return "Bought: %s" % String(u["name"])
 
 
 ## Home scene: start the story once (a returning player coming back from the bank keeps going).
 func begin_if_needed() -> void:
-	if not started or GameManager.state == GameManager.GameState.GAME_OVER or GameManager.state == GameManager.GameState.VICTORY:
+	if not started:
 		GameManager.start_game()
+		if not load_save():
+			_reset_meta()
+	elif GameManager.state == GameManager.GameState.GAME_OVER or GameManager.state == GameManager.GameState.VICTORY:
+		restart_run()
 	else:
 		demand_changed.emit(current())
 
@@ -361,8 +491,8 @@ func _bank_loot(loot: int, stolen: Dictionary) -> void:
 
 
 func _get_busted() -> void:
-	GameManager.add_money(-mini(GameManager.money, maxi(100, int(GameManager.money * 0.1))))
-	GameManager.remove_happiness(BUSTED_PENALTY)
+	GameManager.add_money(-mini(GameManager.money, int(maxi(100, int(GameManager.money * 0.1)) * HomeUpgrades.fine_factor())))
+	GameManager.remove_happiness(BUSTED_PENALTY * HomeUpgrades.penalty_factor())
 
 
 ## The chase is over: you got away (the loot is yours) or they caught you (it is gone, and you pay).
@@ -384,6 +514,7 @@ func end_pursuit(escaped: bool) -> void:
 
 ## Go out onto the street. `place` = the building you come from / stand at; in_car = start behind the wheel.
 func to_city(place: StringName, in_car: bool = false) -> void:
+	save_game()
 	city_arrival = {"place": place, "in_car": in_car}
 	car_pos = Vector3.INF # the city puts the car at the curb of that place
 	heist = null
@@ -417,14 +548,25 @@ func stealth_factor() -> float:
 
 
 func go_home() -> void:
+	save_game()
 	heist = null
 	get_tree().change_scene_to_file.call_deferred(HOME_SCENE)
 
 
-## A fresh run after game over.
+## After game over: she left you. Her gift ladder, cars, clothes and the home upgrades stay; the cash is gone
+## (except what is in the home safe). After the last gift (victory) a new family begins.
 func restart_run() -> void:
-	started = false
+	var victory := GameManager.state == GameManager.GameState.VICTORY
+	var kept := 0 if victory else int(GameManager.money * HomeUpgrades.keep_factor())
+	if victory:
+		_delete_save()
+		_reset_meta()
 	GameManager.start_game()
+	if kept > 0:
+		GameManager.add_money(kept)
+		EventManager.announcement.emit("The home safe kept $%d" % kept)
+	started = true
+	save_game()
 	go_home()
 
 

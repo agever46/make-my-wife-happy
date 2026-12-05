@@ -43,6 +43,8 @@ var god_mode := false
 ## Crime game: no day clock, and the wife loses patience more slowly.
 var day_timer_enabled := true
 var base_decay := BASE_DECAY_PER_SECOND
+## Home upgrades (the comfy couch) slow the wife's unhappiness down.
+var decay_factor := 1.0
 
 var _timer: Timer
 
@@ -196,7 +198,7 @@ func _on_tick() -> void:
 	if state != GameState.PLAYING:
 		return
 	elapsed_time += TICK_SECONDS
-	remove_happiness(decay_per_second * TICK_SECONDS)
+	remove_happiness(decay_per_second * decay_factor * TICK_SECONDS)
 	if state != GameState.PLAYING: # decay may have ended the game
 		return
 	time_changed.emit(time_left())
