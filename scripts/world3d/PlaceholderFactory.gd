@@ -13,6 +13,7 @@ static func make(model_name: String) -> Node3D:
 		"Char_Husband": _husband(root)
 		"Char_Wife": _wife(root)
 		"Char_Disguise": _disguise(root)
+		"Car_taxi": _taxi_car(root)
 		"Interact_Fridge": _fridge(root)
 		"Interact_CoffeeMachine": _coffee_machine(root)
 		"Interact_TrashCan": _trash_can(root)
@@ -704,6 +705,15 @@ static func _server_rack(r: Node3D) -> void:
 		box(r, "Unit", Vector3(0.78, 0.28, 0.04), Vector3(0, 0.15 + i * 0.36, 0.41), Color(0.28, 0.3, 0.38), 0.01)
 		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.28, 0.25 + i * 0.36, 0.44), Color(0.3, 1.0, 0.5) if i % 2 == 0 else Color(0.4, 0.7, 1.0), 0.01, 2.0)
 		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.18, 0.25 + i * 0.36, 0.44), Color(1.0, 0.8, 0.3), 0.01, 1.5)
+
+
+static func _taxi_car(r: Node3D) -> void:
+	box(r, "Body", Vector3(1.0, 0.42, 2.1), Vector3(0, 0.2, 0), Color(0.98, 0.82, 0.15), 0.08)
+	box(r, "Cabin", Vector3(0.88, 0.36, 1.1), Vector3(0, 0.6, -0.1), Color(0.98, 0.82, 0.15), 0.08)
+	box(r, "Window", Vector3(0.9, 0.22, 0.95), Vector3(0, 0.66, -0.1), Color(0.6, 0.8, 0.92), 0.04, 0.15)
+	box(r, "Checker", Vector3(1.02, 0.08, 1.8), Vector3(0, 0.3, 0.0), Color(0.15, 0.15, 0.18), 0.01)
+	box(r, "TaxiSign", Vector3(0.4, 0.14, 0.2), Vector3(0, 0.98, -0.1), Color(1.0, 1.0, 0.8), 0.02, 1.5)
+	_wheels(r, 0.44, 0.7, Color(0.1, 0.1, 0.12))
 
 
 static func _police_car(r: Node3D) -> void:

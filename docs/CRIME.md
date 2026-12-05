@@ -108,3 +108,8 @@ No gun / siren sounds (the audio set has none), no second player in the heist, n
 - Disguise: a plain officer only recognises you from 40% of that range; a dog follows your smell (80%).
 - A dog finds you in a hiding place from 8 m away (sniffing: the search timer runs twice as fast); a plain officer has to stand within 3 m.
 - An officer touching you fills the caught bar in about 1 s.
+
+## The phone (`PhoneUI.gd`, press P or click PHONE bottom-left)
+- **Taxi** ($150): call it from anywhere you stand or hide. It arrives in 6 s. If a police unit is within 12 m it drives off again (no refund). Otherwise you jump in, it takes you home, and during a chase that is an escape: the loot is yours. Your car stays where you parked it.
+- **Police scanner** ($300, once): a radar of every police unit within 70 m (red = coming your way, blue = not, yellow ring = dog unit), a radio line ("DOG UNIT closing in, 40 m SE...") and a line in the WANTED panel ("Scanner: 2 coming, from the NE (34 m)").
+- Hotkeys while the phone is open: 1 = taxi, 2 = scanner.

@@ -132,6 +132,7 @@ var pursuit: Pursuit
 var _wanted_label: Label
 var _wanted_bar: ProgressBar
 var _solid: Array[Rect2] = []
+var phone: PhoneUI
 var _hiding := false
 var _hide_hold := 0.0
 var _hide_msg_cooldown := 0.0
@@ -193,6 +194,10 @@ func _ready() -> void:
 	_build_minimap()
 	_spawn_pedestrians()
 	_build_chase_hud()
+	phone = PhoneUI.new()
+	phone.name = "Phone"
+	phone.city = self
+	add_child(phone)
 	if Campaign.pursuit_active:
 		pursuit = Pursuit.new()
 		pursuit.name = "Pursuit"
@@ -580,6 +585,17 @@ func _build_minimap() -> void:
 	col.add_child(_goal_label)
 
 
+## The taxi takes you home. During a chase that is an escape: the loot is yours.
+func take_taxi_home() -> void:
+	Campaign.car_pos = car.global_position
+	Campaign.car_yaw = car.rotation.y
+	if pursuit != null and pursuit.is_active():
+		pursuit.cleanup()
+		Campaign.end_pursuit(true)
+	set_physics_process(false)
+	Campaign.go_home()
+
+
 func _on_lost_them() -> void:
 	if _hiding:
 		_leave_hide()
@@ -647,7 +663,7 @@ func _update_chase_hud() -> void:
 	if not on:
 		return
 	var stars := "*".repeat(1 + int(Difficulty.LEVELS.keys().find(Campaign.pursuit_level)))
-	_wanted_label.text = "WANTED  %s\nNearest car: %d m\n%s" % [stars, int(minf(pursuit.nearest_distance(), 999.0)), pursuit.status()]
+	_wanted_label.text = "WANTED  %s\nNearest car: %d m\n%s\n%s" % [stars, int(minf(pursuit.nearest_distance(), 999.0)), pursuit.status(), phone.hud_line()]
 	_wanted_bar.value = pursuit.caught
 	panel.modulate = Color(1, 1, 1, 0.8 + 0.2 * sin(Time.get_ticks_msec() / 120.0))
 

@@ -74,6 +74,8 @@ var gifts: Array[StringName] = []
 var disguised := false
 ## The clothes you wear (see the clothes shop): dark clothes are harder to spot.
 var outfit: StringName = &"default"
+## The police-scanner app on the phone (bought once).
+var scanner_installed := false
 var pursuit_active := false
 var pursuit_level: StringName = &"medium"
 var pending_loot := 0
@@ -116,6 +118,7 @@ func _on_game_started() -> void:
 	pursuit_active = false
 	disguised = false
 	outfit = &"default"
+	scanner_installed = false
 	pending_loot = 0
 	pending_intel = {}
 	intel = {}
