@@ -23,6 +23,22 @@ The Wife-O-Meter still drops slowly (0.28/s at home, 0.1/s during a heist); at 0
 - Health 100; it slowly recovers after 4 s without being hit. At 0 you are busted: no loot, a fine, back home.
 - Each later heist adds one more guard.
 
+## The car: where to? (City Bank, Downtown Bank, Gun Shop)
+Using the car at home opens a menu (click a card or press 1/2/3; Esc = stay home).
+- **City Bank:** the first job (see above).
+- **Downtown Bank:** unlocked after one successful heist. Two vault doors in a row (outer vault $2,200 piles, inner vault $3,600 piles), 5 registers, 3 guards to start, about $16,700 of loot. Layout: `DowntownLayout.gd`.
+- **Gun Shop** (`Shop.tscn`): hold E at a rack to buy a weapon (it is equipped at once) or to equip one you own; hold E at the vest stand to buy the vest; hold E at the car on the street to go home. The shopkeeper greets you; price tags hang over the racks.
+
+| Weapon | Price | Damage | Rate | Notes |
+|---|---|---|---|---|
+| Pistol | free | 15 | fast-ish | accurate |
+| Shotgun | $1,500 | 5 pellets x 9 | slow | wide spray, strong up close |
+| SMG | $2,500 | 7 | very fast | wild spread |
+| Rifle | $4,000 | 36 | medium | very accurate, fast bullets |
+| Bulletproof vest | $800 | +50 max health | | |
+
+In a heist switch weapons with **1-4** or the **mouse wheel**. All numbers: `scripts/Weapons.gd`. Money spent in the shop is money not spent on the wife, so there is a choice.
+
 ## Cartoon style
 Nobody is hurt in a gory way: fighters are **knocked out** (they fall over and stars circle their heads), bullets are chunky toy-like. Same graphics as before.
 
@@ -33,4 +49,4 @@ Nobody is hurt in a gory way: fighters are **knocked out** (they fall over and s
 - Player3D got `take_damage`, regeneration and `look_override` (aiming); the household quests and the bus event are switched off in crime mode (`QuestManager.enabled`, `EventManager.enabled`).
 
 ## Not done yet
-No gun / siren sounds (the audio set has none), only one bank, no weapons shop, no second player in the heist. Bank icons and money art are placeholders.
+No gun / siren sounds (the audio set has none), no second player in the heist, no ammo (guns never run dry). Bank icons and money art are placeholders.

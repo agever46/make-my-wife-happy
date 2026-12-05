@@ -78,7 +78,7 @@ func can_work(station_id: StringName) -> bool:
 	if player != null and player.dead:
 		return false
 	match _kind(station_id):
-		"vault_door": return not vault_open
+		"vault_door": return not _taken.has(station_id)
 		"register", "vault_cash": return not _taken.has(station_id)
 		"van": return true
 	return false
@@ -136,6 +136,7 @@ func _complete(station_id: StringName) -> void:
 	var station: Station3D = stations[station_id]
 	match _kind(station_id):
 		"vault_door":
+			_taken[station_id] = true
 			vault_open = true
 			station.set_solid(false)
 			var tw := station.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -144,7 +145,7 @@ func _complete(station_id: StringName) -> void:
 			EventManager.announcement.emit("The vault is OPEN!")
 			trigger_alarm()
 		"register", "vault_cash":
-			var amount := REGISTER_LOOT if _kind(station_id) == "register" else VAULT_LOOT
+			var amount: int = station.def.get("loot", REGISTER_LOOT if _kind(station_id) == "register" else VAULT_LOOT)
 			_taken[station_id] = true
 			add_cash(amount)
 			if world != null:
@@ -164,7 +165,7 @@ func _kind(station_id: StringName) -> String:
 		return "register"
 	if id.begins_with("vault_cash"):
 		return "vault_cash"
-	if id == "vault_door":
+	if id.begins_with("vault_door"):
 		return "vault_door"
 	if id == "getaway_van":
 		return "van"

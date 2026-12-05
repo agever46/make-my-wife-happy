@@ -41,6 +41,9 @@ a built-in placeholder, so you can replace models one at a time. No code changes
 | `Interact_MoneyPile` | 1 x 1 | stations `vault_cash_1`..`3` |
 | `Interact_Van` | 1.4 x 2.8 | station `getaway_van`, front towards +Z |
 | `Prop_Crate` / `Prop_Bench` | 1x1 / 2x0.7 | cover in the bank |
+| `Interact_WeaponRack` | 1.6 x 0.6 | gun shop; stations `rack_shotgun` / `rack_smg` / `rack_rifle` |
+| `Interact_VestStand` | 1 x 0.8 | gun shop |
+| `Char_Shopkeeper` | standing | gun shop; same pivots as the other people |
 | `Prop_DiningTable` | 2 x 1 | |
 | `Prop_Chair` | 0.6 x 0.6 | back towards -Z |
 | `Prop_Bus` | 2.2 x 5 | the school bus; front towards +Z, door on the -X side |

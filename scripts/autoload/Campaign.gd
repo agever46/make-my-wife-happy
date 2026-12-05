@@ -8,10 +8,24 @@ extends Node
 
 signal demand_changed(demand: Dictionary)
 signal demand_met(demand: Dictionary)
+## The car was used: ask the player where to drive (see CarMenu).
+signal destinations_requested
+signal inventory_changed
 signal heist_started
 signal heist_ended(success: bool, loot: int)
 
 const HEIST_SCENE := "res://scenes/Heist.tscn"
+const SHOP_SCENE := "res://scenes/Shop.tscn"
+
+## Where the car can go. unlock = number of successful heists needed.
+const DESTINATIONS := {
+	&"city_bank": {"title": "City Bank", "icon": &"bank", "unlock": 0, "layout": "res://scripts/world3d/BankLayout.gd",
+		"desc": "Small and easy. 2 guards. Loot about $ 6,400."},
+	&"downtown_bank": {"title": "Downtown Bank", "icon": &"bank", "unlock": 1, "layout": "res://scripts/world3d/DowntownLayout.gd",
+		"desc": "Two vault doors, more guards. Loot about $ 16,000."},
+	&"gun_shop": {"title": "Gun Shop", "icon": &"gun_shop", "unlock": 0, "layout": "",
+		"desc": "Buy weapons and a bulletproof vest."},
+}
 const HOME_SCENE := "res://scenes/Main.tscn"
 
 const DEMANDS := [
@@ -30,6 +44,12 @@ const BUSTED_PENALTY := 12.0
 var index := 0
 var started := false
 var heists_done := 0
+var successful_heists := 0
+## Where the next heist goes (a key of DESTINATIONS).
+var target: StringName = &"city_bank"
+var owned: Array[StringName] = [&"pistol"]
+var equipped: StringName = &"pistol"
+var has_vest := false
 ## The HeistManager of the heist scene that is running (set by it), or null at home.
 var heist: Node = null
 
@@ -44,6 +64,11 @@ func _ready() -> void:
 func _on_game_started() -> void:
 	index = 0
 	heists_done = 0
+	successful_heists = 0
+	target = &"city_bank"
+	owned = [&"pistol"]
+	equipped = &"pistol"
+	has_vest = false
 	_progress = 0.0
 	started = true
 	demand_changed.emit(current())
@@ -85,7 +110,7 @@ func try_work(station_id: StringName, _held: StringName, delta: float) -> Dictio
 		if station_id == &"wife":
 			_pay()
 		else:
-			start_heist()
+			destinations_requested.emit() # the car: choose where to go
 		return {"progress": 1.0, "done": true, "consume": false, "give": &"", "quest_uid": 0}
 	return {"progress": _progress / needed, "done": false, "consume": false, "give": &"", "quest_uid": 0}
 
@@ -131,15 +156,70 @@ func _pay() -> void:
 		demand_changed.emit(current())
 
 
+func destination_unlocked(id: StringName) -> bool:
+	return successful_heists >= int(DESTINATIONS[id]["unlock"])
+
+
+## Drive to a destination of the car menu.
+func go_to(id: StringName) -> void:
+	if not DESTINATIONS.has(id) or not destination_unlocked(id):
+		return
+	if id == &"gun_shop":
+		get_tree().change_scene_to_file.call_deferred(SHOP_SCENE)
+	else:
+		target = id
+		start_heist()
+
+
 func start_heist() -> void:
 	heist_started.emit()
 	get_tree().change_scene_to_file.call_deferred(HEIST_SCENE)
+
+
+## The building script of the current heist target (BankLayout or DowntownLayout).
+func layout_for_target() -> GDScript:
+	return load(DESTINATIONS[target]["layout"]) as GDScript
+
+
+# --- the gun shop ---------------------------------------------------------------------------
+
+func owns(weapon: StringName) -> bool:
+	return owned.has(weapon)
+
+
+## Buys a weapon (and equips it). Returns false when you cannot afford it.
+func buy_weapon(weapon: StringName) -> bool:
+	var price := int(Weapons.get_def(weapon)["price"])
+	if owns(weapon) or GameManager.money < price:
+		return false
+	GameManager.add_money(-price)
+	owned.append(weapon)
+	equipped = weapon
+	inventory_changed.emit()
+	return true
+
+
+func buy_vest() -> bool:
+	if has_vest or GameManager.money < Weapons.VEST_PRICE:
+		return false
+	GameManager.add_money(-Weapons.VEST_PRICE)
+	has_vest = true
+	inventory_changed.emit()
+	return true
+
+
+func equip(weapon: StringName) -> void:
+	if owns(weapon):
+		equipped = weapon
+		inventory_changed.emit()
 
 
 ## Called by the heist when it is over. Success: the loot is yours. Busted: you pay a fine and she is upset.
 func finish_heist(success: bool, loot: int) -> void:
 	heists_done += 1
 	if success:
+		if loot > 0:
+			successful_heists += 1
 		GameManager.add_money(loot)
 	else:
 		GameManager.add_money(-mini(GameManager.money, maxi(100, int(GameManager.money * 0.1))))

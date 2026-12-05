@@ -35,6 +35,9 @@ static func make(model_name: String) -> Node3D:
 		"Char_Guard": _armed_person(root, Color(0.35, 0.38, 0.45), Color(0.2, 0.22, 0.28), Color(0.15, 0.17, 0.22), false)
 		"Char_Cop": _armed_person(root, Color(0.2, 0.35, 0.8), Color(0.12, 0.2, 0.5), Color(0.1, 0.16, 0.4), true)
 		"Interact_VaultDoor": _vault_door(root)
+		"Interact_WeaponRack": _weapon_rack(root)
+		"Interact_VestStand": _vest_stand(root)
+		"Char_Shopkeeper": _armed_person(root, Color(0.8, 0.45, 0.2), Color(0.3, 0.25, 0.22), Color(0.85, 0.7, 0.3), false, false)
 		"Interact_CashRegister": _cash_register(root)
 		"Interact_MoneyPile": _money_pile(root)
 		"Interact_Van": _van(root)
@@ -446,7 +449,7 @@ static func _brick_box(r: Node3D) -> void:
 # --- heist: people, bank and street ------------------------------------------------------
 
 ## A grown-up with the same pivots as the husband (LegL / LegR / ArmL / ArmR / Head), a cap and a toy-like gun in the right hand.
-static func _armed_person(r: Node3D, shirt: Color, pants: Color, cap: Color, is_cop: bool) -> void:
+static func _armed_person(r: Node3D, shirt: Color, pants: Color, cap: Color, is_cop: bool, with_gun: bool = true) -> void:
 	for side in [-1.0, 1.0]:
 		var leg := pivot(r, "LegL" if side < 0.0 else "LegR", Vector3(side * 0.12, 0.8, 0.0))
 		box(leg, "Leg", Vector3(0.18, 0.68, 0.2), Vector3(0, -0.8 + 0.12, 0), pants)
@@ -465,19 +468,40 @@ static func _armed_person(r: Node3D, shirt: Color, pants: Color, cap: Color, is_
 	box(head, "EyeL", Vector3(0.05, 0.05, 0.02), Vector3(-0.08, 0.15, 0.165), Color(0.12, 0.1, 0.1), 0.01)
 	box(head, "EyeR", Vector3(0.05, 0.05, 0.02), Vector3(0.08, 0.15, 0.165), Color(0.12, 0.1, 0.1), 0.01)
 	box(head, "Mouth", Vector3(0.1, 0.03, 0.02), Vector3(0, 0.03, 0.165), Color(0.6, 0.2, 0.2), 0.01)
-	attach_gun(r)
+	if with_gun:
+		attach_gun(r)
 
 
-## A chunky cartoon pistol in the right hand (ArmR pivot).
-static func attach_gun(model: Node3D) -> void:
+## A chunky cartoon gun in the right hand (ArmR pivot). Replaces the gun it already holds.
+static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 	var arm := model.find_child("ArmR", true, false) as Node3D
-	if arm == null or arm.find_child("Gun", false, false) != null:
+	if arm == null:
 		return
+	var old := arm.find_child("Gun", false, false)
+	if old != null:
+		old.queue_free()
+		old.name = "GunOld"
 	var gun := Node3D.new()
 	gun.name = "Gun"
 	arm.add_child(gun)
-	box(gun, "Barrel", Vector3(0.08, 0.1, 0.34), Vector3(0, -0.7, 0.17), Color(0.2, 0.2, 0.25), 0.02)
-	box(gun, "Grip", Vector3(0.07, 0.16, 0.08), Vector3(0, -0.82, 0.05), Color(0.35, 0.22, 0.14), 0.02)
+	var dark := Color(0.2, 0.2, 0.25)
+	var wood := Color(0.45, 0.28, 0.16)
+	match weapon:
+		&"shotgun":
+			box(gun, "Barrel", Vector3(0.09, 0.1, 0.62), Vector3(0, -0.7, 0.3), dark, 0.02)
+			box(gun, "Pump", Vector3(0.12, 0.12, 0.2), Vector3(0, -0.74, 0.3), wood, 0.03)
+			box(gun, "Stock", Vector3(0.09, 0.14, 0.24), Vector3(0, -0.72, -0.08), wood, 0.03)
+		&"smg":
+			box(gun, "Body", Vector3(0.1, 0.14, 0.4), Vector3(0, -0.72, 0.2), dark, 0.025)
+			box(gun, "Mag", Vector3(0.07, 0.24, 0.08), Vector3(0, -0.94, 0.2), Color(0.3, 0.3, 0.36), 0.015)
+			box(gun, "Grip", Vector3(0.07, 0.16, 0.08), Vector3(0, -0.84, 0.05), wood, 0.02)
+		&"rifle":
+			box(gun, "Barrel", Vector3(0.07, 0.09, 0.7), Vector3(0, -0.7, 0.34), dark, 0.02)
+			box(gun, "Scope", Vector3(0.06, 0.07, 0.22), Vector3(0, -0.62, 0.28), Color(0.25, 0.4, 0.5), 0.02)
+			box(gun, "Stock", Vector3(0.1, 0.16, 0.28), Vector3(0, -0.72, -0.1), wood, 0.03)
+		_:
+			box(gun, "Barrel", Vector3(0.08, 0.1, 0.34), Vector3(0, -0.7, 0.17), dark, 0.02)
+			box(gun, "Grip", Vector3(0.07, 0.16, 0.08), Vector3(0, -0.82, 0.05), wood, 0.02)
 
 
 static func _vault_door(r: Node3D) -> void:
@@ -524,3 +548,22 @@ static func _bench(r: Node3D) -> void:
 	box(r, "Back", Vector3(1.9, 0.5, 0.08), Vector3(0, 0.5, -0.26), Color(0.5, 0.32, 0.22), 0.03)
 	for x in [-0.8, 0.8]:
 		box(r, "Leg", Vector3(0.1, 0.4, 0.5), Vector3(x, 0.0, 0), Color(0.3, 0.3, 0.35), 0.02)
+
+
+# --- gun shop -----------------------------------------------------------------------------------
+
+static func _weapon_rack(r: Node3D) -> void:
+	box(r, "Board", Vector3(1.6, 1.1, 0.12), Vector3(0, 0.45, -0.22), Color(0.5, 0.33, 0.22), 0.04)
+	box(r, "Shelf", Vector3(1.6, 0.06, 0.4), Vector3(0, 0.45, -0.05), Color(0.62, 0.42, 0.28), 0.02)
+	for i in 3:
+		box(r, "Peg", Vector3(0.05, 0.1, 0.1), Vector3(-0.5 + i * 0.5, 1.05, -0.12), Color(0.85, 0.85, 0.9), 0.015)
+	# a decorative gun lying on the shelf
+	box(r, "Gun", Vector3(1.0, 0.1, 0.12), Vector3(0, 0.51, 0.0), Color(0.22, 0.22, 0.28), 0.03)
+	box(r, "Grip", Vector3(0.14, 0.1, 0.1), Vector3(0.55, 0.51, 0.0), Color(0.45, 0.28, 0.16), 0.03)
+
+
+static func _vest_stand(r: Node3D) -> void:
+	box(r, "Pole", Vector3(0.08, 1.3, 0.08), Vector3.ZERO, Color(0.4, 0.4, 0.45), 0.02)
+	box(r, "Base", Vector3(0.6, 0.06, 0.5), Vector3.ZERO, Color(0.3, 0.3, 0.35), 0.02)
+	box(r, "Vest", Vector3(0.6, 0.62, 0.3), Vector3(0, 0.9, 0), Color(0.31, 0.43, 0.67), 0.07)
+	box(r, "Strap", Vector3(0.08, 0.64, 0.32), Vector3(0, 0.9, 0), Color(0.4, 0.54, 0.8), 0.02)

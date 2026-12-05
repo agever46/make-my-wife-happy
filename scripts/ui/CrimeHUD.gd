@@ -21,6 +21,8 @@ var _demand_hint: Label
 var _heist_box: Control
 var _health_bar: ProgressBar
 var _loot_label: Label
+var _weapon_icon: TextureRect
+var _weapon_name: Label
 var _alarm_panel: PanelContainer
 var _alarm_label: Label
 var _crosshair: Control
@@ -191,6 +193,21 @@ func _build_heist_hud() -> void:
 	col.add_child(_health_bar)
 	_loot_label = _label("LOOT  $ 0", 22)
 	col.add_child(_loot_label)
+	var gun_row := HBoxContainer.new()
+	gun_row.add_theme_constant_override("separation", 8)
+	col.add_child(gun_row)
+	_weapon_icon = TextureRect.new()
+	_weapon_icon.custom_minimum_size = Vector2(54, 40)
+	_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gun_row.add_child(_weapon_icon)
+	var gun_col := VBoxContainer.new()
+	gun_row.add_child(gun_col)
+	_weapon_name = _label("", 18)
+	gun_col.add_child(_weapon_name)
+	gun_col.add_child(_label("1-4 or mouse wheel", 11, BROWN.lightened(0.3)))
+	Campaign.inventory_changed.connect(_refresh_weapon)
+	_refresh_weapon()
 
 	_alarm_panel = PanelContainer.new()
 	_alarm_panel.add_theme_stylebox_override("panel", _style(Color(0.98, 0.9, 0.9), BAD, 24, 5))
@@ -213,6 +230,12 @@ func _build_heist_hud() -> void:
 			_crosshair.draw_line(dir * 7.0, dir * 20.0, Color(1, 1, 1, 0.95), 2.5)
 		_crosshair.draw_circle(Vector2.ZERO, 2.0, Color(1.0, 0.3, 0.3)))
 	_root.add_child(_crosshair)
+
+
+func _refresh_weapon() -> void:
+	var def := Weapons.get_def(Campaign.equipped)
+	_weapon_icon.texture = Item3D.ICONS.get(def["icon"])
+	_weapon_name.text = String(def["name"]).to_upper()
 
 
 func set_health(value: float, max_value: float) -> void:

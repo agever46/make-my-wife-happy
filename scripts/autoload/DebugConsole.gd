@@ -17,7 +17,8 @@ const HELP := {
 	"bus": "bus  - call the school bus now (kids arrive, mom starts cooking)",
 	"play": "play  - skip the dinner: the kids go play in the living room",
 	"mode": "mode <crime|home>  - switch between the crime game and the household game (restart the scene afterwards: restart)",
-	"heist": "heist  - go on the bank heist right now",
+	"heist": "heist [city_bank|downtown_bank]  - go on a bank heist right now",
+	"shop": "shop  - go to the gun shop right now",
 	"clear": "clear  - remove all quests (no reward, no penalty)",
 	"win": "win  - finish the day now (victory)",
 	"lose": "lose  - game over now",
@@ -198,8 +199,16 @@ func execute(line: String) -> void:
 			else:
 				_print("mode is %s. usage: mode crime|home" % GameMode.mode)
 		"heist":
-			Campaign.start_heist()
-			_print("Off to the bank...")
+			var dest := StringName(args[0]) if args.size() > 0 else &"city_bank"
+			if dest in [&"city_bank", &"downtown_bank"]:
+				Campaign.target = dest
+				Campaign.start_heist()
+				_print("Off to %s..." % dest)
+			else:
+				_error("usage: heist city_bank|downtown_bank")
+		"shop":
+			Campaign.go_to(&"gun_shop")
+			_print("Off to the gun shop...")
 		"clear":
 			QuestManager.clear_quests()
 			_print("All quests removed.")

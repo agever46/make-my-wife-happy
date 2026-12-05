@@ -5,6 +5,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # so Esc can un-pause
 	if GameMode.is_crime():
 		Campaign.begin_if_needed() # coming home from the bank keeps the story going
+		Campaign.destinations_requested.connect(_open_car_menu)
 		var crime_hud := CrimeHUD.new()
 		crime_hud.name = "CrimeHUD"
 		add_child(crime_hud)
@@ -33,3 +34,11 @@ func _restart() -> void:
 		Campaign.restart_run()
 	else:
 		GameManager.start_game()
+
+
+func _open_car_menu() -> void:
+	if get_node_or_null("CarMenu") != null:
+		return
+	var menu := CarMenu.new()
+	menu.name = "CarMenu"
+	add_child(menu)

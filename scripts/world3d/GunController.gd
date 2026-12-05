@@ -3,11 +3,6 @@ extends Node
 ## Gives the husband a gun for the heist: aims at the mouse cursor on the floor, shoots while the left mouse button is held.
 ## Child of the Player3D. Bullets fly at 0.8 m, so cover works.
 
-const FIRE_INTERVAL := 0.2
-const BULLET_SPEED := 24.0
-const DAMAGE := 15.0
-const SPREAD_DEGREES := 2.5
-
 var player: Player3D
 var aim_direction := Vector3(0, 0, 1)
 var _cooldown := 0.0
@@ -19,8 +14,35 @@ func _ready() -> void:
 	player.mouse_control = false # the left button shoots here
 	await get_tree().process_frame
 	var model := player.get_node("Visual") as Node3D
-	PlaceholderFactory.attach_gun(model)
 	_arm = model.find_child("ArmR", true, false) as Node3D
+	_apply_weapon()
+	Campaign.inventory_changed.connect(_apply_weapon)
+
+
+var weapon: Dictionary = Weapons.get_def(&"pistol")
+
+
+func _apply_weapon() -> void:
+	weapon = Weapons.get_def(Campaign.equipped)
+	PlaceholderFactory.attach_gun(player.get_node("Visual") as Node3D, Campaign.equipped)
+	_arm = (player.get_node("Visual") as Node3D).find_child("ArmR", true, false) as Node3D
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not GameManager.is_playing():
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var index: int = event.keycode - KEY_1
+		if index >= 0 and index < Weapons.ORDER.size():
+			Campaign.equip(Weapons.ORDER[index])
+	elif event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		var mine: Array[StringName] = []
+		for id in Weapons.ORDER:
+			if Campaign.owns(id):
+				mine.append(id)
+		var i := mine.find(Campaign.equipped)
+		var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		Campaign.equip(mine[posmod(i + step, mine.size())])
 
 
 func _physics_process(delta: float) -> void:
@@ -44,9 +66,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _fire() -> void:
-	_cooldown = FIRE_INTERVAL
-	var dir := aim_direction.rotated(Vector3.UP, deg_to_rad(randf_range(-SPREAD_DEGREES, SPREAD_DEGREES)))
-	Bullet3D.fire(player.get_parent(), player.global_position + dir * 0.7, dir, BULLET_SPEED, DAMAGE, &"player")
+	_cooldown = weapon["interval"]
+	for i in int(weapon["pellets"]):
+		var spread: float = weapon["spread"]
+		var dir := aim_direction.rotated(Vector3.UP, deg_to_rad(randf_range(-spread, spread)))
+		Bullet3D.fire(player.get_parent(), player.global_position + dir * 0.7, dir, weapon["speed"], weapon["damage"], &"player")
 	# A kick.
 	var visual := player.get_node("Visual") as Node3D
 	visual.scale = Vector3(1.0, 1.0, 0.92)

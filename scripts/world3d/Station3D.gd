@@ -19,6 +19,7 @@ var _rim: ShaderMaterial
 var _indicator: StationIndicator
 var _glow_tween: Tween
 var _bounce_tween: Tween
+var def: Dictionary = {}
 var needed_only := false
 var body: StaticBody3D
 ## Height (m) of the station's task bubble; speech bubbles sit above it.
@@ -30,6 +31,7 @@ var _progress_stamp := -100000
 
 
 func setup(def: Dictionary) -> void:
+	self.def = def
 	station_id = def.get("id", &"")
 	needed_only = def.get("needed_only", false)
 	_pick_size = Vector3(def["size"].x, maxf(def.get("pick_height", def.get("height", 1.0)), 0.7), def["size"].y) + Vector3(0.3, 0.0, 0.3)
