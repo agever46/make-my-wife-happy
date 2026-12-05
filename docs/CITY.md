@@ -5,6 +5,7 @@ Everything (roads, the police chase, pedestrians, trees, the minimap) is derived
 
 ## Places
 - **Working places** (hand-made, in `BASE_BUILDINGS`): home, city bank, downtown bank, mall, casino, agency, info broker, garage, car dealer, gun shop, costume shop.
+- **Fashion House** (`clothes`) is a working shop (menu, see CRIME.md). The other places below are scenery.
 - **Rest of the city** (`EXTRA_BUILDINGS`: id, sign, icon, rect, door x, face, height, colour, door message): hospital, police station, two pubs, a hotel, restaurants, a pizzeria, a diner, a coffee house, two supermarkets and a corner store, two clubs, two extra garages, a pharmacy, a fire station and ten ordinary houses.
   Their doors are **closed** for now (the door shows why). Adding a function to one later = a manager like the shop managers, or a small menu like the clothes shop.
 - Behind the buildings there are dumpsters and (see CRIME.md) places to hide.

@@ -133,6 +133,7 @@ var _wanted_label: Label
 var _wanted_bar: ProgressBar
 var _solid: Array[Rect2] = []
 var phone: PhoneUI
+var _menu_open := false
 var _hiding := false
 var _hide_hold := 0.0
 var _hide_msg_cooldown := 0.0
@@ -181,8 +182,7 @@ func _ready() -> void:
 	player.mouse_control = false
 	add_child(player)
 	player.position = _door_front(place, 2.4)
-	if Campaign.disguised:
-		player.set_look("Char_Disguise")
+	_apply_look()
 	if arrival["in_car"]:
 		_get_in()
 	rig.set_distance(17.0)
@@ -304,6 +304,9 @@ func _check_doors(delta: float) -> void:
 	if at == &"costume":
 		_costume_door(delta)
 		return
+	if at == &"clothes":
+		_clothes_door(delta)
+		return
 	if BUILDINGS[at].has("closed"):
 		var msg: String = BUILDINGS[at]["closed"]
 		if msg != "":
@@ -344,9 +347,35 @@ func _costume_door(delta: float) -> void:
 			return
 		GameManager.add_money(-COSTUME_PRICE)
 		Campaign.disguised = true
-		player.set_look("Char_Disguise")
+		_apply_look()
 		EventManager.announcement.emit("New look!  On foot, the police only know you up close")
 		_door_timer = 0.0
+
+
+## What the player looks like now: the costume if disguised, else the outfit he bought.
+func _apply_look() -> void:
+	player.set_look("Char_Disguise" if Campaign.disguised else Outfits.model_name(Campaign.outfit))
+
+
+## The Fashion House: stay at the door and the menu opens.
+func _clothes_door(delta: float) -> void:
+	if _menu_open:
+		return
+	_hint.text = "FASHION HOUSE  -  stay here to go in"
+	_hint.visible = true
+	_door_timer += delta
+	if _door_timer > 0.6:
+		_door_timer = 0.0
+		_menu_open = true
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		var menu := ClothesMenu.new()
+		add_child(menu)
+		menu.outfit_changed.connect(_apply_look)
+		menu.closed.connect(func() -> void:
+			_menu_open = false
+			player.process_mode = Node.PROCESS_MODE_INHERIT
+			player.global_position = _door_front(&"clothes", 2.6)
+			_apply_look())
 
 
 # --- hiding ------------------------------------------------------------------------------------
@@ -599,7 +628,7 @@ func take_taxi_home() -> void:
 func _on_lost_them() -> void:
 	if _hiding:
 		_leave_hide()
-	player.set_look("Char_Husband")
+	_apply_look()
 	EventManager.announcement.emit("You lost them!  The loot is yours")
 	pursuit.cleanup()
 	Campaign.end_pursuit(true)

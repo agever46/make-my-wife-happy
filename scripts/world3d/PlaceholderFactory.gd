@@ -9,6 +9,10 @@ static var _mats := {}
 static func make(model_name: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = model_name
+	if model_name.begins_with("Char_Husband_"):
+		_husband(root)
+		_recolor_outfit(root, StringName(model_name.trim_prefix("Char_Husband_")))
+		return root
 	match model_name:
 		"Char_Husband": _husband(root)
 		"Char_Wife": _wife(root)
@@ -705,6 +709,22 @@ static func _server_rack(r: Node3D) -> void:
 		box(r, "Unit", Vector3(0.78, 0.28, 0.04), Vector3(0, 0.15 + i * 0.36, 0.41), Color(0.28, 0.3, 0.38), 0.01)
 		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.28, 0.25 + i * 0.36, 0.44), Color(0.3, 1.0, 0.5) if i % 2 == 0 else Color(0.4, 0.7, 1.0), 0.01, 2.0)
 		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.18, 0.25 + i * 0.36, 0.44), Color(1.0, 0.8, 0.3), 0.01, 1.5)
+
+
+## The husband in the colours of a bought outfit (Outfits.gd): shirt on torso and sleeves, trousers on the legs.
+static func _recolor_outfit(r: Node3D, outfit_id: StringName) -> void:
+	var o := Outfits.get_outfit(outfit_id)
+	for node in r.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.name.begins_with("Torso") or mi.name.begins_with("Sleeve"):
+			mi.material_override = mat(o["shirt"])
+		elif mi.name.begins_with("Leg"):
+			mi.material_override = mat(o["pants"])
+	if outfit_id == &"suit":
+		box(r, "Tie", Vector3(0.08, 0.34, 0.03), Vector3(0, 0.95, 0.155), Color(0.8, 0.15, 0.2), 0.01)
+	elif outfit_id == &"hoodie":
+		box(r.find_child("Head", true, false), "Hood", Vector3(0.44, 0.16, 0.4), Vector3(0, 0.27, -0.02), Color(0.12, 0.12, 0.15), 0.06)
+		box(r.find_child("Head", true, false), "HoodBack", Vector3(0.42, 0.4, 0.1), Vector3(0, -0.1, -0.2), Color(0.12, 0.12, 0.15), 0.05)
 
 
 static func _taxi_car(r: Node3D) -> void:
