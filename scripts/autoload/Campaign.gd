@@ -52,6 +52,15 @@ const DEMANDS := [
 	{"id": &"car", "title": "a SPORTS CAR", "short": "Sports car", "price": 9000, "icon": &"sports_car"},
 	{"id": &"house", "title": "a MANSION", "short": "Mansion", "price": 15000, "icon": &"house"},
 ]
+## "Honest requests": things she would like that you can pay for with LEGAL money only (delivery jobs and the income of
+## your properties). Crime money does not count. It takes longer, but nobody shoots at you. They repeat, a bit bigger each round.
+signal honest_changed
+const HONEST := [
+	{"title": "Dinner out, paid honestly", "target": 300, "happiness": 25.0},
+	{"title": "A new dress, paid honestly", "target": 600, "happiness": 30.0},
+	{"title": "Help with the bills", "target": 1000, "happiness": 35.0},
+	{"title": "A family day out", "target": 1600, "happiness": 45.0},
+]
 const PAY_TIME := 1.2
 const START_HEIST_TIME := 1.0
 ## Wife-O-Meter reward for a gift; a failed heist costs her patience.
@@ -74,6 +83,12 @@ var gifts: Array[StringName] = []
 var disguised := false
 ## The clothes you wear (see the clothes shop): dark clothes are harder to spot.
 var outfit: StringName = &"default"
+## Bought places (see Properties.gd) and what is waiting in their tills.
+var properties: Array[StringName] = []
+var property_cash := {}
+var honest_index := 0
+var honest_progress := 0
+var legal_earned := 0
 ## Upgrades of the family home (see HomeUpgrades.gd).
 var home_upgrades: Array[StringName] = []
 var outfits_owned: Array[StringName] = [&"default"]
@@ -143,6 +158,11 @@ func _reset_meta() -> void:
 	car_upgrades = {}
 	car_condition = {}
 	home_upgrades = []
+	properties = []
+	property_cash = {}
+	honest_index = 0
+	honest_progress = 0
+	legal_earned = 0
 	GameManager.decay_factor = 1.0
 	demand_changed.emit(current())
 
@@ -154,6 +174,69 @@ func new_game() -> void:
 	GameManager.start_game()
 	started = true
 	go_home()
+
+
+# --- honest money: properties, jobs, honest requests --------------------------------------------
+
+func _process(delta: float) -> void:
+	if not started or not GameManager.is_playing():
+		return
+	for id in properties:
+		var cap := Properties.per_minute(id) * Properties.CAP_MINUTES
+		property_cash[id] = minf(float(property_cash.get(id, 0.0)) + Properties.per_minute(id) * delta / 60.0, cap)
+
+
+func owns_property(id: StringName) -> bool:
+	return id in properties
+
+
+func property_waiting(id: StringName) -> int:
+	return int(property_cash.get(id, 0.0))
+
+
+func buy_property(id: StringName) -> String:
+	if owns_property(id):
+		return "It is yours already"
+	var price := Properties.price(id)
+	if GameManager.money < price:
+		return "You need $%d for this %s" % [price, Properties.kind_name(id)]
+	GameManager.add_money(-price)
+	properties.append(id)
+	property_cash[id] = 0.0
+	EventManager.announcement.emit("You bought a %s!  It earns $%d a minute" % [Properties.kind_name(id), int(Properties.per_minute(id))])
+	save_game()
+	return "Bought"
+
+
+## Takes what is in the till. Returns the amount.
+func collect_property(id: StringName) -> int:
+	var amount := property_waiting(id)
+	if amount < 1:
+		return 0
+	property_cash[id] = float(property_cash[id]) - amount
+	earn_legal(amount)
+	return amount
+
+
+func honest_request() -> Dictionary:
+	var base: Dictionary = HONEST[honest_index % HONEST.size()]
+	var scale := 1.0 + 0.5 * float(honest_index / HONEST.size())
+	return {"title": base["title"], "target": int(float(base["target"]) * scale), "happiness": float(base["happiness"])}
+
+
+## Money from an honest source: adds the money and counts towards her honest request.
+func earn_legal(amount: int) -> void:
+	GameManager.add_money(amount)
+	legal_earned += amount
+	honest_progress += amount
+	var req := honest_request()
+	while honest_progress >= int(req["target"]):
+		honest_progress -= int(req["target"])
+		GameManager.add_happiness(float(req["happiness"]))
+		EventManager.announcement.emit("She is proud of you!  \"%s\"  +%d happy" % [String(req["title"]), int(req["happiness"])])
+		honest_index += 1
+		req = honest_request()
+	honest_changed.emit()
 
 
 # --- saving ------------------------------------------------------------------------------------
@@ -182,6 +265,8 @@ func save_game() -> void:
 		"outfit": outfit, "outfits_owned": outfits_owned, "scanner_installed": scanner_installed,
 		"intel": intel, "car_model": car_model, "cars_owned": cars_owned, "car_upgrades": car_upgrades,
 		"car_condition": car_condition, "home_upgrades": home_upgrades,
+		"properties": properties, "property_cash": property_cash, "honest_index": honest_index,
+		"honest_progress": honest_progress, "legal_earned": legal_earned,
 		"money": GameManager.money, "happiness": GameManager.wife_happiness,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -239,6 +324,13 @@ func load_save() -> bool:
 	for m in d.get("car_condition", {}):
 		car_condition[StringName(m)] = float(d["car_condition"][m])
 	home_upgrades = _names(d.get("home_upgrades", []))
+	properties = _names(d.get("properties", []))
+	property_cash = {}
+	for k in d.get("property_cash", {}):
+		property_cash[StringName(k)] = float(d["property_cash"][k])
+	honest_index = int(d.get("honest_index", 0))
+	honest_progress = int(d.get("honest_progress", 0))
+	legal_earned = int(d.get("legal_earned", 0))
 	GameManager.decay_factor = HomeUpgrades.decay_factor()
 	GameManager.add_money(int(d.get("money", 0)) - GameManager.money)
 	demand_changed.emit(current())

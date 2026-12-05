@@ -134,6 +134,15 @@ var _wanted_bar: ProgressBar
 var _solid: Array[Rect2] = []
 var phone: PhoneUI
 var _menu_open := false
+var _signs := {}
+var _sign_timer := 0.0
+## Delivery job: a restaurant gives you a meal to bring to a house, before the timer runs out.
+var job_target: StringName = &""
+var _job_time := 0.0
+var _job_total := 1.0
+var _job_from: StringName = &""
+var _job_marker: Sprite3D
+var _job_label: Label
 var _hiding := false
 var _hide_hold := 0.0
 var _hide_msg_cooldown := 0.0
@@ -194,6 +203,8 @@ func _ready() -> void:
 	_build_minimap()
 	_spawn_pedestrians()
 	_build_chase_hud()
+	_build_job_hud()
+	_refresh_signs()
 	phone = PhoneUI.new()
 	phone.name = "Phone"
 	phone.city = self
@@ -233,11 +244,21 @@ func _physics_process(delta: float) -> void:
 	_check_doors(delta)
 	_hit_pedestrians()
 	_update_chase_hud()
+	_update_job(delta)
+	_sign_timer -= delta
+	if _sign_timer <= 0.0:
+		_sign_timer = 1.5
+		_refresh_signs()
 	var goal: StringName = Campaign.objective_place()
 	_goal_label.text = "NEXT:  %s" % BUILDINGS[goal]["title"]
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E and GameManager.is_playing() \
+			and not driving and job_target == &"" and _door_target in Properties.JOB_GIVERS and (pursuit == null or not pursuit.is_active()):
+		_take_job(_door_target)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE and GameManager.is_playing():
 		if _hiding:
 			_leave_hide()
@@ -306,6 +327,12 @@ func _check_doors(delta: float) -> void:
 		return
 	if at == &"clothes":
 		_clothes_door(delta)
+		return
+	if job_target == at and not driving:
+		_deliver()
+		return
+	if Properties.is_for_sale(at):
+		_property_door(at, delta)
 		return
 	if BUILDINGS[at].has("closed"):
 		var msg: String = BUILDINGS[at]["closed"]
@@ -376,6 +403,128 @@ func _clothes_door(delta: float) -> void:
 			player.process_mode = Node.PROCESS_MODE_INHERIT
 			player.global_position = _door_front(&"clothes", 2.6)
 			_apply_look())
+
+
+# --- properties and the delivery job -----------------------------------------------------------
+
+## The signs of the buildings you can buy: FOR SALE with the price, or YOURS with what is waiting in the till.
+func _refresh_signs() -> void:
+	for id in _signs:
+		if not Properties.is_for_sale(id):
+			continue
+		var label: Label3D = _signs[id]
+		var title: String = BUILDINGS[id]["title"]
+		if Campaign.owns_property(id):
+			label.text = "%s\n(YOURS  $%d waiting)" % [title, Campaign.property_waiting(id)]
+			label.modulate = Color(0.6, 1.0, 0.65)
+		else:
+			label.text = "%s\n(FOR SALE $%d)" % [title, Properties.price(id)]
+			label.modulate = Color(1.0, 0.95, 0.55)
+
+
+func _property_door(id: StringName, delta: float) -> void:
+	var giver := id in Properties.JOB_GIVERS
+	if Campaign.owns_property(id):
+		var waiting := Campaign.property_waiting(id)
+		if waiting >= 1:
+			_hint.text = "COLLECT $%d  -  stay here" % waiting
+			_door_timer += delta
+			if _door_timer > 0.5:
+				_door_timer = 0.0
+				var got := Campaign.collect_property(id)
+				_popup("+$%d" % got, _doors[id] + Vector3(0, 2.0, 0))
+				_refresh_signs()
+		else:
+			_hint.text = "Your %s. The till is empty for now" % Properties.kind_name(id)
+	else:
+		_hint.text = "FOR SALE  $%d  (+$%d a minute)  -  stay here to buy" % [Properties.price(id), int(Properties.per_minute(id))]
+		_door_timer += delta
+		if _door_timer > 1.2:
+			_door_timer = -2.0
+			var msg := Campaign.buy_property(id)
+			if msg != "Bought":
+				EventManager.announcement.emit(msg)
+			_refresh_signs()
+	if giver and job_target == &"":
+		_hint.text += "\nE  take a delivery job"
+	_hint.visible = true
+
+
+func _take_job(from: StringName) -> void:
+	var houses := Properties.houses()
+	houses.erase(from)
+	var origin: Vector3 = _doors[from]
+	var options: Array[StringName] = []
+	for h in houses:
+		var dist := Vector2(_doors[h].x - origin.x, _doors[h].z - origin.z).length()
+		if dist > 30.0:
+			options.append(h)
+	var pick: StringName = options[randi() % options.size()]
+	var dist := Vector2(_doors[pick].x - origin.x, _doors[pick].z - origin.z).length()
+	job_target = pick
+	_job_from = from
+	_job_total = 40.0 + dist / 4.0
+	_job_time = _job_total
+	_job_marker = Sprite3D.new()
+	_job_marker.texture = Item3D.ICONS.get(&"dinner_plate")
+	_job_marker.pixel_size = 0.014
+	_job_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_job_marker.shaded = false
+	_job_marker.no_depth_test = true
+	_job_marker.render_priority = 4
+	_job_marker.position = _doors[pick] + Vector3(0, 3.4, 0)
+	add_child(_job_marker)
+	var tw := _job_marker.create_tween().set_loops()
+	tw.tween_property(_job_marker, "position:y", 3.9, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_job_marker, "position:y", 3.4, 0.6).set_trans(Tween.TRANS_SINE)
+	EventManager.announcement.emit("DELIVERY!  Bring the food to the marked house, on foot, before it gets cold")
+
+
+func _deliver() -> void:
+	var pay := 80 + int(70.0 * _job_time / _job_total)
+	Campaign.earn_legal(pay)
+	_popup("+$%d  honest money" % pay, _doors[job_target] + Vector3(0, 2.0, 0))
+	EventManager.announcement.emit("Delivered!  +$%d (legal money)" % pay)
+	_end_job()
+
+
+func _end_job() -> void:
+	job_target = &""
+	if _job_marker != null:
+		_job_marker.queue_free()
+		_job_marker = null
+
+
+func _update_job(delta: float) -> void:
+	_job_label.visible = job_target != &""
+	if job_target == &"":
+		return
+	if pursuit != null and pursuit.is_active():
+		_end_job() # the police chase beats the pizza
+		return
+	_job_time -= delta
+	if _job_time <= 0.0:
+		EventManager.announcement.emit("Too slow!  The food got cold. No pay")
+		_end_job()
+		return
+	_job_label.text = "DELIVERY to %s   %d s   ($%d)" % [String(BUILDINGS[job_target]["title"]), int(_job_time), 80 + int(70.0 * _job_time / _job_total)]
+
+
+func _build_job_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 7
+	add_child(layer)
+	_job_label = Label.new()
+	_job_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_job_label.position = Vector2(-260, 112)
+	_job_label.custom_minimum_size = Vector2(520, 0)
+	_job_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_job_label.add_theme_font_size_override("font_size", 22)
+	_job_label.add_theme_color_override("font_color", Color(0.75, 1.0, 0.75))
+	_job_label.add_theme_constant_override("outline_size", 8)
+	_job_label.add_theme_color_override("font_outline_color", Color(0.1, 0.2, 0.1))
+	_job_label.visible = false
+	layer.add_child(_job_label)
 
 
 # --- hiding ------------------------------------------------------------------------------------
@@ -855,6 +1004,7 @@ func _build_building(id: StringName) -> void:
 	if face < 0.0:
 		sign_label.rotation.y = PI
 	root.add_child(sign_label)
+	_signs[id] = sign_label
 	var icon := Sprite3D.new()
 	icon.texture = Item3D.ICONS.get(b["icon"])
 	icon.pixel_size = 0.012

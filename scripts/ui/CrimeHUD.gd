@@ -17,6 +17,8 @@ var _demand_title: Label
 var _demand_price: Label
 var _demand_bar: ProgressBar
 var _demand_hint: Label
+var _honest_label: Label
+var _honest_bar: ProgressBar
 # heist
 var _heist_box: Control
 var _health_bar: ProgressBar
@@ -143,6 +145,21 @@ func _build_demand_panel() -> void:
 	col.add_child(_demand_bar)
 	_demand_hint = _label("", 12, BROWN.lightened(0.25))
 	col.add_child(_demand_hint)
+	col.add_child(HSeparator.new())
+	col.add_child(_label("OR, HONESTLY", 12, Color(0.2, 0.55, 0.3)))
+	_honest_label = _label("", 14)
+	col.add_child(_honest_label)
+	_honest_bar = _bar(10.0, Color(0.35, 0.75, 0.45))
+	col.add_child(_honest_bar)
+	Campaign.honest_changed.connect(_refresh_honest)
+	_refresh_honest()
+
+
+func _refresh_honest() -> void:
+	var req := Campaign.honest_request()
+	_honest_label.text = "%s: earn $%s legally  (%s / %s)" % [String(req["title"]), _money(int(req["target"])), _money(Campaign.honest_progress), _money(int(req["target"]))]
+	_honest_bar.max_value = int(req["target"])
+	_honest_bar.value = Campaign.honest_progress
 
 
 func _on_demand_changed(demand: Dictionary) -> void:

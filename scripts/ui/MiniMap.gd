@@ -40,6 +40,10 @@ func _draw() -> void:
 		var tex: Texture2D = Item3D.ICONS.get(b["icon"])
 		if tex != null:
 			draw_texture_rect(tex, Rect2(r.get_center() - Vector2(7, 7), Vector2(14, 14)), false, Color(0.6, 0.6, 0.6) if locked else Color.WHITE)
+		if Campaign.owns_property(id):
+			draw_rect(r, Color(0.35, 0.9, 0.45), false, 2.5)
+		if world.job_target == id:
+			draw_rect(r.grow(2.0 + pulse * 3.0), Color(0.4, 1.0, 0.5, 0.5 + 0.5 * pulse), false, 3.0)
 		if id == objective:
 			draw_rect(r.grow(2.0 + pulse * 3.0), Color(1.0, 0.85, 0.2, 0.5 + 0.5 * pulse), false, 3.0)
 	# police cars: flashing red / blue dots

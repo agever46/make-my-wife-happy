@@ -17,6 +17,15 @@ The chase, hiding, phone, clothes and cars make each robbery different.
   - Home safe $2,500: if she leaves you, you keep 40% of your cash.
 - Cars, upgrades, weapons, clothes, the police scanner and the gift ladder are kept too.
 
+## Honest money (legal, slow, safe)
+- **Properties** (`Properties.gd`): most closed doors in the city are for sale (stay at the door to buy). Restaurants $2,500, garages $3,000,
+  shops $3,500, pubs $5,000, clubs $8,000, the hotel $12,000, rental houses $1,800. Each earns 3-5% of its price per minute into a till
+  (it holds 12 minutes of income: visit to collect; stay at the door). Owned places are outlined green on the minimap and the sign says YOURS.
+- **Delivery job**: at a restaurant door press E: bring the meal to the marked house on foot before the timer ends (40 s + distance). $80-150 per delivery.
+  Not possible during a police chase (a chase cancels the job).
+- **Honest requests** (HUD, under her wish): "Dinner out" $300, "New dress" $600, "Help with the bills" $1,000, "A family day out" $1,600, then it repeats 50% bigger.
+  Only LEGAL money counts (deliveries and property income), never robbery money. Done = +25..45 happiness. Slower than a robbery, but nobody chases you.
+
 ## Saving and failing (`Campaign.save_game`, `user://savegame.json`)
 - Saved automatically a second after money changes and on every scene change (so buying, selling, robbing and paying are all kept).
 - **The wife leaves (game over):** no restart from zero. You lose the cash (except the safe's share) and her mood resets; the gift ladder, cars,
