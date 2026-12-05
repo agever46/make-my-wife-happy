@@ -10,7 +10,7 @@ The Wife-O-Meter still drops slowly (0.28/s at home, 0.1/s during a heist); at 0
 
 ## At home (hub)
 - Same house, same graphics. The panel top right shows what she wants and how much money is missing.
-- The **car** in the yard starts the heist (hold interact ~1 s, or click it).
+- The **car** in the yard takes you to the street (hold interact ~1 s, or click it): see "Driving in the city".
 - A failed heist costs a fine (10% of your money, min $100) and the wife's patience (-12).
 
 ## The bank job (`scenes/Heist.tscn`)
@@ -23,8 +23,16 @@ The Wife-O-Meter still drops slowly (0.28/s at home, 0.1/s during a heist); at 0
 - Health 100; it slowly recovers after 4 s without being hit. At 0 you are busted: no loot, a fine, back home.
 - Each later heist adds one more guard.
 
-## The car: where to? (City Bank, Downtown Bank, Gun Shop)
-Using the car at home opens a menu (click a card or press 1/2/3; Esc = stay home).
+## Driving in the city (`scenes/City.tscn`)
+- Use the car in the yard at home (hold E): you are on the street, behind the wheel. Nothing is a menu any more: you drive.
+- **WASD / arrows** drive (W gas, S brake and reverse, A D steer). **SPACE** gets you out of the car (slow down first) or into it (stand within ~3.5 m). The camera follows and pulls back when you are fast.
+- Walk to a door to go in: **Home** (back to the house), **City Bank** and **Downtown Bank** (the heist), **Gun Shop**. Stand at the door for half a second; the Downtown Bank door is locked until you have robbed a bank.
+- Leaving a bank (escape in the van) or the shop puts you back on the street in front of the building, with the car at the curb. Then drive home and walk in, or go to the next place.
+- Buildings, roads and doors are built in `CityWorld.gd` from the `BUILDINGS` list; `Car3D.gd` is the car (arcade physics: it slows down when it scrapes a wall).
+- Not yet: traffic, pedestrians, police chasing you on the street, a minimap.
+
+## Where to go (City Bank, Downtown Bank, Gun Shop)
+(The `CarMenu` "where to?" screen still exists in the code, but the car no longer opens it; the console commands `heist` and `shop` still jump straight there.)
 - **City Bank:** the first job (see above).
 - **Downtown Bank:** unlocked after one successful heist. Two vault doors in a row (outer vault $2,200 piles, inner vault $3,600 piles), 5 registers, 3 guards to start, about $16,700 of loot. Layout: `DowntownLayout.gd`.
 - **Gun Shop** (`Shop.tscn`): hold E at a rack to buy a weapon (it is equipped at once) or to equip one you own; hold E at the vest stand to buy the vest; hold E at the car on the street to go home. The shopkeeper greets you; price tags hang over the racks.

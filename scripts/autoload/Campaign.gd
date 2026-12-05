@@ -27,6 +27,7 @@ const DESTINATIONS := {
 		"desc": "Buy weapons and a bulletproof vest."},
 }
 const HOME_SCENE := "res://scenes/Main.tscn"
+const CITY_SCENE := "res://scenes/City.tscn"
 
 const DEMANDS := [
 	{"id": &"ring", "title": "a DIAMOND RING", "short": "Diamond ring", "price": 2000, "icon": &"ring"},
@@ -50,6 +51,11 @@ var target: StringName = &"city_bank"
 var owned: Array[StringName] = [&"pistol"]
 var equipped: StringName = &"pistol"
 var has_vest := false
+## Where the player appears when the city scene starts: the building (a key of CityWorld.BUILDINGS) and whether he sits in the car.
+var city_arrival := {"place": &"home", "in_car": true}
+## The car stays where it was parked. Vector3.INF = "not parked yet, put it at the curb of the arrival place".
+var car_pos := Vector3.INF
+var car_yaw := 0.0
 ## The HeistManager of the heist scene that is running (set by it), or null at home.
 var heist: Node = null
 
@@ -110,7 +116,7 @@ func try_work(station_id: StringName, _held: StringName, delta: float) -> Dictio
 		if station_id == &"wife":
 			_pay()
 		else:
-			destinations_requested.emit() # the car: choose where to go
+			to_city(&"home", true) # the car in the yard: get in and drive
 		return {"progress": 1.0, "done": true, "consume": false, "give": &"", "quest_uid": 0}
 	return {"progress": _progress / needed, "done": false, "consume": false, "give": &"", "quest_uid": 0}
 
@@ -154,6 +160,11 @@ func _pay() -> void:
 		GameManager.win_day()
 	else:
 		demand_changed.emit(current())
+
+
+## A door in the city: the downtown bank stays locked until you have robbed a bank.
+func destination_unlocked_for_door(id: StringName) -> bool:
+	return id != &"downtown_bank" or destination_unlocked(id)
 
 
 func destination_unlocked(id: StringName) -> bool:
@@ -226,7 +237,27 @@ func finish_heist(success: bool, loot: int) -> void:
 		GameManager.remove_happiness(BUSTED_PENALTY)
 	heist = null
 	heist_ended.emit(success, loot)
-	go_home()
+	to_city(target, false) # back on the street, in front of the bank
+
+
+## Go out onto the street. `place` = the building you come from / stand at; in_car = start behind the wheel.
+func to_city(place: StringName, in_car: bool = false) -> void:
+	city_arrival = {"place": place, "in_car": in_car}
+	car_pos = Vector3.INF # the city puts the car at the curb of that place
+	heist = null
+	get_tree().change_scene_to_file.call_deferred(CITY_SCENE)
+
+
+## Walk into a building from the street (the city calls this when you stand at a door).
+func enter_building(id: StringName) -> void:
+	match id:
+		&"home":
+			go_home()
+		&"gun_shop":
+			get_tree().change_scene_to_file.call_deferred(SHOP_SCENE)
+		_:
+			target = id
+			start_heist()
 
 
 func go_home() -> void:

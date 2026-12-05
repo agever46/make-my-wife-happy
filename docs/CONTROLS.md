@@ -23,3 +23,6 @@ Implementation: `Player3D.gd` (`_unhandled_input`, `_click_at`, `_nav_input`), p
 ## Crime game (default)
 - Home: as above. Hold E at the car to start the bank job, hold E at the wife to give her what she wants.
 - Heist: WASD move, mouse aim, hold left mouse button to shoot, hold E to loot / crack the vault / escape in the van. See `docs/CRIME.md`.
+
+## Driving (city)
+- WASD / arrows: gas, brake / reverse, steer. SPACE: get out of / into the car. Walk into a door to enter a building.

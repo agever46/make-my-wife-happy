@@ -20,6 +20,11 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## The camera looks this many metres north of the player, so the back row (counters, fridge, couch) stays below the HUD.
 @export var look_ahead_north: float = 1.6
 
+## Size of the map in metres (x, z); the camera stays inside it. The city is much bigger than a house.
+var map_size := Vector2(-1, -1)
+## Added to the zoom distance, e.g. while driving fast.
+var extra_distance := 0.0
+
 var camera: Camera3D
 var distance: float = 15.0
 var _distance_goal: float = 15.0
@@ -70,7 +75,7 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	var pitch := deg_to_rad(pitch_degrees)
-	camera.position = _focus + Vector3(0.0, sin(pitch), cos(pitch)) * distance
+	camera.position = _focus + Vector3(0.0, sin(pitch), cos(pitch)) * (distance + extra_distance)
 	camera.rotation = Vector3(-pitch, 0.0, 0.0)
 
 
@@ -83,11 +88,11 @@ func _player_position() -> Vector3:
 func _clamped_focus(wanted: Vector3, dist: float) -> Vector3:
 	var view := get_viewport().get_visible_rect().size
 	var aspect := view.x / maxf(view.y, 1.0)
-	var half_h := tan(deg_to_rad(fov * 0.5)) * dist
+	var half_h := tan(deg_to_rad(fov * 0.5)) * (dist + extra_distance)
 	var half_w := half_h * aspect
 	var half_depth := half_h / sin(deg_to_rad(pitch_degrees))
-	var map_w := float(String(HouseLayout.MAP[0]).length())
-	var map_d := float(HouseLayout.MAP.size())
+	var map_w := float(String(HouseLayout.MAP[0]).length()) if map_size.x < 0.0 else map_size.x
+	var map_d := float(HouseLayout.MAP.size()) if map_size.y < 0.0 else map_size.y
 	return Vector3(
 		_clamp_axis(wanted.x, half_w, map_w),
 		0.0,

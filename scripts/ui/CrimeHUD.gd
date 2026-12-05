@@ -157,7 +157,7 @@ func _refresh_demand() -> void:
 	if GameManager.money >= price:
 		_demand_hint.text = "Enough! Give it to her (hold E at the couch)"
 	else:
-		_demand_hint.text = "Need $ %s more - rob the bank! (the car outside)" % _money(price - GameManager.money)
+		_demand_hint.text = "Need $ %s more - rob a bank! (take the car in the yard)" % _money(price - GameManager.money)
 
 
 func _money(n: int) -> String:

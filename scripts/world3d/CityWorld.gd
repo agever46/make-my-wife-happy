@@ -1,0 +1,384 @@
+class_name CityWorld
+extends Node3D
+## The street between home, the banks and the gun shop. Drive the car with WASD / arrows, press SPACE to get in or out,
+## walk to a door to go inside. Buildings: Home, City Bank, Downtown Bank, Gun Shop.
+## Everything is built here from the BUILDINGS list: roads, sidewalks, buildings, doors, trees.
+
+const PLAYER_SCENE := preload("res://scenes/Player3D.tscn")
+
+const SIZE := Vector2(70, 50)
+const ROAD_H := Rect2(0, 18, 70, 6)   # z 18..24, the main street
+const ROAD_V1 := Rect2(12, 0, 6, 50)  # x 12..18
+const ROAD_V2 := Rect2(46, 0, 6, 50)  # x 46..52
+const SIDEWALK := 4.0
+
+## door = where the door is (on the wall facing the main street), face = +1 door on the south wall (z = rect end),
+## -1 door on the north wall (z = rect start). curb = where the car is parked when you arrive here.
+const BUILDINGS := {
+	&"home": {"title": "HOME", "icon": &"house", "rect": Rect2(22, 28, 10, 8), "door_x": 27.0, "face": -1, "height": 3.4,
+		"color": Color(0.96, 0.84, 0.66), "roof": Color(0.8, 0.35, 0.3), "curb": Vector3(22.0, 0.0, 22.2), "yaw": 1.5708},
+	&"city_bank": {"title": "CITY BANK", "icon": &"bank", "rect": Rect2(22, 3, 11, 11), "door_x": 27.5, "face": 1, "height": 4.2,
+		"color": Color(0.9, 0.88, 0.82), "roof": Color(0.5, 0.55, 0.65), "curb": Vector3(23.0, 0.0, 19.6), "yaw": 1.5708},
+	&"downtown_bank": {"title": "DOWNTOWN BANK", "icon": &"bank", "rect": Rect2(36, 3, 10, 11), "door_x": 41.0, "face": 1, "height": 5.4,
+		"color": Color(0.78, 0.84, 0.9), "roof": Color(0.35, 0.4, 0.55), "curb": Vector3(36.0, 0.0, 19.6), "yaw": 1.5708},
+	&"gun_shop": {"title": "GUN SHOP", "icon": &"gun_shop", "rect": Rect2(54, 6, 9, 8), "door_x": 58.5, "face": 1, "height": 3.6,
+		"color": Color(0.85, 0.55, 0.4), "roof": Color(0.4, 0.3, 0.3), "curb": Vector3(54.0, 0.0, 19.6), "yaw": 1.5708},
+}
+
+## Free lots for the grey filler buildings (just scenery).
+const FILLER_LOTS := [
+	Rect2(0, 0, 11, 17), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17), Rect2(64, 3, 6, 12),
+	Rect2(0, 25, 11, 25), Rect2(19, 38, 27, 12), Rect2(33.5, 26, 12, 10), Rect2(53, 26, 17, 24),
+]
+
+var player: Player3D
+var car: Car3D
+var rig: CameraRig
+var driving := false
+
+var _hint: Label
+var _door_timer := 0.0
+var _door_target: StringName = &""
+var _doors := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	rig = get_node("CameraRig") as CameraRig
+	rig.map_size = SIZE
+	_build_ground()
+	for id in BUILDINGS:
+		_build_building(id)
+	_build_filler()
+	_build_trees()
+	_build_boundary()
+
+	var arrival: Dictionary = Campaign.city_arrival
+	var place: StringName = arrival["place"]
+	var b: Dictionary = BUILDINGS[place]
+	car = Car3D.new()
+	car.name = "Car"
+	add_child(car)
+	if Campaign.car_pos == Vector3.INF:
+		car.position = b["curb"]
+		car.rotation.y = b["yaw"]
+	else:
+		car.position = Campaign.car_pos
+		car.rotation.y = Campaign.car_yaw
+
+	player = PLAYER_SCENE.instantiate() as Player3D
+	player.name = "Player1"
+	player.mouse_control = false
+	add_child(player)
+	player.position = _door_front(place, 2.4)
+	if arrival["in_car"]:
+		_get_in()
+	rig.set_distance(17.0)
+
+	var hud := CrimeHUD.new()
+	hud.name = "CrimeHUD"
+	add_child(hud)
+	_build_hint()
+	GameManager.decay_per_second = 0.12 # she can wait while you drive
+
+
+func _physics_process(delta: float) -> void:
+	if driving:
+		player.global_position = car.global_position # the camera follows the player, who rides along
+		rig.extra_distance = lerpf(rig.extra_distance, clampf(absf(car.speed) * 0.35, 0.0, 6.0), 1.0 - exp(-3.0 * delta))
+		_hint.text = "SPACE  get out" if absf(car.speed) < 5.0 else "SPACE  get out (slow down first)"
+	else:
+		rig.extra_distance = lerpf(rig.extra_distance, 0.0, 1.0 - exp(-4.0 * delta))
+		_hint.text = "SPACE  get in the car" if _near_car() else ""
+	_hint.visible = GameManager.is_playing() and _hint.text != ""
+	_check_doors(delta)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE and GameManager.is_playing():
+		if driving:
+			_get_out()
+		elif _near_car():
+			_get_in()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		if GameManager.state == GameManager.GameState.PLAYING:
+			GameManager.pause_game()
+		elif GameManager.state == GameManager.GameState.PAUSED:
+			GameManager.resume_game()
+	elif (event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)) \
+			and (GameManager.state == GameManager.GameState.GAME_OVER or GameManager.state == GameManager.GameState.VICTORY):
+		Campaign.restart_run()
+	elif event is InputEventMouseButton and event.pressed and GameManager.state == GameManager.GameState.PAUSED and not DebugConsole.is_open():
+		GameManager.resume_game()
+
+
+# --- car and doors ---------------------------------------------------------------------------
+
+func _near_car() -> bool:
+	return player.global_position.distance_to(car.global_position) < 3.6
+
+
+func _get_in() -> void:
+	driving = true
+	car.driven = true
+	player.visible = false
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.collision_layer = 0
+	player.global_position = car.global_position
+
+
+func _get_out() -> void:
+	if absf(car.speed) > 5.0:
+		return
+	driving = false
+	car.driven = false
+	# Step out on the left side of the car.
+	var left := Vector3(cos(car.rotation.y), 0.0, -sin(car.rotation.y))
+	player.global_position = car.global_position + left * 1.7
+	player.visible = true
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.collision_layer = 1
+	player.velocity = Vector3.ZERO
+
+
+func _check_doors(delta: float) -> void:
+	if driving:
+		_door_timer = 0.0
+		return
+	var at: StringName = &""
+	for id in _doors:
+		var door: Vector3 = _doors[id]
+		if Vector2(player.global_position.x - door.x, player.global_position.z - door.z).length() < 1.1:
+			at = id
+	if at != _door_target:
+		_door_target = at
+		_door_timer = 0.0
+	if at == &"":
+		return
+	if not Campaign.destination_unlocked_for_door(at):
+		return
+	_door_timer += delta
+	if _door_timer > 0.45:
+		Campaign.car_pos = car.global_position
+		Campaign.car_yaw = car.rotation.y
+		Campaign.enter_building(at)
+		set_physics_process(false)
+
+
+func _door_front(id: StringName, distance: float) -> Vector3:
+	var b: Dictionary = BUILDINGS[id]
+	var rect: Rect2 = b["rect"]
+	var z: float = rect.end.y if int(b["face"]) > 0 else rect.position.y
+	return Vector3(b["door_x"], 0.0, z + float(b["face"]) * distance)
+
+
+func _build_hint() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_hint = Label.new()
+	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint.position = Vector2(-160, -80)
+	_hint.custom_minimum_size = Vector2(320, 0)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_font_size_override("font_size", 28)
+	_hint.add_theme_color_override("font_color", Color.WHITE)
+	_hint.add_theme_constant_override("outline_size", 10)
+	_hint.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.05))
+	layer.add_child(_hint)
+
+
+# --- building the city -------------------------------------------------------------------------
+
+func _box(parent: Node3D, box_name: String, size: Vector3, base: Vector3, color: Color, bevel: float = 0.05, solid: bool = false) -> Node3D:
+	if not solid:
+		var mi := PlaceholderFactory.box(parent, box_name, size, base, color, bevel)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if size.y < 0.3 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		return mi
+	var body := StaticBody3D.new()
+	body.name = box_name
+	body.collision_layer = Station3D.LAYER_WORLD
+	body.collision_mask = 0
+	body.position = Vector3(base.x, 0.0, base.z)
+	parent.add_child(body)
+	PlaceholderFactory.box(body, "Mesh", size, Vector3(0, base.y, 0), color, bevel)
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	shape.shape = bs
+	shape.position = Vector3(0.0, base.y + size.y * 0.5, 0.0)
+	body.add_child(shape)
+	return body
+
+
+func _build_ground() -> void:
+	var ground := Node3D.new()
+	ground.name = "Ground"
+	add_child(ground)
+	_box(ground, "Grass", Vector3(SIZE.x + 6, 0.3, SIZE.y + 6), Vector3(SIZE.x * 0.5, -0.3, SIZE.y * 0.5), Color(0.46, 0.74, 0.34), 0.05)
+	for road: Rect2 in [ROAD_H, ROAD_V1, ROAD_V2]:
+		var c := road.get_center()
+		var pad := SIDEWALK
+		# sidewalk strip around the road, then the asphalt on top
+		_box(ground, "Sidewalk", Vector3(road.size.x + pad * 2.0, 0.06, road.size.y + pad * 2.0) if road.size.x > road.size.y else Vector3(road.size.x + pad * 2.0, 0.06, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.6, 0.58, 0.55), 0.02)
+		_box(ground, "Asphalt", Vector3(road.size.x, 0.08, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.3, 0.3, 0.35), 0.02)
+	# sidewalks along the vertical roads
+	for road: Rect2 in [ROAD_V1, ROAD_V2]:
+		var c := road.get_center()
+		_box(ground, "SidewalkV", Vector3(road.size.x + SIDEWALK * 2.0, 0.06, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.6, 0.58, 0.55), 0.02)
+		_box(ground, "AsphaltV", Vector3(road.size.x, 0.08, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.3, 0.3, 0.35), 0.02)
+	# horizontal asphalt again on top so the crossings are clean
+	_box(ground, "AsphaltH", Vector3(ROAD_H.size.x, 0.09, ROAD_H.size.y), Vector3(ROAD_H.get_center().x, 0.0, ROAD_H.get_center().y), Color(0.3, 0.3, 0.35), 0.02)
+	# lane markings
+	var x := 1.0
+	while x < SIZE.x:
+		if not (x > ROAD_V1.position.x - 1.0 and x < ROAD_V1.end.x + 1.0) and not (x > ROAD_V2.position.x - 1.0 and x < ROAD_V2.end.x + 1.0):
+			_box(ground, "Lane", Vector3(2.0, 0.1, 0.18), Vector3(x, 0.0, ROAD_H.get_center().y), Color(0.95, 0.82, 0.3), 0.01)
+		x += 4.0
+	var z := 1.0
+	while z < SIZE.y:
+		if not (z > ROAD_H.position.y - 1.0 and z < ROAD_H.end.y + 1.0):
+			for road: Rect2 in [ROAD_V1, ROAD_V2]:
+				_box(ground, "Lane", Vector3(0.18, 0.1, 2.0), Vector3(road.get_center().x, 0.0, z), Color(0.95, 0.82, 0.3), 0.01)
+		z += 4.0
+
+
+func _build_building(id: StringName) -> void:
+	var b: Dictionary = BUILDINGS[id]
+	var rect: Rect2 = b["rect"]
+	var h: float = b["height"]
+	var root := Node3D.new()
+	root.name = String(id)
+	add_child(root)
+	var c := rect.get_center()
+	_box(root, "Walls", Vector3(rect.size.x, h, rect.size.y), Vector3(c.x, 0.0, c.y), b["color"], 0.08, true)
+	_box(root, "Roof", Vector3(rect.size.x + 0.5, 0.4, rect.size.y + 0.5), Vector3(c.x, h, c.y), b["roof"], 0.1)
+	# door, step and a row of windows on the street side
+	var face := float(b["face"])
+	var wall_z: float = rect.end.y if face > 0.0 else rect.position.y
+	var dx: float = b["door_x"]
+	_box(root, "Door", Vector3(1.5, 2.3, 0.18), Vector3(dx, 0.0, wall_z + face * 0.09), Color(0.45, 0.28, 0.18), 0.04)
+	_box(root, "Mat", Vector3(2.2, 0.08, 1.4), Vector3(dx, 0.0, wall_z + face * 0.9), Color(0.85, 0.35, 0.3), 0.02)
+	var wx := rect.position.x + 1.4
+	while wx < rect.end.x - 1.0:
+		if absf(wx - dx) > 1.6:
+			_box(root, "Window", Vector3(1.1, 1.0, 0.1), Vector3(wx, 1.2, wall_z + face * 0.05), Color(0.62, 0.8, 0.92), 0.03)
+			if h > 4.5:
+				_box(root, "Window", Vector3(1.1, 1.0, 0.1), Vector3(wx, 3.0, wall_z + face * 0.05), Color(0.62, 0.8, 0.92), 0.03)
+		wx += 2.4
+	# sign above the door, readable from the street, and an icon bubble that bobs
+	var sign_label := Label3D.new()
+	sign_label.text = b["title"]
+	sign_label.font_size = 80
+	sign_label.pixel_size = 0.012
+	sign_label.outline_size = 18
+	sign_label.outline_modulate = Color(0.15, 0.1, 0.1)
+	sign_label.modulate = Color(1.0, 0.95, 0.75)
+	sign_label.position = Vector3(dx, 3.0, wall_z + face * 0.25)
+	if face < 0.0:
+		sign_label.rotation.y = PI
+	root.add_child(sign_label)
+	var icon := Sprite3D.new()
+	icon.texture = Item3D.ICONS.get(b["icon"])
+	icon.pixel_size = 0.012
+	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icon.shaded = false
+	icon.no_depth_test = true
+	icon.render_priority = 3
+	icon.position = Vector3(dx, h + 1.8, wall_z + face * 0.5)
+	root.add_child(icon)
+	var tw := icon.create_tween().set_loops()
+	tw.tween_property(icon, "position:y", h + 2.1, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(icon, "position:y", h + 1.8, 0.8).set_trans(Tween.TRANS_SINE)
+	if id == &"downtown_bank" and not Campaign.destination_unlocked(id):
+		sign_label.text = "DOWNTOWN BANK\n(LOCKED)"
+		sign_label.modulate = Color(1.0, 0.6, 0.55)
+	_doors[id] = Vector3(dx, 0.0, wall_z + face * 0.8)
+
+
+func _build_filler() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261204
+	var palette := [Color(0.82, 0.74, 0.7), Color(0.7, 0.78, 0.84), Color(0.88, 0.82, 0.62), Color(0.75, 0.82, 0.72), Color(0.84, 0.7, 0.76)]
+	var filler := Node3D.new()
+	filler.name = "Filler"
+	add_child(filler)
+	for lot: Rect2 in FILLER_LOTS:
+		var x := lot.position.x
+		while x < lot.end.x - 3.0:
+			var w := minf(rng.randf_range(4.0, 8.0), lot.end.x - x - 0.5)
+			var z := lot.position.y
+			while z < lot.end.y - 3.0:
+				var d := minf(rng.randf_range(4.0, 8.0), lot.end.y - z - 0.5)
+				var h := rng.randf_range(2.6, 5.2) # low enough that the car is rarely hidden behind them
+				var color: Color = palette[rng.randi() % palette.size()]
+				_box(filler, "Block", Vector3(w - 0.4, h, d - 0.4), Vector3(x + w * 0.5, 0.0, z + d * 0.5), color, 0.08, true)
+				_box(filler, "Roof", Vector3(w, 0.3, d), Vector3(x + w * 0.5, h, z + d * 0.5), color.darkened(0.25), 0.06)
+				z += d + 0.8
+			x += w + 0.8
+
+
+func _build_trees() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var trees := Node3D.new()
+	trees.name = "Trees"
+	add_child(trees)
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.12
+	trunk.bottom_radius = 0.16
+	trunk.height = 1.2
+	trunk.radial_segments = 6
+	var crown := SphereMesh.new()
+	crown.radius = 0.8
+	crown.height = 1.4
+	crown.radial_segments = 8
+	crown.rings = 4
+	var trunk_mat := PlaceholderFactory.mat(Color(0.5, 0.35, 0.22))
+	var crown_mat := PlaceholderFactory.mat(Color(0.3, 0.7, 0.35))
+	# along the sidewalks of the main street
+	var x := 3.0
+	while x < SIZE.x:
+		for z in [15.2, 26.8]:
+			if not _in_building(Vector2(x, z)) and rng.randf() < 0.55:
+				_tree(trees, trunk, crown, trunk_mat, crown_mat, Vector3(x, 0.0, z), rng.randf_range(0.8, 1.2))
+		x += 5.0
+
+
+func _in_building(p: Vector2) -> bool:
+	for id in BUILDINGS:
+		if (BUILDINGS[id]["rect"] as Rect2).grow(1.5).has_point(p):
+			return true
+	for road: Rect2 in [ROAD_V1, ROAD_V2]:
+		if road.grow(1.0).has_point(p):
+			return true
+	return false
+
+
+func _tree(parent: Node3D, trunk: CylinderMesh, crown: SphereMesh, trunk_mat: Material, crown_mat: Material, pos: Vector3, s: float) -> void:
+	var t := MeshInstance3D.new()
+	t.mesh = trunk
+	t.material_override = trunk_mat
+	t.position = pos + Vector3(0.0, 0.6 * s, 0.0)
+	t.scale = Vector3.ONE * s
+	parent.add_child(t)
+	var c := MeshInstance3D.new()
+	c.mesh = crown
+	c.material_override = crown_mat
+	c.position = pos + Vector3(0.0, 1.9 * s, 0.0)
+	c.scale = Vector3.ONE * s
+	parent.add_child(c)
+
+
+func _build_boundary() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Boundary"
+	body.collision_layer = Station3D.LAYER_WORLD
+	add_child(body)
+	for rect in [Rect2(-2, -2, SIZE.x + 4, 2), Rect2(-2, SIZE.y, SIZE.x + 4, 2), Rect2(-2, 0, 2, SIZE.y), Rect2(SIZE.x, 0, 2, SIZE.y)]:
+		var shape := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(rect.size.x, 3.0, rect.size.y)
+		shape.shape = bs
+		shape.position = Vector3(rect.get_center().x, 1.5, rect.get_center().y)
+		body.add_child(shape)

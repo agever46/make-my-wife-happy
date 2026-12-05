@@ -71,7 +71,7 @@ func _complete(station_id: StringName) -> void:
 	var station: Station3D = stations[station_id]
 	var at := station.global_position + Vector3(0, 2.4, 0.4)
 	if station_id == &"shop_car":
-		Campaign.go_home()
+		Campaign.to_city(&"gun_shop", false)
 		return
 	if station_id == &"vest_stand":
 		if Campaign.has_vest:
