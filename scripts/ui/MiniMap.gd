@@ -2,7 +2,7 @@ class_name MiniMap
 extends Control
 ## A small map of the city in the corner: roads, buildings, you and your car. The next place to go to pulses.
 
-const SCALE := 3.0
+const SCALE := 1.6
 
 var world: CityWorld
 
@@ -26,7 +26,7 @@ func _draw() -> void:
 		return
 	var full := Rect2(Vector2.ZERO, size)
 	draw_rect(full, Color(0.4, 0.68, 0.34))
-	for road: Rect2 in [CityWorld.ROAD_H, CityWorld.ROAD_V1, CityWorld.ROAD_V2]:
+	for road in CityWorld.road_rects():
 		draw_rect(Rect2(_p(road.position), _p(road.size)), Color(0.32, 0.32, 0.38))
 	var objective: StringName = Campaign.objective_place()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
@@ -39,7 +39,7 @@ func _draw() -> void:
 		draw_rect(r, Color(0.2, 0.15, 0.15), false, 1.5)
 		var tex: Texture2D = Item3D.ICONS.get(b["icon"])
 		if tex != null:
-			draw_texture_rect(tex, Rect2(r.get_center() - Vector2(9, 9), Vector2(18, 18)), false, Color(0.6, 0.6, 0.6) if locked else Color.WHITE)
+			draw_texture_rect(tex, Rect2(r.get_center() - Vector2(7, 7), Vector2(14, 14)), false, Color(0.6, 0.6, 0.6) if locked else Color.WHITE)
 		if id == objective:
 			draw_rect(r.grow(2.0 + pulse * 3.0), Color(1.0, 0.85, 0.2, 0.5 + 0.5 * pulse), false, 3.0)
 	# police cars: flashing red / blue dots

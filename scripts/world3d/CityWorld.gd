@@ -6,10 +6,11 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/Player3D.tscn")
 
-const SIZE := Vector2(70, 50)
-const ROAD_H := Rect2(0, 18, 70, 6)   # z 18..24, the main street
-const ROAD_V1 := Rect2(12, 0, 6, 50)  # x 12..18
-const ROAD_V2 := Rect2(46, 0, 6, 50)  # x 46..52
+const SIZE := Vector2(140, 84)
+## Street centrelines (all roads are 6 m wide): two streets along x (the main street and the south street), four along z.
+const ROADS_H := [21.0, 61.0]
+const ROADS_V := [15.0, 49.0, 85.0, 115.0]
+const ROAD_WIDTH := 6.0
 const SIDEWALK := 4.0
 const COSTUME_PRICE := 250
 
@@ -19,7 +20,7 @@ const HIDE_SPOTS := [Vector3(27.5, 0.0, 1.4), Vector3(41.0, 0.0, 1.4), Vector3(5
 
 ## door = where the door is (on the wall facing the main street), face = +1 door on the south wall (z = rect end),
 ## -1 door on the north wall (z = rect start). curb = where the car is parked when you arrive here.
-const BUILDINGS := {
+const BASE_BUILDINGS := {
 	&"home": {"title": "HOME", "icon": &"house", "rect": Rect2(22, 28, 10, 8), "door_x": 27.0, "face": -1, "height": 3.4,
 		"color": Color(0.96, 0.84, 0.66), "roof": Color(0.8, 0.35, 0.3), "curb": Vector3(22.0, 0.0, 22.2), "yaw": 1.5708},
 	&"city_bank": {"title": "CITY BANK", "icon": &"bank", "rect": Rect2(22, 3, 11, 11), "door_x": 27.5, "face": 1, "height": 4.2,
@@ -44,11 +45,78 @@ const BUILDINGS := {
 		"color": Color(0.85, 0.55, 0.4), "roof": Color(0.4, 0.3, 0.3), "curb": Vector3(54.0, 0.0, 19.6), "yaw": 1.5708},
 }
 
+## The rest of the city. [id, sign, icon, rect, door_x, face, height, colour index, what the door says]
+## face +1 = door on the south wall (the building is north of its street), -1 = on the north wall.
+## These are scenery for now: their doors are closed (the message tells why) until they get a function.
+const PALETTE := [Color(0.95, 0.85, 0.7), Color(0.85, 0.92, 0.95), Color(0.97, 0.8, 0.8), Color(0.82, 0.93, 0.8), Color(0.98, 0.93, 0.7),
+	Color(0.8, 0.8, 0.95), Color(0.95, 0.75, 0.55), Color(0.75, 0.75, 0.78)]
+const EXTRA_BUILDINGS := [
+	# east end of the main street, north side
+	[&"pub_duck", "THE DRUNKEN DUCK", &"pub", Rect2(71, 4, 10, 10), 76.0, 1, 3.6, 6, "The pub is closed. Come back later"],
+	[&"hospital", "CITY HOSPITAL", &"hospital", Rect2(89, 3, 22, 11), 100.0, 1, 6.6, 1, "The hospital is closed to visitors"],
+	[&"police", "POLICE STATION", &"police", Rect2(120, 3, 19, 11), 129.5, 1, 5.0, 5, "Do NOT go in there"],
+	# east end of the main street, south side
+	[&"restaurant_main", "LA PASTA", &"restaurant", Rect2(71, 28, 10, 8), 76.0, -1, 3.6, 2, "The restaurant is closed"],
+	[&"supermarket", "BIG SAVE SUPERMARKET", &"mall", Rect2(89, 28, 10, 8), 94.0, -1, 4.0, 3, "The supermarket is closed"],
+	[&"clothes", "FASHION HOUSE", &"clothes", Rect2(100, 28, 11, 8), 105.5, -1, 3.8, 5, ""],
+	[&"fire_station", "FIRE STATION", &"house", Rect2(120, 28, 9, 8), 124.5, -1, 4.4, 2, "Nobody home. The fire truck is out"],
+	[&"house_e1", "HOUSE", &"house", Rect2(130, 28, 8, 8), 134.0, -1, 3.2, 0, "Somebody else lives here"],
+	# south street, north side (doors on the south wall, z 54)
+	[&"pizza", "TONY'S PIZZA", &"restaurant", Rect2(1, 45, 9, 9), 5.5, 1, 3.4, 2, "The pizzeria is closed"],
+	[&"house_a", "HOUSE", &"house", Rect2(20, 46, 6, 8), 23.0, 1, 3.2, 4, "Somebody else lives here"],
+	[&"house_b", "HOUSE", &"house", Rect2(28, 46, 6, 8), 31.0, 1, 3.2, 3, "Somebody else lives here"],
+	[&"pub_anchor", "THE RUSTY ANCHOR", &"pub", Rect2(36, 45, 9, 9), 40.5, 1, 3.6, 6, "The pub is closed. Come back later"],
+	[&"sushi", "SUSHI HOUSE", &"restaurant", Rect2(54, 45, 9, 9), 58.5, 1, 3.4, 1, "The restaurant is closed"],
+	[&"house_c", "HOUSE", &"house", Rect2(65, 46, 6, 8), 68.0, 1, 3.2, 0, "Somebody else lives here"],
+	[&"burger", "BURGER JOINT", &"restaurant", Rect2(72, 45, 9, 9), 76.5, 1, 3.4, 4, "The burger joint is closed"],
+	[&"club_neon", "CLUB NEON", &"club", Rect2(90, 44, 10, 10), 95.0, 1, 4.6, 5, "The club opens at night. Not now"],
+	[&"quick_lube", "QUICK LUBE GARAGE", &"wrench", Rect2(101, 45, 9, 9), 105.5, 1, 3.4, 7, "The garage is closed"],
+	[&"house_d", "HOUSE", &"house", Rect2(120, 46, 6, 8), 123.0, 1, 3.2, 2, "Somebody else lives here"],
+	[&"market_south", "SUPERMARKET", &"mall", Rect2(128, 44, 10, 10), 133.0, 1, 4.0, 3, "The market is closed"],
+	# south street, south side (doors on the north wall, z 68)
+	[&"diner", "JOE'S DINER", &"restaurant", Rect2(1, 68, 9, 8), 5.5, -1, 3.4, 4, "The diner is closed"],
+	[&"house_f", "HOUSE", &"house", Rect2(20, 68, 6, 8), 23.0, -1, 3.2, 0, "Somebody else lives here"],
+	[&"house_g", "HOUSE", &"house", Rect2(28, 68, 7, 8), 31.5, -1, 3.2, 1, "Somebody else lives here"],
+	[&"corner_store", "CORNER STORE", &"mall", Rect2(36, 68, 9, 8), 40.5, -1, 3.4, 2, "The store is closed"],
+	[&"speedy_garage", "SPEEDY GARAGE", &"wrench", Rect2(54, 68, 9, 8), 58.5, -1, 3.4, 7, "The garage is closed"],
+	[&"house_h", "HOUSE", &"house", Rect2(65, 68, 6, 8), 68.0, -1, 3.2, 3, "Somebody else lives here"],
+	[&"hotel", "GRAND HOTEL", &"house", Rect2(72, 68, 9, 8), 76.5, -1, 7.0, 6, "The hotel is full"],
+	[&"club_jazz", "BLUE NOTE JAZZ CLUB", &"club", Rect2(90, 68, 10, 8), 95.0, -1, 4.2, 5, "The club opens at night. Not now"],
+	[&"pharmacy", "PHARMACY", &"hospital", Rect2(101, 68, 9, 8), 105.5, -1, 3.6, 1, "The pharmacy is closed"],
+	[&"house_i", "HOUSE", &"house", Rect2(120, 68, 8, 8), 124.0, -1, 3.2, 4, "Somebody else lives here"],
+	[&"coffee_house", "COFFEE HOUSE", &"restaurant", Rect2(129, 68, 9, 8), 133.5, -1, 3.4, 6, "The coffee house is closed"],
+]
+
 ## Free lots for the grey filler buildings (just scenery).
 const FILLER_LOTS := [
-	Rect2(0, 0, 11, 2.5), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17),
-	Rect2(0, 38, 11, 12), Rect2(19, 38, 27, 12), Rect2(33.5, 37, 12, 8), Rect2(53, 38, 17, 12),
+	Rect2(0, 0, 11, 2.5), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17), Rect2(70, 0, 11, 2.5), Rect2(112, 0, 6, 17),
+	Rect2(0, 38, 11, 5), Rect2(19, 38, 26, 5), Rect2(53, 38, 28, 5), Rect2(89, 38, 22, 5), Rect2(119, 37, 20, 6),
+	Rect2(0, 78, 140, 6),
 ]
+
+## Every building: the hand-made ones above plus the list of the rest of the city.
+static var BUILDINGS: Dictionary = _all_buildings()
+
+
+static func _all_buildings() -> Dictionary:
+	var all := BASE_BUILDINGS.duplicate()
+	for e in EXTRA_BUILDINGS:
+		var rect: Rect2 = e[3]
+		var face: int = e[5]
+		var curb_z: float = rect.end.y + 5.6 if face > 0 else rect.position.y - 5.8
+		var color: Color = PALETTE[e[7]]
+		all[e[0]] = {"title": e[1], "icon": e[2], "rect": rect, "door_x": e[4], "face": face, "height": e[6],
+			"color": color, "roof": color.darkened(0.4), "curb": Vector3(rect.position.x + 1.0, 0.0, curb_z), "yaw": 1.5708, "closed": e[8]}
+	return all
+
+
+static func road_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for z: float in ROADS_H:
+		out.append(Rect2(0, z - ROAD_WIDTH * 0.5, SIZE.x, ROAD_WIDTH))
+	for x: float in ROADS_V:
+		out.append(Rect2(x - ROAD_WIDTH * 0.5, 0, ROAD_WIDTH, SIZE.y))
+	return out
 
 var player: Player3D
 var car: Car3D
@@ -224,6 +292,12 @@ func _check_doors(delta: float) -> void:
 	if at == &"costume":
 		_costume_door(delta)
 		return
+	if BUILDINGS[at].has("closed"):
+		var msg: String = BUILDINGS[at]["closed"]
+		if msg != "":
+			_hint.text = msg
+			_hint.visible = true
+			return
 	if pursuit != null and pursuit.is_active():
 		# Only home is a hiding place, and only if the police are not right behind you.
 		if at != &"home" or pursuit.nearest_distance() < 15.0:
@@ -360,16 +434,36 @@ func _spawn_pedestrians() -> void:
 	var layer := Node3D.new()
 	layer.name = "Pedestrians"
 	add_child(layer)
-	var segments := [
-		[Vector3(1, 0, 16.2), Vector3(11, 0, 16.2)], [Vector3(19, 0, 16.2), Vector3(45, 0, 16.2)], [Vector3(53, 0, 16.2), Vector3(69, 0, 16.2)],
-		[Vector3(1, 0, 25.8), Vector3(11, 0, 25.8)], [Vector3(19, 0, 25.8), Vector3(45, 0, 25.8)], [Vector3(53, 0, 25.8), Vector3(69, 0, 25.8)],
-		[Vector3(10.8, 0, 2), Vector3(10.8, 0, 16)], [Vector3(19.2, 0, 2), Vector3(19.2, 0, 16)], [Vector3(10.8, 0, 28), Vector3(10.8, 0, 48)],
-		[Vector3(44.6, 0, 2), Vector3(44.6, 0, 16)], [Vector3(53.4, 0, 28), Vector3(53.4, 0, 48)],
-		# crossings of the main street: watch out
-		[Vector3(34.5, 0, 15.8), Vector3(34.5, 0, 26.2)], [Vector3(20.5, 0, 15.8), Vector3(20.5, 0, 26.2)], [Vector3(49.0, 0, 15.8), Vector3(49.0, 0, 26.2)],
-	]
+	var segments: Array = []
+	var cross_x := [20.5, 34.5, 63.0, 77.0, 100.0, 127.0]
+	# along the streets, on both sidewalks, between the side streets
+	for hz: float in ROADS_H:
+		for z in [hz - 4.8, hz + 4.8]:
+			var from_x := 1.0
+			for vx: float in ROADS_V + [SIZE.x + 4.0]:
+				var to_x := minf(vx - 4.0, SIZE.x - 1.0)
+				if to_x - from_x > 6.0:
+					segments.append([Vector3(from_x, 0, z), Vector3(to_x, 0, z)])
+				from_x = vx + 4.0
+		for cx: float in cross_x:
+			segments.append([Vector3(cx, 0, hz - 5.2), Vector3(cx, 0, hz + 5.2)]) # crossings: watch out
+	# along the side streets
+	for vx: float in ROADS_V:
+		for x in [vx - 4.2, vx + 4.2]:
+			var from_z := 2.0
+			for hz: float in ROADS_H + [SIZE.y + 6.0]:
+				var to_z := minf(hz - 5.2, SIZE.y - 2.0)
+				if to_z - from_z > 6.0:
+					segments.append([Vector3(x, 0, from_z), Vector3(x, 0, to_z)])
+				from_z = hz + 5.2
+	# keep it lively but light: about 60 walkers
+	segments.shuffle() if false else null
+	var keep := 0
 	for seg in segments:
-		for i in 2:
+		keep += 1
+		if keep % 2 == 0:
+			continue
+		for i in 1:
 			var ped := Pedestrian3D.new()
 			layer.add_child(ped)
 			ped.setup(Pedestrian3D.MODELS[rng.randi() % Pedestrian3D.MODELS.size()], seg[0], seg[1], rng.randf(), rng.randf_range(1.0, 1.8))
@@ -574,31 +668,49 @@ func _build_ground() -> void:
 	ground.name = "Ground"
 	add_child(ground)
 	_box(ground, "Grass", Vector3(SIZE.x + 6, 0.3, SIZE.y + 6), Vector3(SIZE.x * 0.5, -0.3, SIZE.y * 0.5), Color(0.46, 0.74, 0.34), 0.05)
-	for road: Rect2 in [ROAD_H, ROAD_V1, ROAD_V2]:
+	var sidewalk := Color(0.6, 0.58, 0.55)
+	var asphalt := Color(0.3, 0.3, 0.35)
+	var roads := road_rects()
+	# sidewalks first, then the vertical asphalt, then the horizontal asphalt on top so the crossings are clean
+	for road in roads:
 		var c := road.get_center()
-		var pad := SIDEWALK
-		# sidewalk strip around the road, then the asphalt on top
-		_box(ground, "Sidewalk", Vector3(road.size.x + pad * 2.0, 0.06, road.size.y + pad * 2.0) if road.size.x > road.size.y else Vector3(road.size.x + pad * 2.0, 0.06, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.6, 0.58, 0.55), 0.02)
-		_box(ground, "Asphalt", Vector3(road.size.x, 0.08, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.3, 0.3, 0.35), 0.02)
-	# sidewalks along the vertical roads
-	for road: Rect2 in [ROAD_V1, ROAD_V2]:
-		var c := road.get_center()
-		_box(ground, "SidewalkV", Vector3(road.size.x + SIDEWALK * 2.0, 0.06, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.6, 0.58, 0.55), 0.02)
-		_box(ground, "AsphaltV", Vector3(road.size.x, 0.08, road.size.y), Vector3(c.x, 0.0, c.y), Color(0.3, 0.3, 0.35), 0.02)
-	# horizontal asphalt again on top so the crossings are clean
-	_box(ground, "AsphaltH", Vector3(ROAD_H.size.x, 0.09, ROAD_H.size.y), Vector3(ROAD_H.get_center().x, 0.0, ROAD_H.get_center().y), Color(0.3, 0.3, 0.35), 0.02)
-	# lane markings
-	var x := 1.0
-	while x < SIZE.x:
-		if not (x > ROAD_V1.position.x - 1.0 and x < ROAD_V1.end.x + 1.0) and not (x > ROAD_V2.position.x - 1.0 and x < ROAD_V2.end.x + 1.0):
-			_box(ground, "Lane", Vector3(2.0, 0.1, 0.18), Vector3(x, 0.0, ROAD_H.get_center().y), Color(0.95, 0.82, 0.3), 0.01)
-		x += 4.0
-	var z := 1.0
-	while z < SIZE.y:
-		if not (z > ROAD_H.position.y - 1.0 and z < ROAD_H.end.y + 1.0):
-			for road: Rect2 in [ROAD_V1, ROAD_V2]:
-				_box(ground, "Lane", Vector3(0.18, 0.1, 2.0), Vector3(road.get_center().x, 0.0, z), Color(0.95, 0.82, 0.3), 0.01)
-		z += 4.0
+		if road.size.x > road.size.y:
+			_box(ground, "Sidewalk", Vector3(road.size.x, 0.06, road.size.y + SIDEWALK * 2.0), Vector3(c.x, 0.0, c.y), sidewalk, 0.02)
+		else:
+			_box(ground, "Sidewalk", Vector3(road.size.x + SIDEWALK * 2.0, 0.06, road.size.y), Vector3(c.x, 0.0, c.y), sidewalk, 0.02)
+	for road in roads:
+		if road.size.x < road.size.y:
+			_box(ground, "AsphaltV", Vector3(road.size.x, 0.08, road.size.y), Vector3(road.get_center().x, 0.0, road.get_center().y), asphalt, 0.02)
+	for road in roads:
+		if road.size.x > road.size.y:
+			_box(ground, "AsphaltH", Vector3(road.size.x, 0.09, road.size.y), Vector3(road.get_center().x, 0.0, road.get_center().y), asphalt, 0.02)
+	# lane markings (not across the crossings)
+	for hz: float in ROADS_H:
+		var x := 1.0
+		while x < SIZE.x:
+			if not _on_v_road(x, 1.0):
+				_box(ground, "Lane", Vector3(2.0, 0.1, 0.18), Vector3(x, 0.0, hz), Color(0.95, 0.82, 0.3), 0.01)
+			x += 4.0
+	for vx: float in ROADS_V:
+		var z := 1.0
+		while z < SIZE.y:
+			if not _on_h_road(z, 1.0):
+				_box(ground, "Lane", Vector3(0.18, 0.1, 2.0), Vector3(vx, 0.0, z), Color(0.95, 0.82, 0.3), 0.01)
+			z += 4.0
+
+
+func _on_v_road(x: float, margin: float) -> bool:
+	for vx: float in ROADS_V:
+		if absf(x - vx) < ROAD_WIDTH * 0.5 + margin:
+			return true
+	return false
+
+
+func _on_h_road(z: float, margin: float) -> bool:
+	for hz: float in ROADS_H:
+		if absf(z - hz) < ROAD_WIDTH * 0.5 + margin:
+			return true
+	return false
 
 
 func _build_building(id: StringName) -> void:
@@ -704,17 +816,23 @@ func _build_trees() -> void:
 	# along the sidewalks of the main street
 	var x := 3.0
 	while x < SIZE.x:
-		for z in [15.2, 26.8]:
-			if not _in_building(Vector2(x, z)) and rng.randf() < 0.55:
-				_tree(trees, trunk, crown, trunk_mat, crown_mat, Vector3(x, 0.0, z), rng.randf_range(0.8, 1.2))
+		for hz: float in ROADS_H:
+			for z in [hz - 5.8, hz + 5.8]:
+				if not _in_building(Vector2(x, z)) and rng.randf() < 0.55:
+					_tree(trees, trunk, crown, trunk_mat, crown_mat, Vector3(x, 0.0, z), rng.randf_range(0.8, 1.2))
 		x += 5.0
+	# a park strip along the south edge
+	x = 2.0
+	while x < SIZE.x:
+		_tree(trees, trunk, crown, trunk_mat, crown_mat, Vector3(x, 0.0, rng.randf_range(79.0, 83.0)), rng.randf_range(1.0, 1.5))
+		x += rng.randf_range(2.5, 4.5)
 
 
 func _in_building(p: Vector2) -> bool:
 	for id in BUILDINGS:
 		if (BUILDINGS[id]["rect"] as Rect2).grow(1.5).has_point(p):
 			return true
-	for road: Rect2 in [ROAD_V1, ROAD_V2]:
+	for road in road_rects():
 		if road.grow(1.0).has_point(p):
 			return true
 	return false

@@ -9,8 +9,6 @@ signal lost_them
 signal busted
 signal found # they found you in your hiding place
 
-const ROAD_Z := 21.0 # the main street runs along x at this z
-const ROAD_X := [15.0, 49.0] # the two side streets
 const LANE_HALF := 3.2
 const GRACE := 2.5 # seconds before the first car shows up
 const CAUGHT_RANGE := 4.0
@@ -190,9 +188,15 @@ func _spawn(delta: float) -> void:
 	_to_spawn -= 1
 	var target := city.player.global_position
 	# at the end of a street, as far away from you as possible
-	var spots := [Vector3(2, 0, ROAD_Z), Vector3(68, 0, ROAD_Z), Vector3(15, 0, 3), Vector3(15, 0, 47), Vector3(49, 0, 3), Vector3(49, 0, 47)]
+	var spots: Array[Vector3] = []
+	for hz: float in CityWorld.ROADS_H:
+		spots.append(Vector3(2.0, 0.0, hz))
+		spots.append(Vector3(CityWorld.SIZE.x - 2.0, 0.0, hz))
+	for vx: float in CityWorld.ROADS_V:
+		spots.append(Vector3(vx, 0.0, 3.0))
+		spots.append(Vector3(vx, 0.0, CityWorld.SIZE.y - 3.0))
 	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _flat_dist(a, target) > _flat_dist(b, target))
-	var spot: Vector3 = spots[randi() % 3] # one of the three farthest
+	var spot: Vector3 = spots[randi() % 4] # one of the four farthest
 	var car := Car3D.new()
 	car.ai_controlled = true
 	car.model_name = "Car_police"
@@ -208,36 +212,52 @@ func _spawn(delta: float) -> void:
 
 # --- driving along the roads ---------------------------------------------------------------------
 
-## Which road lines a point is on: "H" (main street), "V0" / "V1" (the side streets).
-func _lines(p: Vector3) -> Array[String]:
+## Which road lines a point is on: "H0" / "H1" (streets along x), "V0".."V3" (streets along z).
+## A point that is on no road gets the nearest street of each direction (for the player, who walks off the roads).
+func _lines(p: Vector3, nearest_if_none := false) -> Array[String]:
 	var out: Array[String] = []
-	if absf(p.z - ROAD_Z) < LANE_HALF:
-		out.append("H")
-	for i in ROAD_X.size():
-		if absf(p.x - ROAD_X[i]) < LANE_HALF:
+	for i in CityWorld.ROADS_H.size():
+		if absf(p.z - float(CityWorld.ROADS_H[i])) < LANE_HALF:
+			out.append("H%d" % i)
+	for i in CityWorld.ROADS_V.size():
+		if absf(p.x - float(CityWorld.ROADS_V[i])) < LANE_HALF:
 			out.append("V%d" % i)
+	if out.is_empty() and nearest_if_none:
+		out.append("H%d" % _nearest_index(CityWorld.ROADS_H, p.z))
+		out.append("V%d" % _nearest_index(CityWorld.ROADS_V, p.x))
 	return out
+
+
+func _nearest_index(values: Array, v: float) -> int:
+	var best := 0
+	for i in values.size():
+		if absf(float(values[i]) - v) < absf(float(values[best]) - v):
+			best = i
+	return best
 
 
 func _waypoint(car: Vector3, player: Vector3) -> Vector3:
 	var cl := _lines(car)
-	var pl := _lines(player)
+	var pl := _lines(player, true)
 	for line in cl:
 		if line in pl:
 			return player # same street: drive straight at the player
 	if cl.is_empty():
-		return Vector3(car.x, 0.0, ROAD_Z) # off the roads: back to the main street
-	# Player is on another street. Along the main street: go to the side street he is on (or the nearest one).
-	if "H" in cl:
-		var x := player.x
-		for line in pl:
-			if line.begins_with("V"):
-				x = ROAD_X[int(line.substr(1))]
-		if pl.is_empty() or not pl.any(func(l): return l.begins_with("V")):
-			x = ROAD_X[0] if absf(player.x - ROAD_X[0]) < absf(player.x - ROAD_X[1]) else ROAD_X[1]
-		return Vector3(x, 0.0, ROAD_Z)
-	# On a side street: go down to the main street first.
-	return Vector3(car.x, 0.0, ROAD_Z)
+		return Vector3(car.x, 0.0, float(CityWorld.ROADS_H[_nearest_index(CityWorld.ROADS_H, car.z)])) # off the roads: back to a street
+	var line := cl[0]
+	if line.begins_with("H"):
+		# along this street to the side street that leads to the player
+		var vx := float(CityWorld.ROADS_V[_nearest_index(CityWorld.ROADS_V, player.x)])
+		for l in pl:
+			if l.begins_with("V"):
+				vx = float(CityWorld.ROADS_V[int(l.substr(1))])
+		return Vector3(vx, 0.0, car.z)
+	# on a side street: to the street (along x) that leads to the player
+	var hz := float(CityWorld.ROADS_H[_nearest_index(CityWorld.ROADS_H, player.z)])
+	for l in pl:
+		if l.begins_with("H"):
+			hz = float(CityWorld.ROADS_H[int(l.substr(1))])
+	return Vector3(car.x, 0.0, hz)
 
 
 func _drive(car: Car3D, player: Vector3, delta: float) -> void:
