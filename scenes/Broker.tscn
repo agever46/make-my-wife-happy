@@ -1,0 +1,41 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world3d/BrokerWorld.gd" id="1_broker"]
+[ext_resource type="Script" path="res://scripts/world3d/CameraRig.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="4_hud"]
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.09, 0.07, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.62, 0.85, 1)
+ambient_light_energy = 0.42
+tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.2
+ssao_power = 1.6
+adjustment_enabled = true
+adjustment_saturation = 1.0
+adjustment_contrast = 1.05
+
+[node name="Broker" type="Node3D"]
+script = ExtResource("1_broker")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, -32, 0)
+light_color = Color(1, 0.93, 0.8, 1)
+light_energy = 0.6
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_blur = 2.2
+directional_shadow_max_distance = 45.0
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_camera")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("4_hud")

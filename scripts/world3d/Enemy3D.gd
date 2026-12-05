@@ -20,6 +20,8 @@ var max_health := 30.0
 var alerted := false
 var ko := false
 var route: Array[Vector3] = []
+## Optional other look (e.g. "Char_Agent" in the agency).
+var model_override := ""
 
 var _stats: Dictionary
 var _model: Node3D
@@ -75,7 +77,7 @@ func _ready() -> void:
 	_visual = Node3D.new()
 	_visual.name = "Visual"
 	add_child(_visual)
-	_model = ModelLoader.spawn(_stats["model"])
+	_model = ModelLoader.spawn(model_override if model_override != "" else _stats["model"])
 	_visual.add_child(_model)
 	for leg_name in ["LegL", "LegR"]:
 		var leg := _model.find_child(leg_name, true, false) as Node3D

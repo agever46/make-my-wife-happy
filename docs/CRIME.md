@@ -66,6 +66,16 @@ Each place has a risk level, shown on its sign in the city and in the heist HUD.
 - **MEDIUM (Downtown Bank):** the previous numbers (police after 15 s, 3.6 m/s, 5 damage, up to 7 officers). Loot about $16,700.
 - **HARD:** defined (fast, deadly police, first wave after 10 s) but no place uses it yet. Places for it - more dangerous and sensitive ones - come later and are meant to need a better getaway car; when they are added the street chase after the heist will make the car's speed matter.
 
+## Dangerous places: Casino and the Bureau (and the broker)
+Doors in the city stay shut until you have robbed enough banks AND own a good enough getaway car (the sign over the door says what is missing).
+| Place | Needs | Risk | What you get |
+|---|---|---|---|
+| **Lucky Palace Casino** | 2 successful heists, Family Sedan or better | HARD | 5 slot machines ($400), 2 cash cages ($900), high-roller vault behind a heavy door with 4 chip piles ($3,500): about $17,800 |
+| **Bureau of Nosy Affairs** (a made-up secret agency, not a real one) | 3 successful heists, Sports Coupe or better | EXTREME | no cash: **9 servers with files** (hold E ~3 s to copy one): classified memos ($700), spy photos ($1,800), BLACK FILES ($4,000); two security doors; agents in dark suits |
+| **Mr. Whisper's Info Shop** (the broker) | open from the start | - | hold E at his desk to **sell all the files you carry**; the price is multiplied by the day's market mood (x0.8 - x1.35, he tells you) |
+The files are carried out of the Bureau in the getaway van like money (and are lost if you get busted). Then drive to the broker: the minimap points there (`NEXT: MR. WHISPER'S...`).
+Risk levels are in `Difficulty.gd` (EXTREME = police after 8 s, 5 m/s, 8 damage, up to 10 officers). There is no street chase yet; the car requirement is a door lock for now.
+
 ## Cartoon style
 Nobody is hurt in a gory way: fighters are **knocked out** (they fall over and stars circle their heads), bullets are chunky toy-like. Same graphics as before.
 

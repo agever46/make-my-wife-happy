@@ -21,6 +21,7 @@ var _demand_hint: Label
 var _heist_box: Control
 var _health_bar: ProgressBar
 var _loot_label: Label
+var _intel_label: Label
 var _risk_label: Label
 var _weapon_icon: TextureRect
 var _weapon_name: Label
@@ -200,6 +201,9 @@ func _build_heist_hud() -> void:
 	col.add_child(_health_bar)
 	_loot_label = _label("LOOT  $ 0", 22)
 	col.add_child(_loot_label)
+	_intel_label = _label("", 16, Color(0.2, 0.45, 0.65))
+	_intel_label.visible = false
+	col.add_child(_intel_label)
 	var gun_row := HBoxContainer.new()
 	gun_row.add_theme_constant_override("separation", 8)
 	col.add_child(gun_row)
@@ -260,6 +264,11 @@ func flash_damage() -> void:
 func set_risk(text: String, color: Color) -> void:
 	_risk_label.text = "RISK: %s" % text
 	_risk_label.add_theme_color_override("font_color", color.darkened(0.35))
+
+
+func set_intel(count: int, value: int) -> void:
+	_intel_label.visible = count > 0
+	_intel_label.text = "FILES  %d   (about $ %s)" % [count, _money(value)]
 
 
 func set_loot(amount: int) -> void:

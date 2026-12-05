@@ -16,6 +16,10 @@ const LEVELS := {
 		"cop_speed": 4.4, "cop_damage": 7.0, "cop_fire": 0.8, "cop_health": 55.0, "cop_sight": 18.0,
 		"guard_damage": 8.0, "guard_fire": 1.0, "guard_health": 40.0,
 		"police_delay": 10.0, "wave_interval": 13.0, "wave_base": 3, "wave_cap": 9},
+	&"extreme": {"name": "EXTREME", "color": Color(0.95, 0.4, 0.85),
+		"cop_speed": 5.0, "cop_damage": 8.0, "cop_fire": 0.7, "cop_health": 65.0, "cop_sight": 20.0,
+		"guard_damage": 9.0, "guard_fire": 0.9, "guard_health": 45.0,
+		"police_delay": 8.0, "wave_interval": 11.0, "wave_base": 4, "wave_cap": 10},
 }
 
 

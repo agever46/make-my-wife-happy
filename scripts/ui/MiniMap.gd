@@ -34,7 +34,7 @@ func _draw() -> void:
 		var b: Dictionary = CityWorld.BUILDINGS[id]
 		var rect: Rect2 = b["rect"]
 		var r := Rect2(_p(rect.position), _p(rect.size))
-		var locked: bool = id == &"downtown_bank" and not Campaign.destination_unlocked(id)
+		var locked: bool = Campaign.door_locked_reason(id) != ""
 		draw_rect(r, (b["color"] as Color).darkened(0.35) if locked else (b["color"] as Color).darkened(0.1))
 		draw_rect(r, Color(0.2, 0.15, 0.15), false, 1.5)
 		var tex: Texture2D = Item3D.ICONS.get(b["icon"])

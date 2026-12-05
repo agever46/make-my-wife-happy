@@ -53,6 +53,7 @@ func _ready() -> void:
 	player.health_changed.connect(hud.set_health)
 	player.health_changed.connect(func(_v: float, _m: float) -> void: hud.flash_damage())
 	manager.loot_changed.connect(hud.set_loot)
+	manager.intel_changed.connect(hud.set_intel)
 	hud.set_risk(String(manager.diff["name"]), manager.diff["color"])
 	player.died.connect(manager.busted)
 
@@ -70,7 +71,7 @@ func _spawn_guards() -> void:
 		var route: Array[Vector3] = []
 		for p: Vector2 in def["route"]:
 			route.append(Vector3(p.x, 0.0, p.y))
-		_add_enemy(Enemy3D.Kind.GUARD, route[0], route)
+		_add_enemy(Enemy3D.Kind.GUARD, route[0], route, String(c.get("GUARD_MODEL", "")))
 
 
 func spawn_police(count: int) -> void:
@@ -79,8 +80,9 @@ func spawn_police(count: int) -> void:
 		_add_enemy(Enemy3D.Kind.COP, Vector3(spawn.x, 0.0, spawn.y + randf_range(-0.6, 0.6)), [] as Array[Vector3])
 
 
-func _add_enemy(kind: Enemy3D.Kind, pos: Vector3, route: Array[Vector3]) -> void:
+func _add_enemy(kind: Enemy3D.Kind, pos: Vector3, route: Array[Vector3], model: String = "") -> void:
 	var enemy := Enemy3D.new()
+	enemy.model_override = model
 	enemy.setup(kind, route)
 	actors.add_child(enemy)
 	enemy.global_position = pos

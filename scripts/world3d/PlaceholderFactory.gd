@@ -40,6 +40,11 @@ static func make(model_name: String) -> Node3D:
 		"Interact_GiftStand": _gift_stand(root)
 		"Interact_UpgradeBench": _upgrade_bench(root)
 		"Interact_Podium": _podium(root)
+		"Interact_SlotMachine": _slot_machine(root)
+		"Prop_Roulette": _roulette(root)
+		"Interact_ServerRack": _server_rack(root)
+		"Char_Agent": _armed_person(root, Color(0.1, 0.1, 0.14), Color(0.12, 0.12, 0.16), Color(0.06, 0.06, 0.08), false)
+		"Char_Broker": _armed_person(root, Color(0.55, 0.38, 0.3), Color(0.25, 0.22, 0.2), Color(0.35, 0.25, 0.3), false, false)
 		"Interact_ToolChest": _tool_chest(root)
 		"Car_starter", "Car_sedan", "Car_sports", "Car_super": _car_variant(root, model_name)
 		"Char_Ped_A": _armed_person(root, Color(0.92, 0.42, 0.5), Color(0.28, 0.33, 0.5), Color(0.3, 0.2, 0.15), false, false)
@@ -648,3 +653,33 @@ static func _tool_chest(r: Node3D) -> void:
 static func _podium(r: Node3D) -> void:
 	box(r, "Base", Vector3(2.0, 0.25, 2.8), Vector3.ZERO, Color(0.92, 0.94, 0.98), 0.06)
 	box(r, "Rim", Vector3(2.08, 0.06, 2.88), Vector3(0, 0.2, 0), Color(0.35, 0.5, 0.8), 0.02)
+
+
+# --- casino, agency, broker -----------------------------------------------------------------------
+
+static func _slot_machine(r: Node3D) -> void:
+	box(r, "Body", Vector3(0.9, 1.7, 0.7), Vector3.ZERO, Color(0.85, 0.2, 0.3), 0.08)
+	box(r, "Screen", Vector3(0.64, 0.4, 0.04), Vector3(0, 1.05, 0.36), Color(1.0, 0.97, 0.88), 0.01, 0.8)
+	for i in 3:
+		box(r, "Reel", Vector3(0.16, 0.26, 0.05), Vector3(-0.2 + i * 0.2, 1.12, 0.38), Color(0.9, 0.2, 0.25), 0.02, 0.5)
+	box(r, "Tray", Vector3(0.5, 0.1, 0.2), Vector3(0, 0.5, 0.4), Color(0.95, 0.8, 0.25), 0.03, 0.4)
+	box(r, "Crown", Vector3(0.9, 0.18, 0.7), Vector3(0, 1.7, 0), Color(0.98, 0.82, 0.25), 0.05, 1.0)
+	box(r, "Lever", Vector3(0.06, 0.4, 0.06), Vector3(0.5, 0.9, 0), Color(0.8, 0.8, 0.85), 0.02)
+	box(r, "Knob", Vector3(0.14, 0.14, 0.14), Vector3(0.5, 1.3, 0), Color(0.95, 0.25, 0.25), 0.05)
+
+
+static func _roulette(r: Node3D) -> void:
+	box(r, "Table", Vector3(2.0, 0.9, 1.2), Vector3.ZERO, Color(0.25, 0.15, 0.1), 0.06)
+	box(r, "Felt", Vector3(1.9, 0.06, 1.1), Vector3(0, 0.9, 0), Color(0.1, 0.5, 0.3), 0.02)
+	box(r, "Wheel", Vector3(0.7, 0.1, 0.7), Vector3(-0.5, 0.96, 0), Color(0.2, 0.15, 0.12), 0.05)
+	box(r, "WheelTop", Vector3(0.4, 0.06, 0.4), Vector3(-0.5, 1.06, 0), Color(0.9, 0.2, 0.25), 0.03)
+	for i in 3:
+		box(r, "Chip", Vector3(0.14, 0.06, 0.14), Vector3(0.3 + i * 0.22, 0.96, 0.1), [Color(0.95, 0.9, 0.3), Color(0.9, 0.25, 0.3), Color(0.3, 0.5, 0.95)][i], 0.03)
+
+
+static func _server_rack(r: Node3D) -> void:
+	box(r, "Rack", Vector3(0.9, 2.0, 0.8), Vector3.ZERO, Color(0.16, 0.18, 0.24), 0.06)
+	for i in 5:
+		box(r, "Unit", Vector3(0.78, 0.28, 0.04), Vector3(0, 0.15 + i * 0.36, 0.41), Color(0.28, 0.3, 0.38), 0.01)
+		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.28, 0.25 + i * 0.36, 0.44), Color(0.3, 1.0, 0.5) if i % 2 == 0 else Color(0.4, 0.7, 1.0), 0.01, 2.0)
+		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.18, 0.25 + i * 0.36, 0.44), Color(1.0, 0.8, 0.3), 0.01, 1.5)

@@ -23,6 +23,12 @@ const BUILDINGS := {
 		"color": Color(0.78, 0.84, 0.9), "roof": Color(0.35, 0.4, 0.55), "curb": Vector3(36.0, 0.0, 19.6), "yaw": 1.5708},
 	&"mall": {"title": "SHOPPING MALL", "icon": &"mall", "rect": Rect2(36, 28, 10, 8), "door_x": 41.0, "face": -1, "height": 4.0,
 		"color": Color(0.95, 0.8, 0.85), "roof": Color(0.8, 0.4, 0.55), "curb": Vector3(36.0, 0.0, 22.2), "yaw": 1.5708},
+	&"casino": {"title": "LUCKY PALACE CASINO", "icon": &"casino", "rect": Rect2(1, 3, 10, 11), "door_x": 5.5, "face": 1, "height": 5.0,
+		"color": Color(0.7, 0.2, 0.35), "roof": Color(0.95, 0.8, 0.3), "curb": Vector3(2.0, 0.0, 19.6), "yaw": 1.5708},
+	&"agency": {"title": "BUREAU OF NOSY AFFAIRS", "icon": &"agency", "rect": Rect2(63.5, 28, 6, 8), "door_x": 66.5, "face": -1, "height": 6.0,
+		"color": Color(0.4, 0.48, 0.6), "roof": Color(0.2, 0.25, 0.35), "curb": Vector3(62.0, 0.0, 22.2), "yaw": 1.5708},
+	&"broker": {"title": "MR. WHISPER'S INFO SHOP", "icon": &"broker", "rect": Rect2(64, 6, 5, 8), "door_x": 66.5, "face": 1, "height": 3.2,
+		"color": Color(0.4, 0.34, 0.5), "roof": Color(0.25, 0.2, 0.3), "curb": Vector3(62.0, 0.0, 19.6), "yaw": 1.5708},
 	&"garage": {"title": "AUTO GARAGE", "icon": &"wrench", "rect": Rect2(54, 28, 9, 8), "door_x": 58.5, "face": -1, "height": 3.4,
 		"color": Color(0.7, 0.74, 0.8), "roof": Color(0.35, 0.4, 0.5), "curb": Vector3(54.0, 0.0, 22.2), "yaw": 1.5708},
 	&"car_dealer": {"title": "CAR DEALER", "icon": &"sports_car", "rect": Rect2(2, 28, 9, 8), "door_x": 6.5, "face": -1, "height": 3.8,
@@ -33,8 +39,8 @@ const BUILDINGS := {
 
 ## Free lots for the grey filler buildings (just scenery).
 const FILLER_LOTS := [
-	Rect2(0, 0, 11, 17), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17), Rect2(64, 3, 6, 12),
-	Rect2(0, 38, 11, 12), Rect2(19, 38, 27, 12), Rect2(33.5, 37, 12, 8), Rect2(53, 38, 17, 12), Rect2(64, 26, 6, 11),
+	Rect2(0, 0, 11, 2.5), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17),
+	Rect2(0, 38, 11, 12), Rect2(19, 38, 27, 12), Rect2(33.5, 37, 12, 8), Rect2(53, 38, 17, 12),
 ]
 
 var player: Player3D
@@ -404,6 +410,8 @@ func _build_building(id: StringName) -> void:
 	var sign_label := Label3D.new()
 	sign_label.text = b["title"]
 	sign_label.font_size = 80
+	sign_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sign_label.width = rect.size.x / 0.012 * 0.95
 	sign_label.pixel_size = 0.012
 	sign_label.outline_size = 18
 	sign_label.outline_modulate = Color(0.15, 0.1, 0.1)
@@ -428,8 +436,9 @@ func _build_building(id: StringName) -> void:
 		var level := Difficulty.get_level(Campaign.DESTINATIONS[id]["difficulty"])
 		sign_label.text = "%s\n(%s)" % [b["title"], level["name"]]
 		sign_label.modulate = level["color"].lightened(0.5)
-	if id == &"downtown_bank" and not Campaign.destination_unlocked(id):
-		sign_label.text = "DOWNTOWN BANK\n(LOCKED)"
+	var locked := Campaign.door_locked_reason(id)
+	if locked != "":
+		sign_label.text = "%s\n(%s)" % [b["title"], locked]
 		sign_label.modulate = Color(1.0, 0.6, 0.55)
 	_doors[id] = Vector3(dx, 0.0, wall_z + face * 0.8)
 

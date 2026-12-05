@@ -18,6 +18,7 @@ const HEIST_SCENE := "res://scenes/Heist.tscn"
 const SHOP_SCENE := "res://scenes/Shop.tscn"
 const MALL_SCENE := "res://scenes/Mall.tscn"
 const GARAGE_SCENE := "res://scenes/Garage.tscn"
+const BROKER_SCENE := "res://scenes/Broker.tscn"
 const DEALER_SCENE := "res://scenes/Dealer.tscn"
 
 ## Where the car can go. unlock = number of successful heists needed.
@@ -26,6 +27,12 @@ const DESTINATIONS := {
 		"desc": "Small and easy: slow police, little money. Any car will do. Loot about $ 3,800."},
 	&"downtown_bank": {"title": "Downtown Bank", "icon": &"bank", "unlock": 1, "layout": "res://scripts/world3d/DowntownLayout.gd", "difficulty": &"medium",
 		"desc": "Two vault doors, more guards, tougher police. Loot about $ 16,000."},
+	&"casino": {"title": "Lucky Palace Casino", "icon": &"casino", "unlock": 2, "min_car": 1, "layout": "res://scripts/world3d/CasinoLayout.gd", "difficulty": &"hard",
+		"desc": "Slot machines, the cage and a high-roller vault. Tough security. Needs at least a Sedan. Loot about $ 18,000."},
+	&"agency": {"title": "Bureau of Nosy Affairs", "icon": &"agency", "unlock": 3, "min_car": 2, "layout": "res://scripts/world3d/AgencyLayout.gd", "difficulty": &"extreme",
+		"desc": "A secret agency. Steal its files, sell them to the broker. Needs a Sports Coupe or better."},
+	&"broker": {"title": "Mr. Whisper's Info Shop", "icon": &"broker", "unlock": 0, "layout": "",
+		"desc": "Sells the stolen files for cash."},
 	&"gun_shop": {"title": "Gun Shop", "icon": &"gun_shop", "unlock": 0, "layout": "",
 		"desc": "Buy weapons and a bulletproof vest."},
 	&"mall": {"title": "Shopping Mall", "icon": &"mall", "unlock": 0, "layout": "",
@@ -59,6 +66,10 @@ var equipped: StringName = &"pistol"
 var has_vest := false
 ## Gifts bought at the mall that she has not got yet (ids of DEMANDS).
 var gifts: Array[StringName] = []
+## Stolen files you carry: intel id -> how many. Sell them at the broker.
+var intel := {}
+## The broker's mood today: prices x this (changes every time you come back).
+var market := 1.0
 
 ## The car: which model you drive, which ones you own, their upgrade levels and condition (0-100).
 var car_model: StringName = &"starter"
@@ -90,6 +101,8 @@ func _on_game_started() -> void:
 	equipped = &"pistol"
 	has_vest = false
 	gifts = []
+	intel = {}
+	market = 1.0
 	car_model = &"starter"
 	cars_owned = [&"starter"]
 	car_upgrades = {}
@@ -191,6 +204,8 @@ func buy_gift(id: StringName) -> bool:
 func objective_place() -> StringName:
 	if index >= DEMANDS.size():
 		return &"home"
+	if not intel.is_empty():
+		return &"broker"
 	if has_current_gift():
 		return &"home"
 	if can_afford():
@@ -212,11 +227,29 @@ func _pay() -> void:
 
 ## A door in the city: the downtown bank stays locked until you have robbed a bank.
 func destination_unlocked_for_door(id: StringName) -> bool:
-	return id != &"downtown_bank" or destination_unlocked(id)
+	return door_locked_reason(id) == ""
 
 
 func destination_unlocked(id: StringName) -> bool:
 	return successful_heists >= int(DESTINATIONS[id]["unlock"])
+
+
+## 0 = Old Beater ... 3 = Supercar.
+func car_tier() -> int:
+	return maxi(Cars.ORDER.find(car_model), 0)
+
+
+## Why a door in the city is shut (empty string = open). Dangerous places need robberies done and a good getaway car.
+func door_locked_reason(id: StringName) -> String:
+	if not DESTINATIONS.has(id):
+		return ""
+	var info: Dictionary = DESTINATIONS[id]
+	if successful_heists < int(info["unlock"]):
+		return "LOCKED: rob %d more bank(s)" % (int(info["unlock"]) - successful_heists)
+	var need := int(info.get("min_car", 0))
+	if car_tier() < need:
+		return "LOCKED: needs a %s or better" % Cars.MODELS[Cars.ORDER[need]]["name"]
+	return ""
 
 
 ## Drive to a destination of the car menu.
@@ -276,12 +309,14 @@ func equip(weapon: StringName) -> void:
 
 
 ## Called by the heist when it is over. Success: the loot is yours. Busted: you pay a fine and she is upset.
-func finish_heist(success: bool, loot: int) -> void:
+func finish_heist(success: bool, loot: int, stolen: Dictionary = {}) -> void:
 	heists_done += 1
 	if success:
-		if loot > 0:
+		if loot > 0 or not stolen.is_empty():
 			successful_heists += 1
 		GameManager.add_money(loot)
+		for id in stolen:
+			intel[id] = int(intel.get(id, 0)) + int(stolen[id])
 	else:
 		GameManager.add_money(-mini(GameManager.money, maxi(100, int(GameManager.money * 0.1))))
 		GameManager.remove_happiness(BUSTED_PENALTY)
@@ -307,6 +342,9 @@ func enter_building(id: StringName) -> void:
 			get_tree().change_scene_to_file.call_deferred(SHOP_SCENE)
 		&"mall":
 			get_tree().change_scene_to_file.call_deferred(MALL_SCENE)
+		&"broker":
+			market = randf_range(0.8, 1.35)
+			get_tree().change_scene_to_file.call_deferred(BROKER_SCENE)
 		&"garage":
 			get_tree().change_scene_to_file.call_deferred(GARAGE_SCENE)
 		&"car_dealer":
@@ -405,3 +443,37 @@ func buy_or_select_car(id: StringName) -> String:
 	car_model = id
 	inventory_changed.emit()
 	return "bought"
+
+
+# --- stolen information ---------------------------------------------------------------------------
+
+const INTEL := {
+	&"memo": {"name": "Classified memo", "price": 700},
+	&"photos": {"name": "Spy photos", "price": 1800},
+	&"blackfile": {"name": "BLACK FILE", "price": 4000},
+}
+
+
+func intel_value() -> int:
+	var total := 0
+	for id in intel:
+		total += int(INTEL[id]["price"]) * int(intel[id])
+	return int(total * market)
+
+
+func intel_count() -> int:
+	var n := 0
+	for id in intel:
+		n += int(intel[id])
+	return n
+
+
+## Sell everything to the broker. Returns the money it paid.
+func sell_intel() -> int:
+	var paid := intel_value()
+	if paid <= 0:
+		return 0
+	GameManager.add_money(paid)
+	intel = {}
+	inventory_changed.emit()
+	return paid
