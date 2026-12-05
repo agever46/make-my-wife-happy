@@ -16,6 +16,7 @@ signal heist_ended(success: bool, loot: int)
 
 const HEIST_SCENE := "res://scenes/Heist.tscn"
 const SHOP_SCENE := "res://scenes/Shop.tscn"
+const MALL_SCENE := "res://scenes/Mall.tscn"
 
 ## Where the car can go. unlock = number of successful heists needed.
 const DESTINATIONS := {
@@ -25,11 +26,14 @@ const DESTINATIONS := {
 		"desc": "Two vault doors, more guards. Loot about $ 16,000."},
 	&"gun_shop": {"title": "Gun Shop", "icon": &"gun_shop", "unlock": 0, "layout": "",
 		"desc": "Buy weapons and a bulletproof vest."},
+	&"mall": {"title": "Shopping Mall", "icon": &"mall", "unlock": 0, "layout": "",
+		"desc": "Buy the gifts your wife wants."},
 }
 const HOME_SCENE := "res://scenes/Main.tscn"
 const CITY_SCENE := "res://scenes/City.tscn"
 
 const DEMANDS := [
+	{"id": &"necklace", "title": "a GOLD NECKLACE", "short": "Gold necklace", "price": 1200, "icon": &"necklace"},
 	{"id": &"ring", "title": "a DIAMOND RING", "short": "Diamond ring", "price": 2000, "icon": &"ring"},
 	{"id": &"coat", "title": "a FUR COAT", "short": "Fur coat", "price": 3500, "icon": &"coat"},
 	{"id": &"trip", "title": "a HOLIDAY IN PARIS", "short": "Holiday in Paris", "price": 5500, "icon": &"plane"},
@@ -51,6 +55,8 @@ var target: StringName = &"city_bank"
 var owned: Array[StringName] = [&"pistol"]
 var equipped: StringName = &"pistol"
 var has_vest := false
+## Gifts bought at the mall that she has not got yet (ids of DEMANDS).
+var gifts: Array[StringName] = []
 ## Where the player appears when the city scene starts: the building (a key of CityWorld.BUILDINGS) and whether he sits in the car.
 var city_arrival := {"place": &"home", "in_car": true}
 ## The car stays where it was parked. Vector3.INF = "not parked yet, put it at the curb of the arrival place".
@@ -75,6 +81,7 @@ func _on_game_started() -> void:
 	owned = [&"pistol"]
 	equipped = &"pistol"
 	has_vest = false
+	gifts = []
 	_progress = 0.0
 	started = true
 	demand_changed.emit(current())
@@ -127,7 +134,7 @@ func can_work(station_id: StringName, _held: StringName) -> bool:
 	if heist != null:
 		return heist.can_work(station_id)
 	if station_id == &"wife":
-		return can_afford() and index < DEMANDS.size()
+		return has_current_gift() and index < DEMANDS.size()
 	return station_id == &"car"
 
 
@@ -137,7 +144,7 @@ func is_station_needed(station_id: StringName) -> bool:
 		return false
 	if heist != null:
 		return heist.is_needed(station_id)
-	return station_id == &"car" or (station_id == &"wife" and can_afford())
+	return station_id == &"car" or (station_id == &"wife" and has_current_gift())
 
 
 func icon_item_for(station_id: StringName) -> StringName:
@@ -150,9 +157,38 @@ func icon_item_for(station_id: StringName) -> StringName:
 
 # --- story -----------------------------------------------------------------------------
 
+func has_current_gift() -> bool:
+	return gifts.has(current()["id"])
+
+
+## Buys a gift at the mall (the money goes, the gift waits in your bag until you give it to her).
+func buy_gift(id: StringName) -> bool:
+	for demand in DEMANDS:
+		if demand["id"] == id:
+			if gifts.has(id) or GameManager.money < int(demand["price"]):
+				return false
+			GameManager.add_money(-int(demand["price"]))
+			gifts.append(id)
+			inventory_changed.emit()
+			demand_changed.emit(current())
+			return true
+	return false
+
+
+## Where the next useful trip goes (the city map marks it): the gift is bought -> home; enough money -> the mall; else rob a bank.
+func objective_place() -> StringName:
+	if index >= DEMANDS.size():
+		return &"home"
+	if has_current_gift():
+		return &"home"
+	if can_afford():
+		return &"mall"
+	return &"downtown_bank" if successful_heists >= 3 and int(current()["price"]) - GameManager.money > 6000 else &"city_bank"
+
+
 func _pay() -> void:
 	var demand := current()
-	GameManager.add_money(-int(demand["price"]))
+	gifts.erase(demand["id"])
 	GameManager.add_happiness(GIFT_HAPPINESS)
 	demand_met.emit(demand)
 	index += 1
@@ -177,6 +213,8 @@ func go_to(id: StringName) -> void:
 		return
 	if id == &"gun_shop":
 		get_tree().change_scene_to_file.call_deferred(SHOP_SCENE)
+	elif id == &"mall":
+		get_tree().change_scene_to_file.call_deferred(MALL_SCENE)
 	else:
 		target = id
 		start_heist()
@@ -255,6 +293,8 @@ func enter_building(id: StringName) -> void:
 			go_home()
 		&"gun_shop":
 			get_tree().change_scene_to_file.call_deferred(SHOP_SCENE)
+		&"mall":
+			get_tree().change_scene_to_file.call_deferred(MALL_SCENE)
 		_:
 			target = id
 			start_heist()

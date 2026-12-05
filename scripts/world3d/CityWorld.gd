@@ -21,6 +21,8 @@ const BUILDINGS := {
 		"color": Color(0.9, 0.88, 0.82), "roof": Color(0.5, 0.55, 0.65), "curb": Vector3(23.0, 0.0, 19.6), "yaw": 1.5708},
 	&"downtown_bank": {"title": "DOWNTOWN BANK", "icon": &"bank", "rect": Rect2(36, 3, 10, 11), "door_x": 41.0, "face": 1, "height": 5.4,
 		"color": Color(0.78, 0.84, 0.9), "roof": Color(0.35, 0.4, 0.55), "curb": Vector3(36.0, 0.0, 19.6), "yaw": 1.5708},
+	&"mall": {"title": "SHOPPING MALL", "icon": &"mall", "rect": Rect2(36, 28, 10, 8), "door_x": 41.0, "face": -1, "height": 4.0,
+		"color": Color(0.95, 0.8, 0.85), "roof": Color(0.8, 0.4, 0.55), "curb": Vector3(36.0, 0.0, 22.2), "yaw": 1.5708},
 	&"gun_shop": {"title": "GUN SHOP", "icon": &"gun_shop", "rect": Rect2(54, 6, 9, 8), "door_x": 58.5, "face": 1, "height": 3.6,
 		"color": Color(0.85, 0.55, 0.4), "roof": Color(0.4, 0.3, 0.3), "curb": Vector3(54.0, 0.0, 19.6), "yaw": 1.5708},
 }
@@ -28,7 +30,7 @@ const BUILDINGS := {
 ## Free lots for the grey filler buildings (just scenery).
 const FILLER_LOTS := [
 	Rect2(0, 0, 11, 17), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17), Rect2(64, 3, 6, 12),
-	Rect2(0, 25, 11, 25), Rect2(19, 38, 27, 12), Rect2(33.5, 26, 12, 10), Rect2(53, 26, 17, 24),
+	Rect2(0, 25, 11, 25), Rect2(19, 38, 27, 12), Rect2(33.5, 37, 12, 8), Rect2(53, 26, 17, 24),
 ]
 
 var player: Player3D
@@ -36,7 +38,10 @@ var car: Car3D
 var rig: CameraRig
 var driving := false
 
+var pedestrians: Array[Pedestrian3D] = []
 var _hint: Label
+var _minimap: MiniMap
+var _goal_label: Label
 var _door_timer := 0.0
 var _door_target: StringName = &""
 var _doors := {}
@@ -79,6 +84,8 @@ func _ready() -> void:
 	hud.name = "CrimeHUD"
 	add_child(hud)
 	_build_hint()
+	_build_minimap()
+	_spawn_pedestrians()
 	GameManager.decay_per_second = 0.12 # she can wait while you drive
 
 
@@ -92,6 +99,9 @@ func _physics_process(delta: float) -> void:
 		_hint.text = "SPACE  get in the car" if _near_car() else ""
 	_hint.visible = GameManager.is_playing() and _hint.text != ""
 	_check_doors(delta)
+	_hit_pedestrians()
+	var goal: StringName = Campaign.objective_place()
+	_goal_label.text = "NEXT:  %s" % BUILDINGS[goal]["title"]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -171,6 +181,95 @@ func _door_front(id: StringName, distance: float) -> Vector3:
 	var rect: Rect2 = b["rect"]
 	var z: float = rect.end.y if int(b["face"]) > 0 else rect.position.y
 	return Vector3(b["door_x"], 0.0, z + float(b["face"]) * distance)
+
+
+## Pedestrians on the sidewalks. The car can knock them over (cartoon tumble, they get up again).
+func _spawn_pedestrians() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var layer := Node3D.new()
+	layer.name = "Pedestrians"
+	add_child(layer)
+	var segments := [
+		[Vector3(1, 0, 16.2), Vector3(11, 0, 16.2)], [Vector3(19, 0, 16.2), Vector3(45, 0, 16.2)], [Vector3(53, 0, 16.2), Vector3(69, 0, 16.2)],
+		[Vector3(1, 0, 25.8), Vector3(11, 0, 25.8)], [Vector3(19, 0, 25.8), Vector3(45, 0, 25.8)], [Vector3(53, 0, 25.8), Vector3(69, 0, 25.8)],
+		[Vector3(10.8, 0, 2), Vector3(10.8, 0, 16)], [Vector3(19.2, 0, 2), Vector3(19.2, 0, 16)], [Vector3(10.8, 0, 28), Vector3(10.8, 0, 48)],
+		[Vector3(44.6, 0, 2), Vector3(44.6, 0, 16)], [Vector3(53.4, 0, 28), Vector3(53.4, 0, 48)],
+		# crossings of the main street: watch out
+		[Vector3(34.5, 0, 15.8), Vector3(34.5, 0, 26.2)], [Vector3(20.5, 0, 15.8), Vector3(20.5, 0, 26.2)], [Vector3(49.0, 0, 15.8), Vector3(49.0, 0, 26.2)],
+	]
+	for seg in segments:
+		for i in 2:
+			var ped := Pedestrian3D.new()
+			layer.add_child(ped)
+			ped.setup(Pedestrian3D.MODELS[rng.randi() % Pedestrian3D.MODELS.size()], seg[0], seg[1], rng.randf(), rng.randf_range(1.0, 1.8))
+			ped.car = car
+			pedestrians.append(ped)
+
+
+func _hit_pedestrians() -> void:
+	if absf(car.speed) < 3.0:
+		return
+	var forward := car.forward() * signf(car.speed)
+	for ped in pedestrians:
+		if ped.knocked:
+			continue
+		var d := Vector2(ped.global_position.x - car.global_position.x, ped.global_position.z - car.global_position.z)
+		if d.length() < 1.45:
+			ped.knock_down(Vector3(forward.x + d.x * 0.3, 0.0, forward.z + d.y * 0.3))
+			car.speed *= 0.93
+			_popup("OOF!", ped.global_position + Vector3(0, 2.4, 0))
+
+
+func _popup(text: String, pos: Vector3) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 60
+	label.pixel_size = 0.008
+	label.modulate = Color(1.0, 0.9, 0.4)
+	label.outline_size = 14
+	label.outline_modulate = Color(0.2, 0.1, 0.1)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.render_priority = 7
+	add_child(label)
+	label.global_position = pos
+	var tw := label.create_tween().set_parallel(true)
+	tw.tween_property(label, "global_position:y", pos.y + 1.0, 0.9)
+	tw.tween_property(label, "modulate:a", 0.0, 0.7).set_delay(0.3)
+	tw.chain().tween_callback(label.queue_free)
+
+
+func _build_minimap() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	add_child(layer)
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.96, 0.87)
+	style.border_color = Color(1.0, 0.6, 0.18)
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(6)
+	style.shadow_color = Color(0, 0, 0, 0.3)
+	style.shadow_size = 6
+	panel.add_theme_stylebox_override("panel", style)
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.position = Vector2(-16, -16)
+	layer.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	panel.add_child(col)
+	_minimap = MiniMap.new()
+	_minimap.world = self
+	col.add_child(_minimap)
+	_goal_label = Label.new()
+	_goal_label.add_theme_font_size_override("font_size", 16)
+	_goal_label.add_theme_color_override("font_color", Color(0.33, 0.2, 0.14))
+	_goal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_goal_label)
 
 
 func _build_hint() -> void:

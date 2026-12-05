@@ -1,0 +1,54 @@
+class_name MiniMap
+extends Control
+## A small map of the city in the corner: roads, buildings, you and your car. The next place to go to pulses.
+
+const SCALE := 3.0
+
+var world: CityWorld
+
+
+func _init() -> void:
+	custom_minimum_size = CityWorld.SIZE * SCALE
+	size = CityWorld.SIZE * SCALE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _p(v: Vector2) -> Vector2:
+	return v * SCALE
+
+
+func _draw() -> void:
+	if world == null or world.car == null:
+		return
+	var full := Rect2(Vector2.ZERO, size)
+	draw_rect(full, Color(0.4, 0.68, 0.34))
+	for road: Rect2 in [CityWorld.ROAD_H, CityWorld.ROAD_V1, CityWorld.ROAD_V2]:
+		draw_rect(Rect2(_p(road.position), _p(road.size)), Color(0.32, 0.32, 0.38))
+	var objective: StringName = Campaign.objective_place()
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
+	for id in CityWorld.BUILDINGS:
+		var b: Dictionary = CityWorld.BUILDINGS[id]
+		var rect: Rect2 = b["rect"]
+		var r := Rect2(_p(rect.position), _p(rect.size))
+		var locked: bool = id == &"downtown_bank" and not Campaign.destination_unlocked(id)
+		draw_rect(r, (b["color"] as Color).darkened(0.35) if locked else (b["color"] as Color).darkened(0.1))
+		draw_rect(r, Color(0.2, 0.15, 0.15), false, 1.5)
+		var tex: Texture2D = Item3D.ICONS.get(b["icon"])
+		if tex != null:
+			draw_texture_rect(tex, Rect2(r.get_center() - Vector2(9, 9), Vector2(18, 18)), false, Color(0.6, 0.6, 0.6) if locked else Color.WHITE)
+		if id == objective:
+			draw_rect(r.grow(2.0 + pulse * 3.0), Color(1.0, 0.85, 0.2, 0.5 + 0.5 * pulse), false, 3.0)
+	# the car: a red box that points where it drives
+	var car_p := _p(Vector2(world.car.global_position.x, world.car.global_position.z))
+	var fwd := Vector2(sin(world.car.rotation.y), cos(world.car.rotation.y))
+	var side := Vector2(-fwd.y, fwd.x)
+	draw_colored_polygon(PackedVector2Array([car_p + fwd * 7.0, car_p - fwd * 5.0 + side * 4.0, car_p - fwd * 5.0 - side * 4.0]), Color(0.95, 0.35, 0.3))
+	# the husband on foot: a white dot with a dark ring
+	if not world.driving:
+		var pp := _p(Vector2(world.player.global_position.x, world.player.global_position.z))
+		draw_circle(pp, 5.0, Color(0.15, 0.1, 0.1))
+		draw_circle(pp, 3.5, Color.WHITE)

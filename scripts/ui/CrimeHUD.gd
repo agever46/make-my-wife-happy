@@ -153,11 +153,15 @@ func _on_demand_changed(demand: Dictionary) -> void:
 func _refresh_demand() -> void:
 	var price := int(Campaign.current()["price"])
 	_demand_bar.max_value = price
-	_demand_bar.value = mini(GameManager.money, price)
-	if GameManager.money >= price:
-		_demand_hint.text = "Enough! Give it to her (hold E at the couch)"
+	if Campaign.has_current_gift():
+		_demand_bar.value = price
+		_demand_hint.text = "Bought! Give it to her (hold E at the couch)"
+	elif GameManager.money >= price:
+		_demand_bar.value = price
+		_demand_hint.text = "Enough money! Buy it at the Shopping Mall"
 	else:
-		_demand_hint.text = "Need $ %s more - rob a bank! (take the car in the yard)" % _money(price - GameManager.money)
+		_demand_bar.value = mini(GameManager.money, price)
+		_demand_hint.text = "Need $ %s more - rob a bank! (the car in the yard)" % _money(price - GameManager.money)
 
 
 func _money(n: int) -> String:

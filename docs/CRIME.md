@@ -8,6 +8,12 @@ diamond ring $2,000, fur coat $3,500, holiday in Paris $5,500, sports car $9,000
 To pay for them the husband robs the bank. Pay the wife (hold interact at her) and she is happy again; give her everything and you win.
 The Wife-O-Meter still drops slowly (0.28/s at home, 0.1/s during a heist); at 0 she leaves you = game over.
 
+## Gifts: money -> mall -> home
+The wife's wishes now go in this order: gold necklace $1,200, diamond ring $2,000, fur coat $3,500, holiday in Paris $5,500, sports car $9,000, mansion $15,000.
+Money alone is not enough: **buy the gift at the Shopping Mall** (south of the main street, next to home; walk in, hold E at the display case of the gift she wants now),
+then **carry it home and give it to her** (hold E at the couch). The panel at home and the little goal text under the minimap say what to do next.
+The mall only lets you buy the gift she wants right now. Gifts are not lost if you go out again.
+
 ## At home (hub)
 - Same house, same graphics. The panel top right shows what she wants and how much money is missing.
 - The **car** in the yard takes you to the street (hold interact ~1 s, or click it): see "Driving in the city".
@@ -29,7 +35,9 @@ The Wife-O-Meter still drops slowly (0.28/s at home, 0.1/s during a heist); at 0
 - Walk to a door to go in: **Home** (back to the house), **City Bank** and **Downtown Bank** (the heist), **Gun Shop**. Stand at the door for half a second; the Downtown Bank door is locked until you have robbed a bank.
 - Leaving a bank (escape in the van) or the shop puts you back on the street in front of the building, with the car at the curb. Then drive home and walk in, or go to the next place.
 - Buildings, roads and doors are built in `CityWorld.gd` from the `BUILDINGS` list; `Car3D.gd` is the car (arcade physics: it slows down when it scrapes a wall).
-- Not yet: traffic, pedestrians, police chasing you on the street, a minimap.
+- **Minimap** (bottom right): roads, buildings, your car and you; the building you should go to next pulses yellow (`Campaign.objective_place()`: rob a bank -> mall -> home).
+- **Pedestrians** (`Pedestrian3D.gd`, 25 of them) walk the sidewalks and cross the main street at three crossings. They step aside from a fast car; if it still hits them they tumble (stars, "OOF!") and get up again. Nobody is hurt.
+- Not yet: other cars on the road, police chasing you on the street, wanted levels.
 
 ## Where to go (City Bank, Downtown Bank, Gun Shop)
 (The `CarMenu` "where to?" screen still exists in the code, but the car no longer opens it; the console commands `heist` and `shop` still jump straight there.)

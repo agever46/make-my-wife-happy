@@ -44,6 +44,8 @@ a built-in placeholder, so you can replace models one at a time. No code changes
 | `Interact_WeaponRack` | 1.6 x 0.6 | gun shop; stations `rack_shotgun` / `rack_smg` / `rack_rifle` |
 | `Interact_VestStand` | 1 x 0.8 | gun shop |
 | `Char_Shopkeeper` | standing | gun shop; same pivots as the other people |
+| `Interact_GiftStand` | 1.2 x 1.2 | display case in the mall (`gift_necklace`, `gift_ring`, ...) |
+| `Char_Ped_A` / `_B` / `_C` | standing | pedestrians in the city; optional `LegL`/`LegR`, `ArmL`/`ArmR` |
 | `Prop_DiningTable` | 2 x 1 | |
 | `Prop_Chair` | 0.6 x 0.6 | back towards -Z |
 | `Prop_Bus` | 2.2 x 5 | the school bus; front towards +Z, door on the -X side |

@@ -37,6 +37,10 @@ static func make(model_name: String) -> Node3D:
 		"Interact_VaultDoor": _vault_door(root)
 		"Interact_WeaponRack": _weapon_rack(root)
 		"Interact_VestStand": _vest_stand(root)
+		"Interact_GiftStand": _gift_stand(root)
+		"Char_Ped_A": _armed_person(root, Color(0.92, 0.42, 0.5), Color(0.28, 0.33, 0.5), Color(0.3, 0.2, 0.15), false, false)
+		"Char_Ped_B": _armed_person(root, Color(0.4, 0.75, 0.55), Color(0.35, 0.3, 0.28), Color(0.15, 0.12, 0.1), false, false)
+		"Char_Ped_C": _armed_person(root, Color(0.98, 0.8, 0.35), Color(0.25, 0.25, 0.32), Color(0.7, 0.45, 0.2), false, false)
 		"Char_Shopkeeper": _armed_person(root, Color(0.8, 0.45, 0.2), Color(0.3, 0.25, 0.22), Color(0.85, 0.7, 0.3), false, false)
 		"Interact_CashRegister": _cash_register(root)
 		"Interact_MoneyPile": _money_pile(root)
@@ -567,3 +571,10 @@ static func _vest_stand(r: Node3D) -> void:
 	box(r, "Base", Vector3(0.6, 0.06, 0.5), Vector3.ZERO, Color(0.3, 0.3, 0.35), 0.02)
 	box(r, "Vest", Vector3(0.6, 0.62, 0.3), Vector3(0, 0.9, 0), Color(0.31, 0.43, 0.67), 0.07)
 	box(r, "Strap", Vector3(0.08, 0.64, 0.32), Vector3(0, 0.9, 0), Color(0.4, 0.54, 0.8), 0.02)
+
+
+static func _gift_stand(r: Node3D) -> void:
+	box(r, "Base", Vector3(1.2, 0.8, 1.2), Vector3.ZERO, Color(0.95, 0.88, 0.9), 0.06)
+	box(r, "Trim", Vector3(1.26, 0.08, 1.26), Vector3(0, 0.72, 0), Color(0.85, 0.5, 0.65), 0.03)
+	box(r, "Glass", Vector3(1.0, 0.45, 1.0), Vector3(0, 0.8, 0), Color(0.75, 0.9, 0.98), 0.04, 0.15)
+	box(r, "Cushion", Vector3(0.7, 0.08, 0.7), Vector3(0, 0.8, 0), Color(0.75, 0.2, 0.35), 0.03)
