@@ -11,9 +11,9 @@ signal loot_changed(amount: int)
 const REGISTER_LOOT := 250
 const VAULT_LOOT := 1800
 const WORK_TIME := {"register": 1.3, "vault_cash": 2.2, "vault_door": 4.0, "van": 0.8}
-const POLICE_DELAY := 15.0
-const WAVE_INTERVAL := 17.0
 
+## Risk level of this bank (see Difficulty.gd).
+var diff: Dictionary = Difficulty.get_level(&"medium")
 var loot := 0
 var alarm := false
 var wave := 0
@@ -31,6 +31,7 @@ var _last: StringName = &""
 
 
 func _ready() -> void:
+	diff = Difficulty.get_level(Campaign.DESTINATIONS[Campaign.target].get("difficulty", &"medium"))
 	Campaign.heist = self
 
 
@@ -44,10 +45,10 @@ func _process(delta: float) -> void:
 		return
 	police_timer -= delta
 	if police_timer <= 0.0:
-		police_timer = WAVE_INTERVAL
+		police_timer = diff["wave_interval"]
 		wave += 1
 		var alive := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == Enemy3D.Kind.COP).size()
-		var count := mini(2 + wave + Campaign.heists_done / 2, 7) - alive
+		var count := mini(int(diff["wave_base"]) + wave + Campaign.heists_done / 2, int(diff["wave_cap"])) - alive
 		if count > 0 and world != null:
 			world.spawn_police(count)
 		EventManager.announcement.emit("POLICE! Wave %d" % wave)
@@ -114,7 +115,7 @@ func trigger_alarm() -> void:
 	if alarm or finished:
 		return
 	alarm = true
-	police_timer = POLICE_DELAY
+	police_timer = diff["police_delay"]
 	EventManager.announcement.emit("ALARM! Police are coming!")
 
 

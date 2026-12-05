@@ -40,7 +40,20 @@ var _stars: Node3D
 
 func setup(enemy_kind: Kind, patrol: Array[Vector3]) -> void:
 	kind = enemy_kind
-	_stats = KIND_STATS[kind]
+	_stats = KIND_STATS[kind].duplicate()
+	# The risk level of this heist makes the police and guards softer or tougher.
+	var diff: Dictionary = Campaign.heist.diff if Campaign.heist != null and "diff" in Campaign.heist else {}
+	if not diff.is_empty():
+		if kind == Kind.COP:
+			_stats["speed"] = diff["cop_speed"]
+			_stats["damage"] = diff["cop_damage"]
+			_stats["fire"] = diff["cop_fire"]
+			_stats["health"] = diff["cop_health"]
+			_stats["sight"] = diff["cop_sight"]
+		else:
+			_stats["damage"] = diff["guard_damage"]
+			_stats["fire"] = diff["guard_fire"]
+			_stats["health"] = diff["guard_health"]
 	health = _stats["health"]
 	max_health = health
 	route = patrol

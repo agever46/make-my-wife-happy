@@ -46,6 +46,8 @@ a built-in placeholder, so you can replace models one at a time. No code changes
 | `Char_Shopkeeper` | standing | gun shop; same pivots as the other people |
 | `Interact_GiftStand` | 1.2 x 1.2 | display case in the mall (`gift_necklace`, `gift_ring`, ...) |
 | `Char_Ped_A` / `_B` / `_C` | standing | pedestrians in the city; optional `LegL`/`LegR`, `ArmL`/`ArmR` |
+| `Car_starter` / `Car_sedan` / `Car_sports` / `Car_super` | ~1 x 2 m, **nose towards +Z** | the four cars (drivable and on show); wheels not animated |
+| `Interact_UpgradeBench` / `Interact_ToolChest` / `Interact_Podium` | 1.4x0.7 / 1x0.6 / 2x2.8 | garage and car dealer furniture |
 | `Prop_DiningTable` | 2 x 1 | |
 | `Prop_Chair` | 0.6 x 0.6 | back towards -Z |
 | `Prop_Bus` | 2.2 x 5 | the school bus; front towards +Z, door on the -X side |

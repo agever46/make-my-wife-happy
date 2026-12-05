@@ -21,6 +21,7 @@ var _demand_hint: Label
 var _heist_box: Control
 var _health_bar: ProgressBar
 var _loot_label: Label
+var _risk_label: Label
 var _weapon_icon: TextureRect
 var _weapon_name: Label
 var _alarm_panel: PanelContainer
@@ -190,6 +191,8 @@ func _build_heist_hud() -> void:
 	col.custom_minimum_size = Vector2(230, 0)
 	col.add_theme_constant_override("separation", 4)
 	left.add_child(col)
+	_risk_label = _label("", 13, BAD.darkened(0.2))
+	col.add_child(_risk_label)
 	col.add_child(_label("HEALTH", 12, BAD.darkened(0.2)))
 	_health_bar = _bar(18.0, BAD)
 	_health_bar.max_value = 100.0
@@ -251,6 +254,12 @@ func set_health(value: float, max_value: float) -> void:
 func flash_damage() -> void:
 	_flash.color.a = 0.3
 	create_tween().tween_property(_flash, "color:a", 0.0, 0.35)
+
+
+## The risk level of this place (EASY / MEDIUM / HARD).
+func set_risk(text: String, color: Color) -> void:
+	_risk_label.text = "RISK: %s" % text
+	_risk_label.add_theme_color_override("font_color", color.darkened(0.35))
 
 
 func set_loot(amount: int) -> void:

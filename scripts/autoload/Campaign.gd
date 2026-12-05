@@ -17,13 +17,15 @@ signal heist_ended(success: bool, loot: int)
 const HEIST_SCENE := "res://scenes/Heist.tscn"
 const SHOP_SCENE := "res://scenes/Shop.tscn"
 const MALL_SCENE := "res://scenes/Mall.tscn"
+const GARAGE_SCENE := "res://scenes/Garage.tscn"
+const DEALER_SCENE := "res://scenes/Dealer.tscn"
 
 ## Where the car can go. unlock = number of successful heists needed.
 const DESTINATIONS := {
-	&"city_bank": {"title": "City Bank", "icon": &"bank", "unlock": 0, "layout": "res://scripts/world3d/BankLayout.gd",
-		"desc": "Small and easy. 2 guards. Loot about $ 6,400."},
-	&"downtown_bank": {"title": "Downtown Bank", "icon": &"bank", "unlock": 1, "layout": "res://scripts/world3d/DowntownLayout.gd",
-		"desc": "Two vault doors, more guards. Loot about $ 16,000."},
+	&"city_bank": {"title": "City Bank", "icon": &"bank", "unlock": 0, "layout": "res://scripts/world3d/BankLayout.gd", "difficulty": &"easy",
+		"desc": "Small and easy: slow police, little money. Any car will do. Loot about $ 3,800."},
+	&"downtown_bank": {"title": "Downtown Bank", "icon": &"bank", "unlock": 1, "layout": "res://scripts/world3d/DowntownLayout.gd", "difficulty": &"medium",
+		"desc": "Two vault doors, more guards, tougher police. Loot about $ 16,000."},
 	&"gun_shop": {"title": "Gun Shop", "icon": &"gun_shop", "unlock": 0, "layout": "",
 		"desc": "Buy weapons and a bulletproof vest."},
 	&"mall": {"title": "Shopping Mall", "icon": &"mall", "unlock": 0, "layout": "",
@@ -57,6 +59,12 @@ var equipped: StringName = &"pistol"
 var has_vest := false
 ## Gifts bought at the mall that she has not got yet (ids of DEMANDS).
 var gifts: Array[StringName] = []
+
+## The car: which model you drive, which ones you own, their upgrade levels and condition (0-100).
+var car_model: StringName = &"starter"
+var cars_owned: Array[StringName] = [&"starter"]
+var car_upgrades := {}
+var car_condition := {}
 ## Where the player appears when the city scene starts: the building (a key of CityWorld.BUILDINGS) and whether he sits in the car.
 var city_arrival := {"place": &"home", "in_car": true}
 ## The car stays where it was parked. Vector3.INF = "not parked yet, put it at the curb of the arrival place".
@@ -82,6 +90,10 @@ func _on_game_started() -> void:
 	equipped = &"pistol"
 	has_vest = false
 	gifts = []
+	car_model = &"starter"
+	cars_owned = [&"starter"]
+	car_upgrades = {}
+	car_condition = {}
 	_progress = 0.0
 	started = true
 	demand_changed.emit(current())
@@ -295,6 +307,10 @@ func enter_building(id: StringName) -> void:
 			get_tree().change_scene_to_file.call_deferred(SHOP_SCENE)
 		&"mall":
 			get_tree().change_scene_to_file.call_deferred(MALL_SCENE)
+		&"garage":
+			get_tree().change_scene_to_file.call_deferred(GARAGE_SCENE)
+		&"car_dealer":
+			get_tree().change_scene_to_file.call_deferred(DEALER_SCENE)
 		_:
 			target = id
 			start_heist()
@@ -310,3 +326,82 @@ func restart_run() -> void:
 	started = false
 	GameManager.start_game()
 	go_home()
+
+
+# --- the car --------------------------------------------------------------------------------------
+
+func car_level(kind: StringName, model: StringName = &"") -> int:
+	var m := car_model if model == &"" else model
+	return int(car_upgrades.get(m, {}).get(kind, 0))
+
+
+## Speed, acceleration, handling and reliability of the car you drive, with its upgrades.
+func car_stats() -> Dictionary:
+	var base: Dictionary = Cars.MODELS[car_model]
+	var engine := car_level(&"engine")
+	var tires := car_level(&"tires")
+	var rel := car_level(&"reliability")
+	return {
+		"name": base["name"],
+		"max_speed": float(base["max_speed"]) + engine * float(Cars.UPGRADES[&"engine"]["speed"]),
+		"accel": float(base["accel"]) + engine * float(Cars.UPGRADES[&"engine"]["accel"]),
+		"turn": float(base["turn"]) + tires * float(Cars.UPGRADES[&"tires"]["turn"]),
+		"reliability": minf(float(base["reliability"]) + rel * float(Cars.UPGRADES[&"reliability"]["reliability"]), 0.98),
+	}
+
+
+func car_cond() -> float:
+	return float(car_condition.get(car_model, 100.0))
+
+
+func set_car_cond(value: float) -> void:
+	car_condition[car_model] = clampf(value, 0.0, 100.0)
+
+
+## Price of the next level of an upgrade, or -1 when it is at the maximum.
+func upgrade_price(kind: StringName) -> int:
+	var prices: Array = Cars.UPGRADES[kind]["prices"]
+	var level := car_level(kind)
+	return -1 if level >= prices.size() else int(prices[level])
+
+
+func buy_upgrade(kind: StringName) -> bool:
+	var price := upgrade_price(kind)
+	if price < 0 or GameManager.money < price:
+		return false
+	GameManager.add_money(-price)
+	if not car_upgrades.has(car_model):
+		car_upgrades[car_model] = {}
+	car_upgrades[car_model][kind] = car_level(kind) + 1
+	inventory_changed.emit()
+	return true
+
+
+func repair_cost() -> int:
+	return int(ceil((100.0 - car_cond()) * Cars.REPAIR_PER_PERCENT))
+
+
+func repair_car() -> bool:
+	var cost := repair_cost()
+	if cost <= 0 or GameManager.money < cost:
+		return false
+	GameManager.add_money(-cost)
+	set_car_cond(100.0)
+	inventory_changed.emit()
+	return true
+
+
+## Buys a car (and drives it from now on) or just switches to one you own. Returns "bought", "switched" or "" (cannot afford).
+func buy_or_select_car(id: StringName) -> String:
+	if cars_owned.has(id):
+		car_model = id
+		inventory_changed.emit()
+		return "switched"
+	var price := int(Cars.MODELS[id]["price"])
+	if GameManager.money < price:
+		return ""
+	GameManager.add_money(-price)
+	cars_owned.append(id)
+	car_model = id
+	inventory_changed.emit()
+	return "bought"

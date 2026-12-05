@@ -23,6 +23,10 @@ const BUILDINGS := {
 		"color": Color(0.78, 0.84, 0.9), "roof": Color(0.35, 0.4, 0.55), "curb": Vector3(36.0, 0.0, 19.6), "yaw": 1.5708},
 	&"mall": {"title": "SHOPPING MALL", "icon": &"mall", "rect": Rect2(36, 28, 10, 8), "door_x": 41.0, "face": -1, "height": 4.0,
 		"color": Color(0.95, 0.8, 0.85), "roof": Color(0.8, 0.4, 0.55), "curb": Vector3(36.0, 0.0, 22.2), "yaw": 1.5708},
+	&"garage": {"title": "AUTO GARAGE", "icon": &"wrench", "rect": Rect2(54, 28, 9, 8), "door_x": 58.5, "face": -1, "height": 3.4,
+		"color": Color(0.7, 0.74, 0.8), "roof": Color(0.35, 0.4, 0.5), "curb": Vector3(54.0, 0.0, 22.2), "yaw": 1.5708},
+	&"car_dealer": {"title": "CAR DEALER", "icon": &"sports_car", "rect": Rect2(2, 28, 9, 8), "door_x": 6.5, "face": -1, "height": 3.8,
+		"color": Color(0.82, 0.9, 0.98), "roof": Color(0.3, 0.45, 0.75), "curb": Vector3(2.0, 0.0, 22.2), "yaw": 1.5708},
 	&"gun_shop": {"title": "GUN SHOP", "icon": &"gun_shop", "rect": Rect2(54, 6, 9, 8), "door_x": 58.5, "face": 1, "height": 3.6,
 		"color": Color(0.85, 0.55, 0.4), "roof": Color(0.4, 0.3, 0.3), "curb": Vector3(54.0, 0.0, 19.6), "yaw": 1.5708},
 }
@@ -30,7 +34,7 @@ const BUILDINGS := {
 ## Free lots for the grey filler buildings (just scenery).
 const FILLER_LOTS := [
 	Rect2(0, 0, 11, 17), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17), Rect2(64, 3, 6, 12),
-	Rect2(0, 25, 11, 25), Rect2(19, 38, 27, 12), Rect2(33.5, 37, 12, 8), Rect2(53, 26, 17, 24),
+	Rect2(0, 38, 11, 12), Rect2(19, 38, 27, 12), Rect2(33.5, 37, 12, 8), Rect2(53, 38, 17, 12), Rect2(64, 26, 6, 11),
 ]
 
 var player: Player3D
@@ -42,6 +46,8 @@ var pedestrians: Array[Pedestrian3D] = []
 var _hint: Label
 var _minimap: MiniMap
 var _goal_label: Label
+var _car_label: Label
+var _car_bar: ProgressBar
 var _door_timer := 0.0
 var _door_target: StringName = &""
 var _doors := {}
@@ -64,6 +70,8 @@ func _ready() -> void:
 	car = Car3D.new()
 	car.name = "Car"
 	add_child(car)
+	car.engine_died.connect(func() -> void: EventManager.announcement.emit("ENGINE DIED!  Hold E next to the car to fix it"))
+	car.engine_fixed.connect(func() -> void: EventManager.announcement.emit("The engine is running again"))
 	if Campaign.car_pos == Vector3.INF:
 		car.position = b["curb"]
 		car.rotation.y = b["yaw"]
@@ -90,6 +98,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var fixing := car.broken and Input.is_physical_key_pressed(KEY_E) and (driving or _near_car())
+	if fixing:
+		car.work_on_engine(delta)
+	elif car.fix_progress > 0.0:
+		car.fix_progress = maxf(car.fix_progress - delta, 0.0)
 	if driving:
 		player.global_position = car.global_position # the camera follows the player, who rides along
 		rig.extra_distance = lerpf(rig.extra_distance, clampf(absf(car.speed) * 0.35, 0.0, 6.0), 1.0 - exp(-3.0 * delta))
@@ -97,6 +110,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		rig.extra_distance = lerpf(rig.extra_distance, 0.0, 1.0 - exp(-4.0 * delta))
 		_hint.text = "SPACE  get in the car" if _near_car() else ""
+	if car.broken and (driving or _near_car()):
+		_hint.text = "ENGINE DEAD  -  hold E to fix  (%d%%)" % int(car.fix_ratio() * 100.0)
+	_car_label.text = "%s  %d%%" % [String(Campaign.car_stats()["name"]).to_upper(), int(car.condition)]
+	_car_bar.value = car.condition
+	(_car_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.95, 0.35, 0.3).lerp(Color(0.45, 0.85, 0.5), clampf(car.condition / 100.0, 0.0, 1.0))
 	_hint.visible = GameManager.is_playing() and _hint.text != ""
 	_check_doors(delta)
 	_hit_pedestrians()
@@ -265,6 +283,23 @@ func _build_minimap() -> void:
 	_minimap = MiniMap.new()
 	_minimap.world = self
 	col.add_child(_minimap)
+	_car_label = Label.new()
+	_car_label.add_theme_font_size_override("font_size", 14)
+	_car_label.add_theme_color_override("font_color", Color(0.33, 0.2, 0.14))
+	_car_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_car_label)
+	_car_bar = ProgressBar.new()
+	_car_bar.show_percentage = false
+	_car_bar.custom_minimum_size = Vector2(0, 10)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.45, 0.85, 0.5)
+	fill.set_corner_radius_all(5)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.3, 0.2, 0.18)
+	back.set_corner_radius_all(5)
+	_car_bar.add_theme_stylebox_override("fill", fill)
+	_car_bar.add_theme_stylebox_override("background", back)
+	col.add_child(_car_bar)
 	_goal_label = Label.new()
 	_goal_label.add_theme_font_size_override("font_size", 16)
 	_goal_label.add_theme_color_override("font_color", Color(0.33, 0.2, 0.14))
@@ -389,6 +424,10 @@ func _build_building(id: StringName) -> void:
 	var tw := icon.create_tween().set_loops()
 	tw.tween_property(icon, "position:y", h + 2.1, 0.8).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(icon, "position:y", h + 1.8, 0.8).set_trans(Tween.TRANS_SINE)
+	if Campaign.DESTINATIONS.has(id) and Campaign.DESTINATIONS[id].has("difficulty"):
+		var level := Difficulty.get_level(Campaign.DESTINATIONS[id]["difficulty"])
+		sign_label.text = "%s\n(%s)" % [b["title"], level["name"]]
+		sign_label.modulate = level["color"].lightened(0.5)
 	if id == &"downtown_bank" and not Campaign.destination_unlocked(id):
 		sign_label.text = "DOWNTOWN BANK\n(LOCKED)"
 		sign_label.modulate = Color(1.0, 0.6, 0.55)

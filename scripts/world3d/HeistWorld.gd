@@ -53,11 +53,12 @@ func _ready() -> void:
 	player.health_changed.connect(hud.set_health)
 	player.health_changed.connect(func(_v: float, _m: float) -> void: hud.flash_damage())
 	manager.loot_changed.connect(hud.set_loot)
+	hud.set_risk(String(manager.diff["name"]), manager.diff["color"])
 	player.died.connect(manager.busted)
 
 	GameManager.decay_per_second = 0.1 # the wife is waiting, but she is patient while you work
 	_spawn_guards()
-	EventManager.announcement.emit("BANK JOB - sneak in, loot, get out!")
+	EventManager.announcement.emit("BANK JOB (%s) - sneak in, loot, get out!" % String(manager.diff["name"]))
 
 
 func _spawn_guards() -> void:

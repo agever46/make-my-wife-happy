@@ -21,7 +21,7 @@ The mall only lets you buy the gift she wants right now. Gifts are not lost if y
 
 ## The bank job (`scenes/Heist.tscn`)
 - WASD to move, **mouse to aim**, **hold the left mouse button to shoot**, hold E at things to loot them.
-- Loot: 4 cash registers ($250 each), the vault ($1,800 per money pile, 3 piles) behind the vault door (hold E ~4 s to crack it).
+- Loot (City Bank): 4 cash registers ($200 each), the vault ($1,000 per money pile, 3 piles) behind the vault door (hold E ~4 s to crack it).
 - **Quiet is possible:** guards patrol; if one sees you it shoots. The ALARM goes off when you fire a shot or open the vault.
 - After the alarm the **police** arrive in waves from the street (first one after 15 s, then every 17 s, 2-7 officers).
 - **Getaway van** on the street: hold E there with loot to escape; the money is yours. Guards and cops you knock out drop cash.
@@ -54,6 +54,17 @@ The mall only lets you buy the gift she wants right now. Gifts are not lost if y
 | Bulletproof vest | $800 | +50 max health | | |
 
 In a heist switch weapons with **1-4** or the **mouse wheel**. All numbers: `scripts/Weapons.gd`. Money spent in the shop is money not spent on the wife, so there is a choice.
+
+## Your car, the garage and the car dealer
+- You start with the **Old Beater**: slow (12 m/s), weak acceleration, and its engine **dies now and then** (about once every 1-3 minutes, more when it is worn out; smoke comes out). Hold **E** next to the car (or sitting in it) for 3.5 s to restart it. The car also wears out as you drive and when you crash; a car with low condition breaks down more.
+- **Auto Garage** (city, south side): hold E at a bench to buy the next level (3 levels each) of **Engine** (speed + acceleration), **Tires & Brakes** (handling), **Reliability** (fewer breakdowns); hold E at the red chest to **repair** (restores the condition to 100%, $4 per missing percent). The car on the lift shows its stats.
+- **Car Dealer** (city, south-west): buy **Family Sedan** ($3,500), **Sports Coupe** ($9,000), **Getaway Supercar** ($22,000); you can switch between cars you own (each keeps its own upgrades and condition). All numbers: `scripts/Cars.gd`.
+
+## Risk levels (`scripts/Difficulty.gd`)
+Each place has a risk level, shown on its sign in the city and in the heist HUD.
+- **EASY (City Bank):** police arrive after 24 s, one at a time (up to 4), they are slow (2.5 m/s), hit for 3, fire every 1.9 s, 30 health; guards are softer too. The bank holds little money (about $3,800). **The Old Beater is enough.**
+- **MEDIUM (Downtown Bank):** the previous numbers (police after 15 s, 3.6 m/s, 5 damage, up to 7 officers). Loot about $16,700.
+- **HARD:** defined (fast, deadly police, first wave after 10 s) but no place uses it yet. Places for it - more dangerous and sensitive ones - come later and are meant to need a better getaway car; when they are added the street chase after the heist will make the car's speed matter.
 
 ## Cartoon style
 Nobody is hurt in a gory way: fighters are **knocked out** (they fall over and stars circle their heads), bullets are chunky toy-like. Same graphics as before.
