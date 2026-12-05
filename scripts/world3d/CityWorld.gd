@@ -11,6 +11,11 @@ const ROAD_H := Rect2(0, 18, 70, 6)   # z 18..24, the main street
 const ROAD_V1 := Rect2(12, 0, 6, 50)  # x 12..18
 const ROAD_V2 := Rect2(46, 0, 6, 50)  # x 46..52
 const SIDEWALK := 4.0
+const COSTUME_PRICE := 250
+
+## Dumpsters behind the buildings: stand next to one and hold E to climb in (out of sight of the police).
+const HIDE_SPOTS := [Vector3(27.5, 0.0, 1.4), Vector3(41.0, 0.0, 1.4), Vector3(58.5, 0.0, 1.4), Vector3(66.5, 0.0, 1.4),
+	Vector3(27.0, 0.0, 36.5), Vector3(41.0, 0.0, 36.5), Vector3(58.5, 0.0, 36.5), Vector3(6.5, 0.0, 36.5)]
 
 ## door = where the door is (on the wall facing the main street), face = +1 door on the south wall (z = rect end),
 ## -1 door on the north wall (z = rect start). curb = where the car is parked when you arrive here.
@@ -33,6 +38,8 @@ const BUILDINGS := {
 		"color": Color(0.7, 0.74, 0.8), "roof": Color(0.35, 0.4, 0.5), "curb": Vector3(54.0, 0.0, 22.2), "yaw": 1.5708},
 	&"car_dealer": {"title": "CAR DEALER", "icon": &"sports_car", "rect": Rect2(2, 28, 9, 8), "door_x": 6.5, "face": -1, "height": 3.8,
 		"color": Color(0.82, 0.9, 0.98), "roof": Color(0.3, 0.45, 0.75), "curb": Vector3(2.0, 0.0, 22.2), "yaw": 1.5708},
+	&"costume": {"title": "COSTUMES", "icon": &"costume", "rect": Rect2(32.3, 29, 3.4, 6), "door_x": 34.0, "face": -1, "height": 3.0,
+		"color": Color(0.6, 0.45, 0.8), "roof": Color(0.9, 0.5, 0.75), "curb": Vector3(33.0, 0.0, 22.2), "yaw": 1.5708},
 	&"gun_shop": {"title": "GUN SHOP", "icon": &"gun_shop", "rect": Rect2(54, 6, 9, 8), "door_x": 58.5, "face": 1, "height": 3.6,
 		"color": Color(0.85, 0.55, 0.4), "roof": Color(0.4, 0.3, 0.3), "curb": Vector3(54.0, 0.0, 19.6), "yaw": 1.5708},
 }
@@ -50,6 +57,10 @@ var driving := false
 var pursuit: Pursuit
 var _wanted_label: Label
 var _wanted_bar: ProgressBar
+var _hiding := false
+var _hide_hold := 0.0
+var _hide_msg_cooldown := 0.0
+var _hide_pos := Vector3.ZERO
 
 var pedestrians: Array[Pedestrian3D] = []
 var _hint: Label
@@ -70,6 +81,7 @@ func _ready() -> void:
 	for id in BUILDINGS:
 		_build_building(id)
 	_build_filler()
+	_build_hide_spots()
 	_build_trees()
 	_build_boundary()
 
@@ -93,6 +105,8 @@ func _ready() -> void:
 	player.mouse_control = false
 	add_child(player)
 	player.position = _door_front(place, 2.4)
+	if Campaign.disguised:
+		player.set_look("Char_Disguise")
 	if arrival["in_car"]:
 		_get_in()
 	rig.set_distance(17.0)
@@ -111,6 +125,7 @@ func _ready() -> void:
 		pursuit.setup(self, Campaign.pursuit_level)
 		pursuit.lost_them.connect(_on_lost_them)
 		pursuit.busted.connect(_on_busted)
+		pursuit.found.connect(_on_found)
 		EventManager.announcement.emit("POLICE CHASE!  Lose them or get home")
 	GameManager.decay_per_second = 0.12 # she can wait while you drive
 
@@ -133,6 +148,7 @@ func _physics_process(delta: float) -> void:
 	_car_label.text = "%s  %d%%" % [String(Campaign.car_stats()["name"]).to_upper(), int(car.condition)]
 	_car_bar.value = car.condition
 	(_car_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.95, 0.35, 0.3).lerp(Color(0.45, 0.85, 0.5), clampf(car.condition / 100.0, 0.0, 1.0))
+	_check_hiding(delta)
 	_hint.visible = GameManager.is_playing() and _hint.text != ""
 	_check_doors(delta)
 	_hit_pedestrians()
@@ -143,7 +159,9 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE and GameManager.is_playing():
-		if driving:
+		if _hiding:
+			_leave_hide()
+		elif driving:
 			_get_out()
 		elif _near_car():
 			_get_in()
@@ -190,7 +208,7 @@ func _get_out() -> void:
 
 
 func _check_doors(delta: float) -> void:
-	if driving:
+	if driving or _hiding:
 		_door_timer = 0.0
 		return
 	var at: StringName = &""
@@ -202,6 +220,9 @@ func _check_doors(delta: float) -> void:
 		_door_target = at
 		_door_timer = 0.0
 	if at == &"":
+		return
+	if at == &"costume":
+		_costume_door(delta)
 		return
 	if pursuit != null and pursuit.is_active():
 		# Only home is a hiding place, and only if the police are not right behind you.
@@ -219,6 +240,110 @@ func _check_doors(delta: float) -> void:
 			Campaign.end_pursuit(true) # safe at home: the loot is yours
 		Campaign.enter_building(at)
 		set_physics_process(false)
+
+
+## The costume shop: stay at the door and pay, and you walk out looking like somebody else.
+func _costume_door(delta: float) -> void:
+	if Campaign.disguised:
+		_hint.text = "You already look different"
+		_hint.visible = true
+		return
+	_hint.text = "COSTUME  $%d  -  stay here to change" % COSTUME_PRICE
+	_hint.visible = true
+	_door_timer += delta
+	if _door_timer > 0.9:
+		if GameManager.money < COSTUME_PRICE:
+			EventManager.announcement.emit("You need $%d for a costume" % COSTUME_PRICE)
+			_door_timer = -3.0
+			return
+		GameManager.add_money(-COSTUME_PRICE)
+		Campaign.disguised = true
+		player.set_look("Char_Disguise")
+		EventManager.announcement.emit("New look!  On foot, the police only know you up close")
+		_door_timer = 0.0
+
+
+# --- hiding ------------------------------------------------------------------------------------
+
+func _build_hide_spots() -> void:
+	for spot in HIDE_SPOTS:
+		var d := ModelLoader.spawn("Interact_Dumpster")
+		d.position = spot
+		add_child(d)
+		var label := Label3D.new()
+		label.text = "HIDE"
+		label.font_size = 48
+		label.pixel_size = 0.01
+		label.outline_size = 12
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.no_depth_test = true
+		label.modulate = Color(0.7, 1.0, 0.75)
+		label.position = spot + Vector3(0.0, 1.9, 0.0)
+		add_child(label)
+
+
+func _hide_spot_near() -> Variant:
+	for spot in HIDE_SPOTS:
+		if Vector2(player.global_position.x - spot.x, player.global_position.z - spot.z).length() < 1.6:
+			return spot
+	return null
+
+
+func _check_hiding(delta: float) -> void:
+	_hide_msg_cooldown = maxf(_hide_msg_cooldown - delta, 0.0)
+	if _hiding:
+		player.global_position = _hide_pos
+		_hint.text = "HIDING  -  SPACE to come out"
+		return
+	if driving:
+		_hide_hold = 0.0
+		return
+	var spot: Variant = _hide_spot_near()
+	if spot == null:
+		_hide_hold = 0.0
+		return
+	if _hint.text == "":
+		_hint.text = "HOLD E  climb into the dumpster"
+	if Input.is_physical_key_pressed(KEY_E):
+		_hide_hold += delta
+		if _hide_hold > 0.5:
+			_hide_hold = 0.0
+			if pursuit != null and pursuit.is_active() and not pursuit.can_hide():
+				if _hide_msg_cooldown <= 0.0:
+					EventManager.announcement.emit("They can see you!  Get out of sight first")
+					_hide_msg_cooldown = 2.0
+			else:
+				_enter_hide(spot as Vector3)
+	else:
+		_hide_hold = 0.0
+
+
+func _enter_hide(spot: Vector3) -> void:
+	_hiding = true
+	_hide_pos = spot
+	player.visible = false
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.collision_layer = 0
+	player.global_position = spot
+	if pursuit != null and pursuit.is_active():
+		pursuit.start_hiding()
+
+
+func _leave_hide() -> void:
+	_hiding = false
+	if pursuit != null:
+		pursuit.stop_hiding()
+	player.global_position = _hide_pos + Vector3(1.9, 0.0, 0.0)
+	player.visible = true
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.collision_layer = 1
+	player.velocity = Vector3.ZERO
+	_hide_hold = -1.0
+
+
+func _on_found() -> void:
+	EventManager.announcement.emit("FOUND!  They pulled you out of the dumpster")
+	_leave_hide()
 
 
 func _door_front(id: StringName, distance: float) -> Vector3:
@@ -335,6 +460,9 @@ func _build_minimap() -> void:
 
 
 func _on_lost_them() -> void:
+	if _hiding:
+		_leave_hide()
+	player.set_look("Char_Husband")
 	EventManager.announcement.emit("You lost them!  The loot is yours")
 	pursuit.cleanup()
 	Campaign.end_pursuit(true)
@@ -398,7 +526,7 @@ func _update_chase_hud() -> void:
 	if not on:
 		return
 	var stars := "*".repeat(1 + int(Difficulty.LEVELS.keys().find(Campaign.pursuit_level)))
-	_wanted_label.text = "WANTED  %s\nNearest car: %d m" % [stars, int(minf(pursuit.nearest_distance(), 999.0))]
+	_wanted_label.text = "WANTED  %s\nNearest car: %d m\n%s" % [stars, int(minf(pursuit.nearest_distance(), 999.0)), pursuit.status()]
 	_wanted_bar.value = pursuit.caught
 	panel.modulate = Color(1, 1, 1, 0.8 + 0.2 * sin(Time.get_ticks_msec() / 120.0))
 

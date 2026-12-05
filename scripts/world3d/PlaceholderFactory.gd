@@ -12,6 +12,7 @@ static func make(model_name: String) -> Node3D:
 	match model_name:
 		"Char_Husband": _husband(root)
 		"Char_Wife": _wife(root)
+		"Char_Disguise": _disguise(root)
 		"Interact_Fridge": _fridge(root)
 		"Interact_CoffeeMachine": _coffee_machine(root)
 		"Interact_TrashCan": _trash_can(root)
@@ -130,6 +131,25 @@ static func _husband(r: Node3D) -> void:
 	box(head, "EyeL", Vector3(0.05, 0.05, 0.02), Vector3(-0.08, 0.17, 0.165), Color(0.12, 0.1, 0.1), 0.01)
 	box(head, "EyeR", Vector3(0.05, 0.05, 0.02), Vector3(0.08, 0.17, 0.165), Color(0.12, 0.1, 0.1), 0.01)
 	box(head, "Stubble", Vector3(0.3, 0.09, 0.02), Vector3(0, 0.02, 0.165), Color(0.62, 0.5, 0.42), 0.01)
+
+
+## The costume-shop look: the husband in a pink dress, a blond wig and sunglasses.
+static func _disguise(r: Node3D) -> void:
+	_husband(r)
+	for n in ["Torso", "Hair", "Fringe", "Stubble"]:
+		var old := r.find_child(n, true, false)
+		if old != null:
+			old.get_parent().remove_child(old)
+			old.free()
+	var pink := Color(0.95, 0.4, 0.62)
+	var blond := Color(0.95, 0.8, 0.3)
+	box(r, "Torso", Vector3(0.52, 0.6, 0.3), Vector3(0, 0.8, 0), pink, 0.06)
+	box(r, "Skirt", Vector3(0.7, 0.42, 0.42), Vector3(0, 0.4, 0), pink, 0.08)
+	var head := r.find_child("Head", true, false) as Node3D
+	box(head, "Wig", Vector3(0.42, 0.14, 0.4), Vector3(0, 0.3, -0.01), blond, 0.05)
+	box(head, "WigBack", Vector3(0.42, 0.5, 0.12), Vector3(0, -0.12, -0.2), blond, 0.05)
+	box(head, "Shades", Vector3(0.3, 0.07, 0.03), Vector3(0, 0.17, 0.175), Color(0.08, 0.08, 0.1), 0.01)
+	box(head, "Lips", Vector3(0.1, 0.03, 0.02), Vector3(0, 0.04, 0.168), Color(0.85, 0.15, 0.3), 0.008)
 
 
 static func _wife(r: Node3D) -> void:

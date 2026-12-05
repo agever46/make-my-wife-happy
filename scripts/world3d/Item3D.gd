@@ -39,6 +39,7 @@ const ICONS := {
 	&"bank": preload("res://assets/items/bank.png"),
 	&"gun_shop": preload("res://assets/items/gun_shop.png"),
 	&"necklace": preload("res://assets/items/necklace.png"),
+	&"costume": preload("res://assets/items/costume.png"),
 	&"mall": preload("res://assets/items/mall.png"),
 	&"wrench": preload("res://assets/items/wrench.png"),
 	&"casino": preload("res://assets/items/casino.png"),

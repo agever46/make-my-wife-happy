@@ -7,6 +7,7 @@ extends Node
 
 signal lost_them
 signal busted
+signal found # they found you in your hiding place
 
 const ROAD_Z := 21.0 # the main street runs along x at this z
 const ROAD_X := [15.0, 49.0] # the two side streets
@@ -17,6 +18,12 @@ const CAUGHT_TIME := 3.0
 const LOST_RANGE := 40.0
 const LOST_TIME := 5.0
 const REINFORCE_EVERY := 18.0
+const DISGUISE_RANGE := 12.0 # disguised and on foot: they only recognise you this close
+const DISGUISE_LOST_TIME := 6.0 # ... and if they cannot see you for this long, they give up
+const HIDE_MIN_DISTANCE := 14.0 # you can only slip into a hiding place if nobody is this close
+const SEARCH_RANGE := 7.0 # a police car this close to your hiding place searches it
+const SEARCH_TIME := 2.5
+const HIDE_TIME := 6.0 # hidden this long without being found: they give up
 
 var city: CityWorld
 var diff: Dictionary
@@ -24,6 +31,12 @@ var cars: Array[Car3D] = []
 var caught := 0.0 # 0..1
 var nearest := 999.0
 var hidden_time := 0.0
+var known_pos := Vector3.ZERO # where they think you are (your last seen position)
+var hiding := false
+var hide_time := 0.0
+var search_time := 0.0
+var unseen_time := 0.0
+var seen := true
 
 var _time := 0.0
 var _to_spawn := 0
@@ -39,6 +52,7 @@ func setup(city_world: CityWorld, level: StringName) -> void:
 	diff = Difficulty.get_level(level)
 	_to_spawn = int(diff["chase_cars"])
 	_spawn_timer = GRACE
+	known_pos = city.player.global_position
 
 
 func _physics_process(delta: float) -> void:
@@ -50,11 +64,39 @@ func _physics_process(delta: float) -> void:
 	var player_speed := absf(city.car.speed) if city.driving else 0.0
 	nearest = 999.0
 	for car in cars:
-		if not is_instance_valid(car):
-			continue
-		_drive(car, target, delta)
-		_ram(car)
-		nearest = minf(nearest, _flat_dist(car.global_position, target))
+		if is_instance_valid(car):
+			nearest = minf(nearest, _flat_dist(car.global_position, target))
+	# Do they see you? Not when you hide, and not when you are disguised, on foot and out of their reach.
+	seen = true
+	if hiding:
+		seen = false
+	elif Campaign.disguised and not city.driving and nearest > DISGUISE_RANGE:
+		seen = false
+	if seen:
+		known_pos = target
+		unseen_time = 0.0
+	else:
+		unseen_time += delta
+	for car in cars:
+		if is_instance_valid(car):
+			_drive(car, known_pos, delta)
+			_ram(car)
+	if hiding:
+		hide_time += delta
+		if nearest < SEARCH_RANGE:
+			search_time += delta
+		else:
+			search_time = maxf(search_time - delta * 0.5, 0.0)
+		if search_time >= SEARCH_TIME:
+			_found()
+		elif hide_time >= HIDE_TIME:
+			_done = true
+			lost_them.emit()
+		return
+	if Campaign.disguised and not seen and unseen_time >= DISGUISE_LOST_TIME:
+		_done = true
+		lost_them.emit()
+		return
 	# reinforcement: one more car now and then
 	if _time > _next_reinforce and cars.size() < int(diff["chase_cars"]) + 2:
 		_next_reinforce += REINFORCE_EVERY
@@ -93,6 +135,38 @@ func _process(delta: float) -> void:
 			red.visible = red_on
 		if blue != null:
 			blue.visible = not red_on
+
+
+## What the HUD says about how the police see you right now.
+func status() -> String:
+	if hiding:
+		return "Hiding... keep quiet"
+	if not seen:
+		return "They lost sight of you..."
+	if Campaign.disguised and not city.driving:
+		return "Disguised: get out of their sight"
+	return ""
+
+
+func can_hide() -> bool:
+	return nearest >= HIDE_MIN_DISTANCE
+
+
+func start_hiding() -> void:
+	hiding = true
+	hide_time = 0.0
+	search_time = 0.0
+
+
+func stop_hiding() -> void:
+	hiding = false
+
+
+func _found() -> void:
+	hiding = false
+	caught = 0.6 # they drag you out: one more mistake and it is over
+	known_pos = city.player.global_position
+	found.emit()
 
 
 func is_active() -> bool:
@@ -167,6 +241,11 @@ func _waypoint(car: Vector3, player: Vector3) -> Vector3:
 
 
 func _drive(car: Car3D, player: Vector3, delta: float) -> void:
+	if not seen and _flat_dist(car.global_position, player) < 5.0:
+		# they reached the place they last saw you and look around
+		car.ai_throttle = 0.0
+		car.ai_steer = 0.0
+		return
 	var goal := _waypoint(car.global_position, player)
 	var to := goal - car.global_position
 	to.y = 0.0

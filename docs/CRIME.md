@@ -94,3 +94,9 @@ Nobody is hurt in a gory way: fighters are **knocked out** (they fall over and s
 
 ## Not done yet
 No gun / siren sounds (the audio set has none), no second player in the heist, no ammo (guns never run dry). Bank icons and money art are placeholders.
+
+## Slipping away from the police
+- **Costume shop** (`COSTUMES`, between home and the mall; open during a chase): stay at the door and pay $250. You walk out in a pink dress, blond wig and sunglasses (`Char_Disguise`). **On foot and more than 12 m from every police car, they cannot see you**: they drive to where they last saw you and look around. Out of sight for 6 s in a row = they give up and the loot is yours. In the car you are still recognised, so leave the car first. The disguise ends with the chase.
+- **Dumpsters** (8, behind the buildings, marked HIDE): on foot, hold E next to one to climb in (only if no police car is within 14 m: "They can see you!"). Hidden for 6 s = they give up. A police car within 7 m of your dumpster for 2.5 s searches it: you are pulled out and the caught bar jumps to 60%. Press SPACE to come out yourself.
+- **Behind the buildings:** cars cannot follow you on foot between the buildings; this is just the normal chase rule (40 m away for 5 s).
+- Not yet: police on foot, hiding inside buildings, a trash-can hide in the street.

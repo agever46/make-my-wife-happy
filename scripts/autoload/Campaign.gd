@@ -70,6 +70,8 @@ var has_vest := false
 ## Gifts bought at the mall that she has not got yet (ids of DEMANDS).
 var gifts: Array[StringName] = []
 ## During a police chase the loot is still "hot": you only keep it if you get away.
+## Bought at the costume shop: on foot, the police cannot recognise you from afar. Ends with the chase.
+var disguised := false
 var pursuit_active := false
 var pursuit_level: StringName = &"medium"
 var pending_loot := 0
@@ -110,6 +112,7 @@ func _on_game_started() -> void:
 	has_vest = false
 	gifts = []
 	pursuit_active = false
+	disguised = false
 	pending_loot = 0
 	pending_intel = {}
 	intel = {}
@@ -359,6 +362,7 @@ func end_pursuit(escaped: bool) -> void:
 	if not pursuit_active:
 		return
 	pursuit_active = false
+	disguised = false
 	if escaped:
 		_bank_loot(pending_loot, pending_intel)
 	else:

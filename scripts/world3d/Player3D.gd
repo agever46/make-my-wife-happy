@@ -77,16 +77,7 @@ func _ready() -> void:
 	_visual = Node3D.new()
 	_visual.name = "Visual"
 	add_child(_visual)
-	_model = ModelLoader.spawn(model_name)
-	_visual.add_child(_model)
-	for leg_name in ["LegL", "LegR"]:
-		var leg := _model.find_child(leg_name, true, false) as Node3D
-		if leg != null:
-			_legs.append(leg)
-	for arm_name in ["ArmL", "ArmR"]:
-		var arm := _model.find_child(arm_name, true, false) as Node3D
-		if arm != null:
-			_arms.append(arm)
+	_bind_model()
 	add_child(ContactShadow.make(Vector2(0.55, 0.4), 0.2, 0.55))
 
 	if player_id == 1:
@@ -102,6 +93,30 @@ func _exit_tree() -> void:
 	GameManager.unregister_player()
 	if is_instance_valid(_marker):
 		_marker.queue_free()
+
+
+func _bind_model() -> void:
+	_model = ModelLoader.spawn(model_name)
+	_visual.add_child(_model)
+	_legs.clear()
+	_arms.clear()
+	for leg_name in ["LegL", "LegR"]:
+		var leg := _model.find_child(leg_name, true, false) as Node3D
+		if leg != null:
+			_legs.append(leg)
+	for arm_name in ["ArmL", "ArmR"]:
+		var arm := _model.find_child(arm_name, true, false) as Node3D
+		if arm != null:
+			_arms.append(arm)
+
+
+## Change how the player looks (the costume shop): swaps the model, keeps everything else.
+func set_look(new_model: String) -> void:
+	if new_model == model_name or _model == null:
+		return
+	model_name = new_model
+	_model.queue_free()
+	_bind_model()
 
 
 func _physics_process(delta: float) -> void:
