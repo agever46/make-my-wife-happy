@@ -47,6 +47,7 @@ static func make(model_name: String) -> Node3D:
 		"Char_Broker": _armed_person(root, Color(0.55, 0.38, 0.3), Color(0.25, 0.22, 0.2), Color(0.35, 0.25, 0.3), false, false)
 		"Interact_ToolChest": _tool_chest(root)
 		"Car_starter", "Car_sedan", "Car_sports", "Car_super": _car_variant(root, model_name)
+		"Car_police": _police_car(root)
 		"Char_Ped_A": _armed_person(root, Color(0.92, 0.42, 0.5), Color(0.28, 0.33, 0.5), Color(0.3, 0.2, 0.15), false, false)
 		"Char_Ped_B": _armed_person(root, Color(0.4, 0.75, 0.55), Color(0.35, 0.3, 0.28), Color(0.15, 0.12, 0.1), false, false)
 		"Char_Ped_C": _armed_person(root, Color(0.98, 0.8, 0.35), Color(0.25, 0.25, 0.32), Color(0.7, 0.45, 0.2), false, false)
@@ -683,3 +684,14 @@ static func _server_rack(r: Node3D) -> void:
 		box(r, "Unit", Vector3(0.78, 0.28, 0.04), Vector3(0, 0.15 + i * 0.36, 0.41), Color(0.28, 0.3, 0.38), 0.01)
 		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.28, 0.25 + i * 0.36, 0.44), Color(0.3, 1.0, 0.5) if i % 2 == 0 else Color(0.4, 0.7, 1.0), 0.01, 2.0)
 		box(r, "Light", Vector3(0.06, 0.06, 0.03), Vector3(0.18, 0.25 + i * 0.36, 0.44), Color(1.0, 0.8, 0.3), 0.01, 1.5)
+
+
+static func _police_car(r: Node3D) -> void:
+	box(r, "Body", Vector3(1.0, 0.42, 2.1), Vector3(0, 0.2, 0), Color(0.93, 0.95, 0.98), 0.08)
+	box(r, "Cabin", Vector3(0.88, 0.36, 1.1), Vector3(0, 0.6, -0.1), Color(0.2, 0.25, 0.4), 0.08)
+	box(r, "Window", Vector3(0.9, 0.22, 0.95), Vector3(0, 0.66, -0.1), Color(0.6, 0.8, 0.92), 0.04, 0.15)
+	box(r, "Stripe", Vector3(1.02, 0.1, 1.2), Vector3(0, 0.3, 0.3), Color(0.15, 0.25, 0.7), 0.02)
+	box(r, "LightBar", Vector3(0.7, 0.08, 0.2), Vector3(0, 0.97, -0.1), Color(0.15, 0.15, 0.2), 0.02)
+	box(r, "LightRed", Vector3(0.3, 0.1, 0.18), Vector3(-0.2, 1.02, -0.1), Color(1.0, 0.15, 0.15), 0.02, 3.0)
+	box(r, "LightBlue", Vector3(0.3, 0.1, 0.18), Vector3(0.2, 1.02, -0.1), Color(0.2, 0.4, 1.0), 0.02, 3.0)
+	_wheels(r, 0.44, 0.7, Color(0.1, 0.1, 0.12))

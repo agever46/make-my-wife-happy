@@ -57,3 +57,5 @@ a built-in placeholder, so you can replace models one at a time. No code changes
 | `Char_Kid_A` / `Char_Kid_B` | child, ~1.0 m | optional child nodes `LegL`/`LegR` (hip pivot), `KneeL`/`KneeR`, `ArmL`/`ArmR` get the walk and sit animation |
 
 Where each one stands is set in `scripts/world3d/HouseLayout.gd` (cell, size, rotation).
+
+- `Car_police` - police car (white, blue stripe, light bar with child nodes `LightRed` / `LightBlue` that the chase script flashes). Placeholder until a real model is supplied.

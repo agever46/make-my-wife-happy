@@ -14,6 +14,11 @@ const DRAG := 3.5
 const FIX_TIME := 3.5
 
 var driven := false
+## Police cars: driven by the Pursuit (ai_throttle / ai_steer), no wear, no breakdowns, their own model.
+var ai_controlled := false
+var ai_throttle := 0.0
+var ai_steer := 0.0
+var model_name := ""
 ## Signed speed along the car's nose, m/s.
 var speed := 0.0
 var max_speed := 12.0
@@ -41,11 +46,12 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position = Vector3(0.0, 0.5, 0.0)
 	add_child(shape)
-	_model = ModelLoader.spawn("Car_%s" % Campaign.car_model)
+	_model = ModelLoader.spawn(model_name if model_name != "" else "Car_%s" % Campaign.car_model)
 	add_child(_model)
 	add_child(ContactShadow.make(Vector2(1.1, 2.1), 0.3, 0.55))
-	apply_stats(Campaign.car_stats())
-	condition = Campaign.car_cond()
+	if not ai_controlled:
+		apply_stats(Campaign.car_stats())
+		condition = Campaign.car_cond()
 	_make_smoke()
 
 
@@ -63,7 +69,11 @@ func forward() -> Vector3:
 func _physics_process(delta: float) -> void:
 	var throttle := 0.0
 	var steer := 0.0
-	if driven and GameManager.is_playing() and not get_tree().paused:
+	if ai_controlled:
+		if GameManager.is_playing():
+			throttle = ai_throttle
+			steer = ai_steer
+	elif driven and GameManager.is_playing() and not get_tree().paused:
 		var input := Input.get_vector("p1_move_left", "p1_move_right", "p1_move_up", "p1_move_down")
 		throttle = -input.y
 		steer = input.x
@@ -88,9 +98,9 @@ func _physics_process(delta: float) -> void:
 	speed = get_real_velocity().dot(forward())
 	position.y = 0.0
 	var impact := before - speed
-	if impact > 3.0:
+	if impact > 3.0 and not ai_controlled:
 		_wear(impact * 0.9)
-	if driven and absf(speed) > 0.5:
+	if driven and not ai_controlled and absf(speed) > 0.5:
 		_wear(absf(speed) * delta * 0.012 * (1.6 - reliability))
 		_maybe_break(delta)
 	# Lean into the turn and nose-dive when braking.
@@ -100,6 +110,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _wear(amount: float) -> void:
+	if ai_controlled:
+		return
 	condition = clampf(condition - amount, 0.0, 100.0)
 	Campaign.set_car_cond(condition)
 
@@ -153,7 +165,7 @@ func _make_smoke() -> void:
 
 
 func _update_smoke(delta: float) -> void:
-	var smoking := broken or condition < 20.0
+	var smoking := (broken or condition < 20.0) and not ai_controlled
 	_smoke_time += delta
 	for i in _smoke.size():
 		var puff := _smoke[i]

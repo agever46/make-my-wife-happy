@@ -47,6 +47,9 @@ var player: Player3D
 var car: Car3D
 var rig: CameraRig
 var driving := false
+var pursuit: Pursuit
+var _wanted_label: Label
+var _wanted_bar: ProgressBar
 
 var pedestrians: Array[Pedestrian3D] = []
 var _hint: Label
@@ -100,6 +103,15 @@ func _ready() -> void:
 	_build_hint()
 	_build_minimap()
 	_spawn_pedestrians()
+	_build_chase_hud()
+	if Campaign.pursuit_active:
+		pursuit = Pursuit.new()
+		pursuit.name = "Pursuit"
+		add_child(pursuit)
+		pursuit.setup(self, Campaign.pursuit_level)
+		pursuit.lost_them.connect(_on_lost_them)
+		pursuit.busted.connect(_on_busted)
+		EventManager.announcement.emit("POLICE CHASE!  Lose them or get home")
 	GameManager.decay_per_second = 0.12 # she can wait while you drive
 
 
@@ -124,6 +136,7 @@ func _physics_process(delta: float) -> void:
 	_hint.visible = GameManager.is_playing() and _hint.text != ""
 	_check_doors(delta)
 	_hit_pedestrians()
+	_update_chase_hud()
 	var goal: StringName = Campaign.objective_place()
 	_goal_label.text = "NEXT:  %s" % BUILDINGS[goal]["title"]
 
@@ -190,12 +203,20 @@ func _check_doors(delta: float) -> void:
 		_door_timer = 0.0
 	if at == &"":
 		return
-	if not Campaign.destination_unlocked_for_door(at):
+	if pursuit != null and pursuit.is_active():
+		# Only home is a hiding place, and only if the police are not right behind you.
+		if at != &"home" or pursuit.nearest_distance() < 15.0:
+			_hint.text = "POLICE TOO CLOSE!" if at == &"home" else "No time - the police are after you!"
+			_hint.visible = true
+			return
+	elif not Campaign.destination_unlocked_for_door(at):
 		return
 	_door_timer += delta
 	if _door_timer > 0.45:
 		Campaign.car_pos = car.global_position
 		Campaign.car_yaw = car.rotation.y
+		if pursuit != null and pursuit.is_active():
+			Campaign.end_pursuit(true) # safe at home: the loot is yours
 		Campaign.enter_building(at)
 		set_physics_process(false)
 
@@ -311,6 +332,75 @@ func _build_minimap() -> void:
 	_goal_label.add_theme_color_override("font_color", Color(0.33, 0.2, 0.14))
 	_goal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_goal_label)
+
+
+func _on_lost_them() -> void:
+	EventManager.announcement.emit("You lost them!  The loot is yours")
+	pursuit.cleanup()
+	Campaign.end_pursuit(true)
+
+
+func _on_busted() -> void:
+	EventManager.announcement.emit("BUSTED!  They got you")
+	set_physics_process(false)
+	await get_tree().create_timer(1.6).timeout
+	pursuit.cleanup()
+	Campaign.end_pursuit(false)
+
+
+## Top of the screen while the police are after you: WANTED, how close they are, and the "caught" bar.
+func _build_chase_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 7
+	add_child(layer)
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.98, 0.9, 0.9)
+	style.border_color = Color(0.9, 0.2, 0.25)
+	style.set_border_width_all(5)
+	style.set_corner_radius_all(20)
+	style.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.position = Vector2(0, 170)
+	panel.name = "ChasePanel"
+	panel.visible = false
+	layer.add_child(panel)
+	var col := VBoxContainer.new()
+	col.custom_minimum_size = Vector2(300, 0)
+	col.add_theme_constant_override("separation", 4)
+	panel.add_child(col)
+	_wanted_label = Label.new()
+	_wanted_label.add_theme_font_size_override("font_size", 22)
+	_wanted_label.add_theme_color_override("font_color", Color(0.75, 0.1, 0.15))
+	_wanted_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_wanted_label)
+	_wanted_bar = ProgressBar.new()
+	_wanted_bar.max_value = 1.0
+	_wanted_bar.show_percentage = false
+	_wanted_bar.custom_minimum_size = Vector2(0, 14)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.95, 0.25, 0.3)
+	fill.set_corner_radius_all(7)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.3, 0.2, 0.18)
+	back.set_corner_radius_all(7)
+	_wanted_bar.add_theme_stylebox_override("fill", fill)
+	_wanted_bar.add_theme_stylebox_override("background", back)
+	col.add_child(_wanted_bar)
+
+
+func _update_chase_hud() -> void:
+	var panel := _wanted_label.get_parent().get_parent() as Control
+	var on := pursuit != null and pursuit.is_active()
+	panel.visible = on
+	if not on:
+		return
+	var stars := "*".repeat(1 + int(Difficulty.LEVELS.keys().find(Campaign.pursuit_level)))
+	_wanted_label.text = "WANTED  %s\nNearest car: %d m" % [stars, int(minf(pursuit.nearest_distance(), 999.0))]
+	_wanted_bar.value = pursuit.caught
+	panel.modulate = Color(1, 1, 1, 0.8 + 0.2 * sin(Time.get_ticks_msec() / 120.0))
 
 
 func _build_hint() -> void:

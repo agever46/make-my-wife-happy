@@ -11,6 +11,9 @@ signal demand_met(demand: Dictionary)
 ## The car was used: ask the player where to drive (see CarMenu).
 signal destinations_requested
 signal inventory_changed
+## A police chase through the city begins / ends.
+signal pursuit_started
+signal pursuit_ended(escaped: bool)
 signal heist_started
 signal heist_ended(success: bool, loot: int)
 
@@ -66,6 +69,11 @@ var equipped: StringName = &"pistol"
 var has_vest := false
 ## Gifts bought at the mall that she has not got yet (ids of DEMANDS).
 var gifts: Array[StringName] = []
+## During a police chase the loot is still "hot": you only keep it if you get away.
+var pursuit_active := false
+var pursuit_level: StringName = &"medium"
+var pending_loot := 0
+var pending_intel := {}
 ## Stolen files you carry: intel id -> how many. Sell them at the broker.
 var intel := {}
 ## The broker's mood today: prices x this (changes every time you come back).
@@ -101,6 +109,9 @@ func _on_game_started() -> void:
 	equipped = &"pistol"
 	has_vest = false
 	gifts = []
+	pursuit_active = false
+	pending_loot = 0
+	pending_intel = {}
 	intel = {}
 	market = 1.0
 	car_model = &"starter"
@@ -308,21 +319,55 @@ func equip(weapon: StringName) -> void:
 		inventory_changed.emit()
 
 
-## Called by the heist when it is over. Success: the loot is yours. Busted: you pay a fine and she is upset.
-func finish_heist(success: bool, loot: int, stolen: Dictionary = {}) -> void:
+## Called by the heist when it is over. Success: the loot is yours (but if the alarm went off and the place is dangerous, the
+## police chase you through the city first: get away to keep it). Busted: you pay a fine and she is upset.
+func finish_heist(success: bool, loot: int, stolen: Dictionary = {}, alarmed: bool = false) -> void:
 	heists_done += 1
-	if success:
-		if loot > 0 or not stolen.is_empty():
-			successful_heists += 1
-		GameManager.add_money(loot)
-		for id in stolen:
-			intel[id] = int(intel.get(id, 0)) + int(stolen[id])
-	else:
-		GameManager.add_money(-mini(GameManager.money, maxi(100, int(GameManager.money * 0.1))))
-		GameManager.remove_happiness(BUSTED_PENALTY)
+	var level: StringName = DESTINATIONS[target].get("difficulty", &"medium")
+	var chase: bool = success and alarmed and int(Difficulty.get_level(level)["chase_cars"]) > 0 and (loot > 0 or not stolen.is_empty())
+	if success and not chase:
+		_bank_loot(loot, stolen)
+	elif not success:
+		_get_busted()
 	heist = null
 	heist_ended.emit(success, loot)
-	to_city(target, false) # back on the street, in front of the bank
+	if chase:
+		pursuit_active = true
+		pursuit_level = level
+		pending_loot = loot
+		pending_intel = stolen
+		pursuit_started.emit()
+	to_city(target, chase) # back on the street; behind the wheel if the police are after you
+
+
+func _bank_loot(loot: int, stolen: Dictionary) -> void:
+	if loot > 0 or not stolen.is_empty():
+		successful_heists += 1
+	GameManager.add_money(loot)
+	for id in stolen:
+		intel[id] = int(intel.get(id, 0)) + int(stolen[id])
+	inventory_changed.emit()
+
+
+func _get_busted() -> void:
+	GameManager.add_money(-mini(GameManager.money, maxi(100, int(GameManager.money * 0.1))))
+	GameManager.remove_happiness(BUSTED_PENALTY)
+
+
+## The chase is over: you got away (the loot is yours) or they caught you (it is gone, and you pay).
+func end_pursuit(escaped: bool) -> void:
+	if not pursuit_active:
+		return
+	pursuit_active = false
+	if escaped:
+		_bank_loot(pending_loot, pending_intel)
+	else:
+		_get_busted()
+	pending_loot = 0
+	pending_intel = {}
+	pursuit_ended.emit(escaped)
+	if not escaped:
+		go_home() # a night in the cells, then back to the wife
 
 
 ## Go out onto the street. `place` = the building you come from / stand at; in_car = start behind the wheel.

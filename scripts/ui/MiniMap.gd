@@ -42,6 +42,12 @@ func _draw() -> void:
 			draw_texture_rect(tex, Rect2(r.get_center() - Vector2(9, 9), Vector2(18, 18)), false, Color(0.6, 0.6, 0.6) if locked else Color.WHITE)
 		if id == objective:
 			draw_rect(r.grow(2.0 + pulse * 3.0), Color(1.0, 0.85, 0.2, 0.5 + 0.5 * pulse), false, 3.0)
+	# police cars: flashing red / blue dots
+	if world.pursuit != null:
+		var blink := int(Time.get_ticks_msec() / 150.0) % 2 == 0
+		for pc in world.pursuit.cars:
+			if is_instance_valid(pc):
+				draw_circle(_p(Vector2(pc.global_position.x, pc.global_position.z)), 5.0, Color(1.0, 0.2, 0.2) if blink else Color(0.25, 0.45, 1.0))
 	# the car: a red box that points where it drives
 	var car_p := _p(Vector2(world.car.global_position.x, world.car.global_position.z))
 	var fwd := Vector2(sin(world.car.rotation.y), cos(world.car.rotation.y))

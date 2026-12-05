@@ -37,7 +37,14 @@ The mall only lets you buy the gift she wants right now. Gifts are not lost if y
 - Buildings, roads and doors are built in `CityWorld.gd` from the `BUILDINGS` list; `Car3D.gd` is the car (arcade physics: it slows down when it scrapes a wall).
 - **Minimap** (bottom right): roads, buildings, your car and you; the building you should go to next pulses yellow (`Campaign.objective_place()`: rob a bank -> mall -> home).
 - **Pedestrians** (`Pedestrian3D.gd`, 25 of them) walk the sidewalks and cross the main street at three crossings. They step aside from a fast car; if it still hits them they tumble (stars, "OOF!") and get up again. Nobody is hurt.
-- Not yet: other cars on the road, police chasing you on the street, wanted levels.
+- Not yet: other cars on the road.
+
+## Police chase (`Pursuit.gd`)
+- If you escape from a heist **after the alarm went off** (and carried loot or files), the loot is *hot*: you start the chase in your car on the street. Medium/hard/extreme places send 1/2/3 police cars; easy ones none.
+- Police cars (`Car_police`, flashing lights) spawn at the far end of a street and follow the road grid towards you. Their top speed comes from the risk level (`Difficulty.gd`: 11 / 15 / 19.5 m/s) - the Old Beater (12) can outrun only the easy ones, so harder places need a better car. One more car joins about every 18 s.
+- **Busted:** a police car within 4 m while you are slow (or on foot) fills the red bar (3 s). Full = the loot is lost, you pay a fine, she is upset, you wake up at home. Police rams also damage your car.
+- **Lose them:** stay more than 40 m from every police car for 5 s (after the first 10 s), or walk into **home** while they are 15 m or more away. Then the loot is yours. Other doors are locked during the chase.
+- The minimap shows police as flashing red/blue dots; a WANTED panel shows the nearest car and the caught bar.
 
 ## Where to go (City Bank, Downtown Bank, Gun Shop)
 (The `CarMenu` "where to?" screen still exists in the code, but the car no longer opens it; the console commands `heist` and `shop` still jump straight there.)
@@ -64,7 +71,7 @@ In a heist switch weapons with **1-4** or the **mouse wheel**. All numbers: `scr
 Each place has a risk level, shown on its sign in the city and in the heist HUD.
 - **EASY (City Bank):** police arrive after 24 s, one at a time (up to 4), they are slow (2.5 m/s), hit for 3, fire every 1.9 s, 30 health; guards are softer too. The bank holds little money (about $3,800). **The Old Beater is enough.**
 - **MEDIUM (Downtown Bank):** the previous numbers (police after 15 s, 3.6 m/s, 5 damage, up to 7 officers). Loot about $16,700.
-- **HARD:** defined (fast, deadly police, first wave after 10 s) but no place uses it yet. Places for it - more dangerous and sensitive ones - come later and are meant to need a better getaway car; when they are added the street chase after the heist will make the car's speed matter.
+- **HARD:** defined (fast, deadly police, first wave after 10 s) but no place uses it yet. Places for it - more dangerous and sensitive ones - come later and are meant to need a better getaway car; the street chase after the heist (see Police chase) makes the car's speed matter.
 
 ## Dangerous places: Casino and the Bureau (and the broker)
 Doors in the city stay shut until you have robbed enough banks AND own a good enough getaway car (the sign over the door says what is missing).

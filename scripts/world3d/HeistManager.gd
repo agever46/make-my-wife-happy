@@ -173,7 +173,7 @@ func _complete(station_id: StringName) -> void:
 			finished = true
 			EventManager.announcement.emit("ESCAPED with $ %d%s!" % [loot, (" + files" if not intel_loot.is_empty() else "")])
 			await get_tree().create_timer(1.3).timeout
-			Campaign.finish_heist(true, loot, intel_loot)
+			Campaign.finish_heist(true, loot, intel_loot, alarm)
 
 
 func _kind(station_id: StringName) -> String:
