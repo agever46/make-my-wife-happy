@@ -16,7 +16,13 @@ const COSTUME_PRICE := 250
 
 ## Dumpsters behind the buildings: stand next to one and hold E to climb in (out of sight of the police).
 const HIDE_SPOTS := [Vector3(27.5, 0.0, 1.4), Vector3(41.0, 0.0, 1.4), Vector3(58.5, 0.0, 1.4), Vector3(66.5, 0.0, 1.4),
-	Vector3(27.0, 0.0, 36.5), Vector3(41.0, 0.0, 36.5), Vector3(58.5, 0.0, 36.5), Vector3(6.5, 0.0, 36.5)]
+	Vector3(27.0, 0.0, 36.5), Vector3(41.0, 0.0, 36.5), Vector3(58.5, 0.0, 36.5), Vector3(6.5, 0.0, 36.5),
+	Vector3(76.0, 0.0, 1.4), Vector3(100.0, 0.0, 1.4), Vector3(129.5, 0.0, 1.4),
+	Vector3(23.0, 0.0, 76.8), Vector3(58.5, 0.0, 76.8), Vector3(95.0, 0.0, 76.8), Vector3(133.5, 0.0, 76.8)]
+
+## Bushes in the narrow gaps between buildings: cars cannot get in there. Same rules as a dumpster.
+const ALLEY_SPOTS := [Vector3(27.0, 0.0, 51.0), Vector3(35.0, 0.0, 51.0), Vector3(64.0, 0.0, 51.0), Vector3(71.5, 0.0, 51.0),
+	Vector3(27.0, 0.0, 70.5), Vector3(64.0, 0.0, 70.5), Vector3(34.5, 0.0, 9.0), Vector3(129.0, 0.0, 33.0)]
 
 ## door = where the door is (on the wall facing the main street), face = +1 door on the south wall (z = rect end),
 ## -1 door on the north wall (z = rect start). curb = where the car is parked when you arrive here.
@@ -125,6 +131,7 @@ var driving := false
 var pursuit: Pursuit
 var _wanted_label: Label
 var _wanted_bar: ProgressBar
+var _solid: Array[Rect2] = []
 var _hiding := false
 var _hide_hold := 0.0
 var _hide_msg_cooldown := 0.0
@@ -339,7 +346,27 @@ func _costume_door(delta: float) -> void:
 
 # --- hiding ------------------------------------------------------------------------------------
 
+func _all_spots() -> Array:
+	return HIDE_SPOTS + ALLEY_SPOTS
+
+
 func _build_hide_spots() -> void:
+	for spot in ALLEY_SPOTS:
+		var bush := Node3D.new()
+		bush.position = spot
+		add_child(bush)
+		_box(bush, "Bush", Vector3(1.6, 1.0, 1.0), Vector3.ZERO, Color(0.22, 0.55, 0.3), 0.3)
+		_box(bush, "BushTop", Vector3(1.1, 0.5, 0.8), Vector3(0.0, 0.9, 0.0), Color(0.3, 0.68, 0.36), 0.2)
+		var tag := Label3D.new()
+		tag.text = "HIDE"
+		tag.font_size = 48
+		tag.pixel_size = 0.01
+		tag.outline_size = 12
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.modulate = Color(0.7, 1.0, 0.75)
+		tag.position = spot + Vector3(0.0, 1.9, 0.0)
+		add_child(tag)
 	for spot in HIDE_SPOTS:
 		var d := ModelLoader.spawn("Interact_Dumpster")
 		d.position = spot
@@ -357,7 +384,7 @@ func _build_hide_spots() -> void:
 
 
 func _hide_spot_near() -> Variant:
-	for spot in HIDE_SPOTS:
+	for spot in _all_spots():
 		if Vector2(player.global_position.x - spot.x, player.global_position.z - spot.z).length() < 1.6:
 			return spot
 	return null
@@ -377,7 +404,7 @@ func _check_hiding(delta: float) -> void:
 		_hide_hold = 0.0
 		return
 	if _hint.text == "":
-		_hint.text = "HOLD E  climb into the dumpster"
+		_hint.text = "HOLD E  hide here"
 	if Input.is_physical_key_pressed(KEY_E):
 		_hide_hold += delta
 		if _hide_hold > 0.5:
@@ -697,6 +724,39 @@ func _build_ground() -> void:
 			if not _on_h_road(z, 1.0):
 				_box(ground, "Lane", Vector3(0.18, 0.1, 2.0), Vector3(vx, 0.0, z), Color(0.95, 0.82, 0.3), 0.01)
 			z += 4.0
+
+
+## Rectangles you cannot walk through or see through: the buildings and the filler lots.
+func _solid_rects() -> Array[Rect2]:
+	if _solid.is_empty():
+		for id in BUILDINGS:
+			_solid.append(BUILDINGS[id]["rect"])
+		for lot: Rect2 in FILLER_LOTS:
+			_solid.append(lot)
+	return _solid
+
+
+## True when there is no building between a and b (for the police to see you).
+func line_clear(a: Vector3, b: Vector3) -> bool:
+	var rects := _solid_rects()
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	var steps := int(d.length() / 0.8)
+	for i in range(1, steps):
+		var p := Vector2(a.x, a.z) + d * (float(i) / float(steps))
+		for r in rects:
+			if r.has_point(p):
+				return false
+	return true
+
+
+## True when a walker with this radius cannot stand at p (a building, or the edge of the map).
+func blocked_for_foot(p: Vector2, radius: float) -> bool:
+	if p.x < radius or p.y < radius or p.x > SIZE.x - radius or p.y > SIZE.y - radius:
+		return true
+	for r in _solid_rects():
+		if r.grow(radius).has_point(p):
+			return true
+	return false
 
 
 func _on_v_road(x: float, margin: float) -> bool:

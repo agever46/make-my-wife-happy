@@ -99,4 +99,12 @@ No gun / siren sounds (the audio set has none), no second player in the heist, n
 - **Costume shop** (`COSTUMES`, between home and the mall; open during a chase): stay at the door and pay $250. You walk out in a pink dress, blond wig and sunglasses (`Char_Disguise`). **On foot and more than 12 m from every police car, they cannot see you**: they drive to where they last saw you and look around. Out of sight for 6 s in a row = they give up and the loot is yours. In the car you are still recognised, so leave the car first. The disguise ends with the chase.
 - **Dumpsters** (8, behind the buildings, marked HIDE): on foot, hold E next to one to climb in (only if no police car is within 14 m: "They can see you!"). Hidden for 6 s = they give up. A police car within 7 m of your dumpster for 2.5 s searches it: you are pulled out and the caught bar jumps to 60%. Press SPACE to come out yourself.
 - **Behind the buildings:** cars cannot follow you on foot between the buildings; this is just the normal chase rule (40 m away for 5 s).
-- Not yet: police on foot, hiding inside buildings, a trash-can hide in the street.
+- **Bushes** in the narrow gaps between buildings (8) and more dumpsters (15 hiding places in all): cars cannot get in there, only officers on foot.
+- Not yet: hiding inside buildings, a trash-can hide in the street.
+
+## Police on foot (`FootCop3D.gd`)
+- When you are out of the car and a police car is within 45 m, officers get out (the first at once, then one every 9 s; as many as the level has cars). Medium: 1 officer. Hard: an officer and an officer **with a dog**. Extreme: two dog units and an officer.
+- They see you inside a range and only with a clear line (buildings block the view): plain officer = half the level's `cop_sight` (7.5 / 9 / 10 m), **dog unit = 2.2x that (16-22 m)** and 1.25x faster than the level's officer speed (a dog unit is faster than you on hard/extreme).
+- Disguise: a plain officer only recognises you from 40% of that range; a dog follows your smell (80%).
+- A dog finds you in a hiding place from 8 m away (sniffing: the search timer runs twice as fast); a plain officer has to stand within 3 m.
+- An officer touching you fills the caught bar in about 1 s.

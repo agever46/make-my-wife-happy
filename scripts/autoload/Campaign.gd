@@ -72,6 +72,8 @@ var gifts: Array[StringName] = []
 ## During a police chase the loot is still "hot": you only keep it if you get away.
 ## Bought at the costume shop: on foot, the police cannot recognise you from afar. Ends with the chase.
 var disguised := false
+## The clothes you wear (see the clothes shop): dark clothes are harder to spot.
+var outfit: StringName = &"default"
 var pursuit_active := false
 var pursuit_level: StringName = &"medium"
 var pending_loot := 0
@@ -113,6 +115,7 @@ func _on_game_started() -> void:
 	gifts = []
 	pursuit_active = false
 	disguised = false
+	outfit = &"default"
 	pending_loot = 0
 	pending_intel = {}
 	intel = {}
@@ -401,6 +404,11 @@ func enter_building(id: StringName) -> void:
 		_:
 			target = id
 			start_heist()
+
+
+## How easy you are to spot on foot: 1.0 normal, lower is better (dark clothes), higher is worse.
+func stealth_factor() -> float:
+	return float(Outfits.get_outfit(outfit)["stealth"])
 
 
 func go_home() -> void:

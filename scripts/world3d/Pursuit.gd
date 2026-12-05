@@ -35,6 +35,10 @@ var hide_time := 0.0
 var search_time := 0.0
 var unseen_time := 0.0
 var seen := true
+var foot: Array[FootCop3D] = []
+var _foot_timer := 0.0
+var _foot_released := 0
+var level_id: StringName = &"medium"
 
 var _time := 0.0
 var _to_spawn := 0
@@ -48,6 +52,7 @@ var _done := false
 func setup(city_world: CityWorld, level: StringName) -> void:
 	city = city_world
 	diff = Difficulty.get_level(level)
+	level_id = level
 	_to_spawn = int(diff["chase_cars"])
 	_spawn_timer = GRACE
 	known_pos = city.player.global_position
@@ -64,11 +69,26 @@ func _physics_process(delta: float) -> void:
 	for car in cars:
 		if is_instance_valid(car):
 			nearest = minf(nearest, _flat_dist(car.global_position, target))
+	# Officers on foot: released from the cars when you are out of your car.
+	_release_foot(delta)
+	var foot_sees := false
+	var foot_search := 0.0 # how hard the foot units search your hiding place
+	for u in foot:
+		if not is_instance_valid(u):
+			continue
+		u.sense(target, hiding)
+		nearest = minf(nearest, u.distance_to(target))
+		foot_sees = foot_sees or u.sees_player
+		if hiding:
+			if u.sniffing:
+				foot_search = maxf(foot_search, 2.0)
+			elif u.distance_to(target) < FootCop3D.COP_SEARCH_RANGE:
+				foot_search = maxf(foot_search, 1.0)
 	# Do they see you? Not when you hide, and not when you are disguised, on foot and out of their reach.
 	seen = true
 	if hiding:
 		seen = false
-	elif Campaign.disguised and not city.driving and nearest > DISGUISE_RANGE:
+	elif Campaign.disguised and not city.driving and _nearest_car_distance(target) > DISGUISE_RANGE and not foot_sees:
 		seen = false
 	if seen:
 		known_pos = target
@@ -79,10 +99,16 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(car):
 			_drive(car, known_pos, delta)
 			_ram(car)
+	for u in foot:
+		if is_instance_valid(u):
+			u.step(delta, known_pos)
 	if hiding:
 		hide_time += delta
-		if nearest < SEARCH_RANGE:
-			search_time += delta
+		var rate := foot_search
+		if _nearest_car_distance(target) < SEARCH_RANGE:
+			rate = maxf(rate, 1.0)
+		if rate > 0.0:
+			search_time += delta * rate
 		else:
 			search_time = maxf(search_time - delta * 0.5, 0.0)
 		if search_time >= SEARCH_TIME:
@@ -102,7 +128,13 @@ func _physics_process(delta: float) -> void:
 		_spawn_timer = 0.0
 	# the caught meter: a car on top of you while you are too slow to get away
 	var too_slow := (not city.driving) or player_speed < float(diff["chase_speed"]) * 0.6
-	if nearest < CAUGHT_RANGE and too_slow:
+	var foot_close := false
+	for u in foot:
+		if is_instance_valid(u) and u.distance_to(target) < 1.4:
+			foot_close = true
+	if foot_close:
+		caught = minf(caught + delta / 1.2, 1.0) # an officer has a hand on you
+	elif _nearest_car_distance(target) < CAUGHT_RANGE and too_slow:
 		caught = minf(caught + delta / CAUGHT_TIME, 1.0)
 	else:
 		caught = maxf(caught - delta * 0.5, 0.0)
@@ -138,6 +170,9 @@ func _process(delta: float) -> void:
 ## What the HUD says about how the police see you right now.
 func status() -> String:
 	if hiding:
+		for u in foot:
+			if is_instance_valid(u) and u.sniffing:
+				return "A DOG is sniffing around!"
 		return "Hiding... keep quiet"
 	if not seen:
 		return "They lost sight of you..."
@@ -165,6 +200,46 @@ func _found() -> void:
 	caught = 0.6 # they drag you out: one more mistake and it is over
 	known_pos = city.player.global_position
 	found.emit()
+
+
+func _nearest_car_distance(p: Vector3) -> float:
+	var best := 999.0
+	for car in cars:
+		if is_instance_valid(car):
+			best = minf(best, _flat_dist(car.global_position, p))
+	return best
+
+
+## Foot units: when you are out of the car and a police car is near, officers get out (the first at once, then every 9 s).
+## Medium: one officer. Hard: an officer and an officer with a dog. Extreme: two dog units and an officer.
+func _release_foot(delta: float) -> void:
+	var total := int(diff["chase_cars"])
+	if city.driving or _foot_released >= total or cars.is_empty():
+		return
+	_foot_timer -= delta
+	if _foot_timer > 0.0:
+		return
+	var from: Car3D = null
+	var best := 999.0
+	var p := city.player.global_position
+	for car in cars:
+		if is_instance_valid(car) and _flat_dist(car.global_position, p) < best:
+			best = _flat_dist(car.global_position, p)
+			from = car
+	if from == null or best > 45.0:
+		return
+	_foot_timer = 9.0
+	var dog := false
+	match level_id:
+		&"hard": dog = _foot_released == 1
+		&"extreme": dog = _foot_released < 2
+	var cop := FootCop3D.new()
+	cop.name = "FootCop"
+	city.add_child(cop)
+	cop.setup(city, diff, dog, from.global_position + Vector3(1.5, 0.0, 0.0))
+	foot.append(cop)
+	_foot_released += 1
+	EventManager.announcement.emit("An officer with a DOG is after you!" if dog else "An officer is on foot after you!")
 
 
 func is_active() -> bool:
@@ -307,6 +382,10 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 
 
 func cleanup() -> void:
+	for u in foot:
+		if is_instance_valid(u):
+			u.queue_free()
+	foot.clear()
 	for car in cars:
 		if is_instance_valid(car):
 			car.queue_free()

@@ -48,6 +48,11 @@ func _draw() -> void:
 		for pc in world.pursuit.cars:
 			if is_instance_valid(pc):
 				draw_circle(_p(Vector2(pc.global_position.x, pc.global_position.z)), 5.0, Color(1.0, 0.2, 0.2) if blink else Color(0.25, 0.45, 1.0))
+		for fc in world.pursuit.foot:
+			if is_instance_valid(fc):
+				draw_circle(_p(Vector2(fc.global_position.x, fc.global_position.z)), 3.0, Color(0.3, 0.5, 1.0))
+				if fc.has_dog:
+					draw_circle(_p(Vector2(fc.global_position.x, fc.global_position.z)), 5.0, Color(1.0, 0.8, 0.3), false, 1.5)
 	# the car: a red box that points where it drives
 	var car_p := _p(Vector2(world.car.global_position.x, world.car.global_position.z))
 	var fwd := Vector2(sin(world.car.rotation.y), cos(world.car.rotation.y))
