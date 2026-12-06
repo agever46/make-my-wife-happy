@@ -8,6 +8,9 @@ extends RefCounted
 ## Optional child node names that get animated if they exist: LegL, LegR, ArmL, ArmR (pivot at hip/shoulder), Head, BrowL, BrowR.
 
 const DIR := "res://assets/models/"
+## Per-file corrections for models whose export does not follow the conventions above (yaw in degrees, uniform scale).
+## Car_starter.glb (Meshy): length along X with the nose at -X, 2.46 m long -> turned to the nose at +Z and scaled to ~1.9 m.
+const FIXES := {"Car_starter": {"yaw": 90.0, "scale": 0.78}}
 
 
 static func spawn(model_name: String) -> Node3D:
@@ -18,6 +21,12 @@ static func spawn(model_name: String) -> Node3D:
 			if scene != null:
 				var node := scene.instantiate() as Node3D
 				if node != null:
+					if FIXES.has(model_name):
+						var wrapper := Node3D.new()
+						wrapper.add_child(node)
+						node.rotation.y = deg_to_rad(float(FIXES[model_name]["yaw"]))
+						node.scale = Vector3.ONE * float(FIXES[model_name]["scale"])
+						node = wrapper
 					node.name = model_name
 					return node
 	return PlaceholderFactory.make(model_name)
