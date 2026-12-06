@@ -31,3 +31,9 @@ Note (2026-11-12): the 3D version uses only the item icons (`assets/items/`) and
 ## Home security / helicopter (placeholders)
 `Prop_AlarmBox`, `Prop_Camera`, `Car_heli` are generated beveled boxes in `PlaceholderFactory.gd` (no external assets, no prompts). Replace with real models of the same names later.
 `Car_police_heli`, `Car_riot`, `Car_tank`: generated placeholders in `PlaceholderFactory.gd`; handcuff meter is drawn in code (`CrimeHUD.Cuffs`).
+
+## Car_starter (Old Beater) - prompt for the real model
+Planned pipeline (owner): Gemini image -> Meshy image-to-3D -> `assets/models/Car_starter.glb` (rules in `assets/models/README.md`: ~1 x 2 m, origin bottom-centre, nose towards +Z, apply scale/rotation). Not generated yet.
+
+Gemini prompt (2026-12-06): "A stylized 3D-cartoon game asset: a tiny, tired old beater car, boxy and chunky, slightly too short for its height, like a toy. Faded tan-brown body with patches of orange rust, one door replaced by a mismatched light-blue door from another car, a dented grey bumper, small round slightly dim headlights, cracked cloudy windows, a bent tail pipe, dull worn tires with plain grey hubcaps, one antenna. Cute and characterful, painterly shading, clean soft outline, simple rounded forms, low-poly friendly look. Camera: three-quarter front view from slightly above, the WHOLE car visible and centred, car about twice as long as wide. Pure plain white background, soft even lighting, no cast shadow, no ground, no text, no logos, no license plate text, no people. Single object only."
+Optional second image for Meshy multi-view: same prompt with "exact side view, flat orthographic, nose pointing right" and a third with "exact front view".
