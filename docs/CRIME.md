@@ -124,3 +124,6 @@ The heat meter is five pairs of handcuffs (top-left panel). In a chase the numbe
 - 4 cuffs: a **riot water truck** (after 18 s). Slow (9.5 m/s); within 13 m its water cannon slows your car.
 - 5 cuffs: an **army tank** (after 28 s). Slow (7.5 m/s) but it rams like a truck.
 All are cartoon placeholders (`Car_police_heli`, `Car_riot`, `Car_tank`). Not tested: balance, whether a tank is too easy to outrun.
+
+## Police career (first piece): patrol call
+Stand at the Police Station door and press E (not with 2+ handcuffs of heat). A thief runs out of a house and flees on foot (4.6 m/s, you walk 5.4). Stay within 1.6 m for 0.7 s to arrest him within 80 s: +$300 honest money, +30 reputation (`PatrolCall.gd`). Not built yet: defending houses before a robbery, bank robbers, police weapons/cars, minimap marker for the thief, a real "job" with ranks.

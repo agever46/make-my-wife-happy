@@ -60,7 +60,7 @@ const EXTRA_BUILDINGS := [
 	# east end of the main street, north side
 	[&"pub_duck", "THE DRUNKEN DUCK", &"pub", Rect2(71, 4, 10, 10), 76.0, 1, 3.6, 6, "The pub is closed. Come back later"],
 	[&"hospital", "CITY HOSPITAL", &"hospital", Rect2(89, 3, 22, 11), 100.0, 1, 6.6, 1, "The hospital is closed to visitors"],
-	[&"police", "POLICE STATION", &"police", Rect2(120, 3, 19, 11), 129.5, 1, 5.0, 5, "Do NOT go in there"],
+	[&"police", "POLICE STATION", &"police", Rect2(120, 3, 19, 11), 129.5, 1, 5.0, 5, ""],
 	# east end of the main street, south side
 	[&"restaurant_main", "LA PASTA", &"restaurant", Rect2(71, 28, 10, 8), 76.0, -1, 3.6, 2, "The restaurant is closed"],
 	[&"supermarket", "BIG SAVE SUPERMARKET", &"mall", Rect2(89, 28, 10, 8), 94.0, -1, 4.0, 3, "The supermarket is closed"],
@@ -147,6 +147,7 @@ var job_target: StringName = &""
 var _job_time := 0.0
 var _job_total := 1.0
 var _job_from: StringName = &""
+var patrol: PatrolCall
 var _job_marker: Sprite3D
 var _job_label: Label
 var _hiding := false
@@ -252,6 +253,9 @@ func _physics_process(delta: float) -> void:
 	_hit_pedestrians()
 	_update_chase_hud()
 	_update_job(delta)
+	if patrol != null:
+		_job_label.text = patrol.hud_text()
+		_job_label.visible = true
 	_sign_timer -= delta
 	if _sign_timer <= 0.0:
 		_sign_timer = 1.5
@@ -264,6 +268,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E and GameManager.is_playing() \
 			and not driving and job_target == &"" and _door_target in Properties.JOB_GIVERS and (pursuit == null or not pursuit.is_active()):
 		_take_job(_door_target)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E and GameManager.is_playing() \
+			and not driving and _door_target == &"police" and patrol == null and job_target == &"" and Campaign.heat_cuffs() < 2 \
+			and (pursuit == null or not pursuit.is_active()):
+		patrol = PatrolCall.new()
+		patrol.name = "Patrol"
+		add_child(patrol)
+		patrol.setup(self)
+		patrol.finished.connect(func(_c: bool) -> void: patrol = null)
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE and GameManager.is_playing():
@@ -328,6 +342,12 @@ func _check_doors(delta: float) -> void:
 		_door_target = at
 		_door_timer = 0.0
 	if at == &"":
+		return
+	if at == &"police":
+		_hint.text = "E  take a PATROL CALL (catch a thief on foot, honest pay)" if Campaign.heat_cuffs() < 2 else "The police do not hire people they are looking for"
+		if patrol != null:
+			_hint.text = "Catch the thief!"
+		_hint.visible = true
 		return
 	if at == &"costume":
 		_costume_door(delta)
@@ -547,7 +567,7 @@ func _build_job_hud() -> void:
 	add_child(layer)
 	_job_label = Label.new()
 	_job_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_job_label.position = Vector2(-260, 112)
+	_job_label.position = Vector2(-260, 214)
 	_job_label.custom_minimum_size = Vector2(520, 0)
 	_job_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_job_label.add_theme_font_size_override("font_size", 22)
