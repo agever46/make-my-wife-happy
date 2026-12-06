@@ -175,6 +175,8 @@ func _build_rank_panel() -> void:
 	_rank_bar = _bar(10.0, Color(0.95, 0.65, 0.2))
 	_rank_bar.max_value = 1.0
 	col.add_child(_rank_bar)
+	_cuffs = Cuffs.new()
+	col.add_child(_cuffs)
 	_heat_label = _label("", 14)
 	col.add_child(_heat_label)
 	Campaign.standing_changed.connect(_refresh_rank)
@@ -185,8 +187,10 @@ func _refresh_rank() -> void:
 	var r := Campaign.rank()
 	_rank_label.text = "RANK %d / %d  -  %s" % [r, Reputation.RANK_COUNT, Reputation.title(r)]
 	_rank_bar.value = Campaign.rank_progress()
-	var stars := Campaign.heat_stars()
-	_heat_label.text = "HEAT  %s%s" % ["*".repeat(stars), "-".repeat(5 - stars)]
+	var stars := Campaign.heat_cuffs()
+	_cuffs.count = stars
+	_cuffs.queue_redraw()
+	_heat_label.text = ""
 	_heat_label.add_theme_color_override("font_color", Color(0.3, 0.55, 0.3).lerp(Color(0.85, 0.15, 0.15), float(stars) / 5.0))
 	if Campaign.family_level() > 0:
 		_heat_label.text += "   FAMILY %s" % ("quiet" if Campaign.tribute_left > 0.0 else "HUNTING YOU" if Campaign.family_level() >= 3 else "watching")
@@ -338,3 +342,23 @@ func _update_alarm() -> void:
 	_alarm_panel.visible = text != ""
 	_alarm_label.text = text
 	_alarm_panel.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() / 130.0)
+
+
+var _cuffs: Cuffs
+
+
+## The heat meter: five pairs of handcuffs, filled in as the police get angrier (0..5).
+class Cuffs extends Control:
+	var count := 0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(190, 30)
+
+	func _draw() -> void:
+		for i in 5:
+			var on := i < count
+			var c := Color(1.0, 0.35, 0.3) if on else Color(0.55, 0.55, 0.6, 0.55)
+			var o := Vector2(18.0 + i * 36.0, 15.0)
+			draw_arc(o + Vector2(-8.0, 0.0), 7.0, 0.0, TAU, 16, c, 3.0)
+			draw_arc(o + Vector2(8.0, 0.0), 7.0, 0.0, TAU, 16, c, 3.0)
+			draw_line(o + Vector2(-1.0, 0.0), o + Vector2(1.0, 0.0), c, 3.0)

@@ -30,3 +30,4 @@ Note (2026-11-12): the 3D version uses only the item icons (`assets/items/`) and
 
 ## Home security / helicopter (placeholders)
 `Prop_AlarmBox`, `Prop_Camera`, `Car_heli` are generated beveled boxes in `PlaceholderFactory.gd` (no external assets, no prompts). Replace with real models of the same names later.
+`Car_police_heli`, `Car_riot`, `Car_tank`: generated placeholders in `PlaceholderFactory.gd`; handcuff meter is drawn in code (`CrimeHUD.Cuffs`).

@@ -40,7 +40,16 @@ var _foot_timer := 0.0
 var _foot_released := 0
 var level_id: StringName = &"medium"
 
+var heli: Node3D # the helicopter (3+ handcuffs): flies over everything and shows the police where you are
+var _heli_life := 0.0
+var _specials: Array = [] # [seconds, kind] still to arrive: "heli", "riot", "tank"
+
+const HELI_SPEED := 11.0
+const HELI_SEE_RANGE := 24.0
+const HELI_STAYS := 60.0
+const SPRAY_RANGE := 13.0
 var _time := 0.0
+var _sprayed := false
 var _to_spawn := 0
 var _spawn_timer := 0.0
 var _next_reinforce := REINFORCE_EVERY
@@ -54,6 +63,13 @@ func setup(city_world: CityWorld, level: StringName) -> void:
 	diff = Campaign.heated_level(level)
 	level_id = level
 	_to_spawn = int(diff["chase_cars"])
+	var cuffs := int(diff.get("cuffs", 0))
+	if cuffs >= 3:
+		_specials.append([10.0, "heli"])
+	if cuffs >= 4:
+		_specials.append([18.0, "riot"])
+	if cuffs >= 5:
+		_specials.append([28.0, "tank"])
 	_spawn_timer = GRACE
 	known_pos = city.player.global_position
 
@@ -63,12 +79,15 @@ func _physics_process(delta: float) -> void:
 		return
 	_time += delta
 	_spawn(delta)
+	_update_specials(delta)
 	var target := city.player.global_position
 	var player_speed := absf(city.car.speed) if city.driving else 0.0
 	nearest = 999.0
 	for car in cars:
 		if is_instance_valid(car):
 			nearest = minf(nearest, _flat_dist(car.global_position, target))
+	if heli != null:
+		nearest = minf(nearest, _flat_dist(heli.global_position, target))
 	# Officers on foot: released from the cars when you are out of your car.
 	_release_foot(delta)
 	var foot_sees := false
@@ -90,6 +109,8 @@ func _physics_process(delta: float) -> void:
 		seen = false
 	elif Campaign.disguised and not city.driving and _nearest_car_distance(target) > DISGUISE_RANGE and not foot_sees:
 		seen = false
+	if heli != null and not hiding and _flat_dist(heli.global_position, target) < HELI_SEE_RANGE:
+		seen = true # the spotlight finds you, even in a disguise
 	if seen:
 		known_pos = target
 		unseen_time = 0.0
@@ -165,6 +186,63 @@ func _process(delta: float) -> void:
 			red.visible = red_on
 		if blue != null:
 			blue.visible = not red_on
+
+
+## Helicopter, water truck and tank arrive on a timer, by how many handcuffs you have.
+func _update_specials(delta: float) -> void:
+	for s in _specials.duplicate():
+		s[0] -= delta
+		if s[0] <= 0.0:
+			_specials.erase(s)
+			_spawn_special(String(s[1]))
+	if heli != null:
+		_heli_life += delta
+		var rotor := heli.find_child("Rotor", true, false) as Node3D
+		if rotor != null:
+			rotor.rotation.y += delta * 25.0
+		var goal := known_pos + Vector3(0.0, 12.0, 0.0)
+		if _heli_life > HELI_STAYS and not seen:
+			goal = Vector3(-60.0, 40.0, -60.0) # gives up and flies away
+			if heli.global_position.distance_to(goal) < 8.0:
+				heli.queue_free()
+				heli = null
+				return
+		var to := goal - heli.global_position
+		if to.length() > 0.5:
+			heli.global_position += to.normalized() * minf(HELI_SPEED * delta, to.length())
+			heli.rotation.y = lerp_angle(heli.rotation.y, atan2(to.x, to.z), delta * 3.0)
+	# the water truck sprays you when you are close: you slow down and are soaked
+	for car in cars:
+		if is_instance_valid(car) and car.name == "RiotTruck" and city.driving and _flat_dist(car.global_position, city.car.global_position) < SPRAY_RANGE:
+			city.car.speed *= 1.0 - 0.7 * delta
+			if not _sprayed:
+				_sprayed = true
+				EventManager.announcement.emit("WATER CANNON!  You are slowed down")
+
+
+func _spawn_special(kind: String) -> void:
+	if kind == "heli":
+		heli = ModelLoader.spawn("Car_police_heli")
+		city.add_child(heli)
+		heli.global_position = Vector3(-30.0, 25.0, city.player.global_position.z)
+		EventManager.announcement.emit("POLICE HELICOPTER!  Get under cover")
+		return
+	var car := Car3D.new()
+	car.ai_controlled = true
+	car.model_name = "Car_riot" if kind == "riot" else "Car_tank"
+	car.name = "RiotTruck" if kind == "riot" else "ArmyTank"
+	city.add_child(car)
+	var target := city.player.global_position
+	var spot := Vector3(2.0, 0.0, CityWorld.ROADS_H[0])
+	if _flat_dist(spot, target) < 40.0:
+		spot = Vector3(CityWorld.SIZE.x - 2.0, 0.0, CityWorld.ROADS_H[1])
+	car.position = spot
+	car.rotation.y = atan2(target.x - spot.x, target.z - spot.z)
+	car.max_speed = 9.5 if kind == "riot" else 7.5
+	car.accel = 4.0
+	car.turn_rate = 1.4
+	cars.append(car)
+	EventManager.announcement.emit("RIOT WATER TRUCK on the way!" if kind == "riot" else "THE ARMY IS HERE!  A tank is coming")
 
 
 ## What the HUD says about how the police see you right now.
@@ -382,6 +460,9 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 
 
 func cleanup() -> void:
+	if heli != null:
+		heli.queue_free()
+		heli = null
 	for u in foot:
 		if is_instance_valid(u):
 			u.queue_free()

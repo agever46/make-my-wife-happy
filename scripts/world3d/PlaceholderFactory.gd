@@ -22,6 +22,9 @@ static func make(model_name: String) -> Node3D:
 		"Prop_AlarmBox": _alarm_box(root)
 		"Prop_Camera": _camera_prop(root)
 		"Car_heli": _heli(root)
+		"Car_police_heli": _heli(root, true)
+		"Car_riot": _riot_truck(root)
+		"Car_tank": _tank(root)
 		"Prop_Bookshelf": _bookshelf(root)
 		"Prop_Safe": _safe(root)
 		"Interact_Fridge": _fridge(root)
@@ -744,8 +747,29 @@ static func _camera_prop(r: Node3D) -> void:
 	box(r, "Lens", Vector3(0.1, 0.1, 0.05), Vector3(0, 1.95, 0.35), Color(0.9, 0.2, 0.2), 0.01, 2.0)
 
 
-static func _heli(r: Node3D) -> void:
-	box(r, "Body", Vector3(1.0, 0.8, 2.2), Vector3(0, 0.3, 0), Color(0.15, 0.17, 0.22), 0.2)
+static func _riot_truck(r: Node3D) -> void:
+	box(r, "Body", Vector3(1.3, 0.8, 3.0), Vector3(0, 0.25, 0), Color(0.3, 0.38, 0.6), 0.1)
+	box(r, "Cab", Vector3(1.2, 0.6, 1.0), Vector3(0, 0.8, 0.9), Color(0.2, 0.25, 0.4), 0.08)
+	box(r, "Window", Vector3(1.22, 0.3, 0.7), Vector3(0, 0.95, 1.0), Color(0.6, 0.8, 0.92), 0.04, 0.15)
+	box(r, "Tank", Vector3(1.0, 0.7, 1.5), Vector3(0, 1.0, -0.8), Color(0.75, 0.78, 0.85), 0.2)
+	box(r, "Cannon", Vector3(0.18, 0.18, 0.9), Vector3(0, 1.45, 0.1), Color(0.2, 0.2, 0.25), 0.03)
+	box(r, "LightRed", Vector3(0.3, 0.1, 0.18), Vector3(-0.3, 1.45, 1.0), Color(1.0, 0.15, 0.15), 0.02, 3.0)
+	box(r, "LightBlue", Vector3(0.3, 0.1, 0.18), Vector3(0.3, 1.45, 1.0), Color(0.2, 0.4, 1.0), 0.02, 3.0)
+	_wheels(r, 0.55, 1.1, Color(0.1, 0.1, 0.12))
+
+
+static func _tank(r: Node3D) -> void:
+	box(r, "Hull", Vector3(1.6, 0.6, 3.0), Vector3(0, 0.3, 0), Color(0.38, 0.45, 0.3), 0.12)
+	box(r, "TrackL", Vector3(0.4, 0.5, 3.2), Vector3(-0.85, 0.0, 0), Color(0.15, 0.17, 0.12), 0.1)
+	box(r, "TrackR", Vector3(0.4, 0.5, 3.2), Vector3(0.85, 0.0, 0), Color(0.15, 0.17, 0.12), 0.1)
+	box(r, "Turret", Vector3(1.1, 0.5, 1.3), Vector3(0, 0.9, -0.1), Color(0.42, 0.5, 0.33), 0.15)
+	box(r, "Barrel", Vector3(0.16, 0.16, 1.8), Vector3(0, 1.05, 1.0), Color(0.25, 0.3, 0.2), 0.03)
+
+
+static func _heli(r: Node3D, police := false) -> void:
+	box(r, "Body", Vector3(1.0, 0.8, 2.2), Vector3(0, 0.3, 0), Color(0.15, 0.17, 0.22) if not police else Color(0.2, 0.25, 0.5), 0.2)
+	if police:
+		box(r, "Spot", Vector3(0.3, 0.2, 0.3), Vector3(0, 0.0, 0.5), Color(1.0, 1.0, 0.8), 0.04, 3.0)
 	box(r, "Glass", Vector3(0.9, 0.5, 0.8), Vector3(0, 0.6, 0.7), Color(0.6, 0.8, 0.92), 0.1, 0.2)
 	box(r, "Tail", Vector3(0.2, 0.25, 1.6), Vector3(0, 0.7, -1.7), Color(0.15, 0.17, 0.22), 0.04)
 	box(r, "Skid", Vector3(0.1, 0.1, 2.0), Vector3(-0.5, 0.0, 0.0), Color(0.5, 0.5, 0.55), 0.02)

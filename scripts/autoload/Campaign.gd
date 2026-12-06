@@ -241,8 +241,13 @@ func add_heat(amount: float) -> void:
 	standing_changed.emit()
 
 
+## Heat is shown as handcuffs (0..5). The police escalate with them: 3 = helicopter, 4 = riot water truck, 5 = army tank.
 func heat_stars() -> int:
 	return ceili(heat / 20.0)
+
+
+func heat_cuffs() -> int:
+	return heat_stars()
 
 
 ## 0 = the family does not know you. 1..4 = how hard they fight you (from ranks 8, 14, 20, 26).
@@ -298,6 +303,7 @@ func family_beating() -> void:
 func heated_level(level: StringName) -> Dictionary:
 	var d: Dictionary = Difficulty.get_level(level).duplicate()
 	var stars := heat_stars()
+	d["cuffs"] = stars
 	if stars >= 3 and int(d["chase_cars"]) == 0:
 		d["chase_cars"] = 1
 		d["chase_speed"] = 11.0

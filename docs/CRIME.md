@@ -117,3 +117,10 @@ No gun / siren sounds (the audio set has none), no second player in the heist, n
 ## Clothes (`FASHION HOUSE`, main street east, `Outfits.gd`)
 - Stay at the door and a menu opens (click a row or press 1-5, ESC leaves). Outfits: old blue shirt (free), tourist shirt $80 (stealth 1.4: police see you from further), red tracksuit $200 (0.9), **black hoodie $350 (0.65)**, grey suit $600 (1.0, +10 happiness once: she loves it).
 - "Stealth" multiplies the sight range of officers on foot (dogs too). The costume-shop disguise replaces the outfit while it lasts.
+
+## Heat = handcuffs, and the police escalate
+The heat meter is five pairs of handcuffs (top-left panel). In a chase the number of cuffs decides who comes:
+- 3 cuffs: a **police helicopter** (after 10 s). It flies over everything; within 24 m it spots you even in a disguise or not hiding. It leaves after 60 s if it loses you.
+- 4 cuffs: a **riot water truck** (after 18 s). Slow (9.5 m/s); within 13 m its water cannon slows your car.
+- 5 cuffs: an **army tank** (after 28 s). Slow (7.5 m/s) but it rams like a truck.
+All are cartoon placeholders (`Car_police_heli`, `Car_riot`, `Car_tank`). Not tested: balance, whether a tank is too easy to outrun.
