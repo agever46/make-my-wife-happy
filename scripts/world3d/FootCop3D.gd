@@ -31,13 +31,13 @@ var _turn_dir := 1.0
 var _flat := Vector3.ZERO
 
 
-func setup(city_world: CityWorld, level: Dictionary, dog: bool, at: Vector3) -> void:
+func setup(city_world: CityWorld, level: Dictionary, dog: bool, at: Vector3, model := "Char_Cop") -> void:
 	city = city_world
 	has_dog = dog
 	speed = float(level["cop_speed"]) * (1.25 if dog else 1.0)
 	base_sight = float(level["cop_sight"]) * SIGHT_FACTOR
 	position = at
-	_model = ModelLoader.spawn("Char_Cop")
+	_model = ModelLoader.spawn(model)
 	add_child(_model)
 	for n in ["LegL", "LegR"]:
 		var leg := _model.find_child(n, true, false) as Node3D

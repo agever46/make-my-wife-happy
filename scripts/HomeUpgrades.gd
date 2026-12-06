@@ -39,7 +39,11 @@ static func extra_props() -> Array:
 
 
 static func decay_factor() -> float:
-	return DECAY_PER_COUCH if &"comfy_couch" in Campaign.home_upgrades else 1.0
+	var f := DECAY_PER_COUCH if &"comfy_couch" in Campaign.home_upgrades else 1.0
+	for id in Campaign.properties:
+		if Properties.BUILDING_KIND.get(id, &"") == &"villa":
+			f *= 0.9 # a villa makes her very happy at home
+	return f
 
 
 static func fine_factor() -> float:

@@ -61,6 +61,18 @@ const HONEST := [
 	{"title": "Help with the bills", "target": 1000, "happiness": 35.0},
 	{"title": "A family day out", "target": 1600, "happiness": 45.0},
 ]
+## Reputation (the 30 ranks), heat (how hard the police look for you) and the Vermillion crime family: see docs/REPUTATION.md.
+signal standing_changed
+const FAMILY_NOTES := [
+	"",
+	"A LETTER: \"We have noticed you. Pay us respect or we take our share.\"  - The Vermillion family",
+	"The Vermillion family wants you out of the way. Watch your car.",
+	"The Vermillion family is tipping off the police and sending goons after you!",
+	"The Vermillion family declares WAR: they come for you every time you go out.",
+]
+const FAMILY_TAX := [0.0, 0.10, 0.15, 0.20, 0.25]
+const FAMILY_TRIBUTE := [0, 500, 1200, 2500, 4500]
+const TRIBUTE_SECONDS := 480.0
 const PAY_TIME := 1.2
 const START_HEIST_TIME := 1.0
 ## Wife-O-Meter reward for a gift; a failed heist costs her patience.
@@ -84,6 +96,13 @@ var disguised := false
 ## The clothes you wear (see the clothes shop): dark clothes are harder to spot.
 var outfit: StringName = &"default"
 ## Bought places (see Properties.gd) and what is waiting in their tills.
+var rep := 0
+var heat := 0.0
+var family_seen := 0
+var tribute_left := 0.0
+var _clock := 0.0
+var _tax_timer := 0.0
+var _standing_timer := 0.0
 var properties: Array[StringName] = []
 var property_cash := {}
 var honest_index := 0
@@ -158,6 +177,10 @@ func _reset_meta() -> void:
 	car_upgrades = {}
 	car_condition = {}
 	home_upgrades = []
+	rep = 0
+	heat = 0.0
+	family_seen = 0
+	tribute_left = 0.0
 	properties = []
 	property_cash = {}
 	honest_index = 0
@@ -176,11 +199,136 @@ func new_game() -> void:
 	go_home()
 
 
+# --- reputation, heat, the family -----------------------------------------------------------------
+
+func rank() -> int:
+	return Reputation.rank_for(rep)
+
+
+func rank_title() -> String:
+	return Reputation.title(rank())
+
+
+## 0..1 towards the next rank (1 at the top).
+func rank_progress() -> float:
+	var r := rank()
+	if r >= Reputation.RANK_COUNT:
+		return 1.0
+	var lo := Reputation.threshold(r)
+	return float(rep - lo) / float(Reputation.threshold(r + 1) - lo)
+
+
+func add_rep(points: int) -> void:
+	var before := rank()
+	rep = maxi(rep + points, 0)
+	var after := rank()
+	if after > before:
+		EventManager.announcement.emit("RANK UP!  %d: %s" % [after, Reputation.title(after)])
+		var lvl := family_level()
+		if lvl > family_seen:
+			family_seen = lvl
+			EventManager.announcement.emit(FAMILY_NOTES[lvl])
+	standing_changed.emit()
+
+
+func add_heat(amount: float) -> void:
+	heat = clampf(heat + amount, 0.0, 100.0)
+	standing_changed.emit()
+
+
+func heat_stars() -> int:
+	return ceili(heat / 20.0)
+
+
+## 0 = the family does not know you. 1..4 = how hard they fight you (from ranks 8, 14, 20, 26).
+func family_level() -> int:
+	var r := rank()
+	return 4 if r >= 26 else 3 if r >= 20 else 2 if r >= 14 else 1 if r >= 8 else 0
+
+
+func family_active() -> bool:
+	return family_level() > 0 and tribute_left <= 0.0
+
+
+func tribute_price() -> int:
+	return int(FAMILY_TRIBUTE[family_level()])
+
+
+func pay_tribute() -> String:
+	if family_level() == 0:
+		return "Nobody asks you for anything yet"
+	if tribute_left > 0.0:
+		return "You are in good standing for now"
+	if GameManager.money < tribute_price():
+		return "You need $%d to keep them quiet" % tribute_price()
+	GameManager.add_money(-tribute_price())
+	tribute_left = TRIBUTE_SECONDS
+	EventManager.announcement.emit("The family accepts your tribute. Quiet for %d minutes" % int(TRIBUTE_SECONDS / 60.0))
+	standing_changed.emit()
+	return "Paid"
+
+
+func _family_tax() -> void:
+	if not family_active() or properties.is_empty():
+		return
+	var pct: float = FAMILY_TAX[family_level()]
+	var taken := 0
+	for id in properties:
+		var cut := int(float(property_cash.get(id, 0.0)) * pct)
+		property_cash[id] = float(property_cash.get(id, 0.0)) - cut
+		taken += cut
+	if taken > 0:
+		EventManager.announcement.emit("The Vermillion family took $%d from your tills" % taken)
+
+
+## The family's goons caught you: you lose a fifth of your cash and she is upset.
+func family_beating() -> void:
+	var lost := int(GameManager.money * 0.2)
+	GameManager.add_money(-lost)
+	GameManager.remove_happiness(8.0)
+	EventManager.announcement.emit("BEATEN UP by the family's goons!  -$%d" % lost)
+
+
+## The risk level with the heat (and the family's tip-offs) added: more and faster police, sharper eyes, earlier arrival.
+func heated_level(level: StringName) -> Dictionary:
+	var d: Dictionary = Difficulty.get_level(level).duplicate()
+	var stars := heat_stars()
+	if stars >= 3 and int(d["chase_cars"]) == 0:
+		d["chase_cars"] = 1
+		d["chase_speed"] = 11.0
+		d["chase_accel"] = 8.0
+	if stars >= 4 and int(d["chase_cars"]) > 0:
+		d["chase_cars"] = int(d["chase_cars"]) + 1
+	var k := 1.0 + 0.04 * float(stars)
+	d["chase_speed"] = float(d["chase_speed"]) * k
+	d["cop_sight"] = float(d["cop_sight"]) * (1.0 + 0.08 * float(stars))
+	d["police_delay"] = float(d["police_delay"]) * (1.0 - 0.1 * float(stars))
+	d["wave_interval"] = float(d["wave_interval"]) * (1.0 - 0.05 * float(stars))
+	if family_level() >= 3 and tribute_left <= 0.0:
+		d["police_delay"] = float(d["police_delay"]) * 0.6 # the family tipped them off
+		d["wave_base"] = int(d["wave_base"]) + 1
+	return d
+
+
 # --- honest money: properties, jobs, honest requests --------------------------------------------
 
 func _process(delta: float) -> void:
 	if not started or not GameManager.is_playing():
 		return
+	_clock += delta
+	# heat cools down (3x faster at home, faster with the lawyer)
+	if heat > 0.0:
+		var at_home := get_tree().current_scene != null and get_tree().current_scene.scene_file_path == HOME_SCENE
+		heat = maxf(heat - 0.12 * delta * (3.0 if at_home else 1.0) * (1.5 if &"lawyer" in home_upgrades else 1.0), 0.0)
+	tribute_left = maxf(tribute_left - delta, 0.0)
+	_tax_timer += delta
+	if _tax_timer >= 150.0:
+		_tax_timer = 0.0
+		_family_tax()
+	_standing_timer += delta
+	if _standing_timer >= 1.0:
+		_standing_timer = 0.0
+		standing_changed.emit()
 	for id in properties:
 		var cap := Properties.per_minute(id) * Properties.CAP_MINUTES
 		property_cash[id] = minf(float(property_cash.get(id, 0.0)) + Properties.per_minute(id) * delta / 60.0, cap)
@@ -198,11 +346,14 @@ func buy_property(id: StringName) -> String:
 	if owns_property(id):
 		return "It is yours already"
 	var price := Properties.price(id)
+	if rank() < Properties.required_rank(id):
+		return "They only sell this to rank %d and up" % Properties.required_rank(id)
 	if GameManager.money < price:
 		return "You need $%d for this %s" % [price, Properties.kind_name(id)]
 	GameManager.add_money(-price)
 	properties.append(id)
 	property_cash[id] = 0.0
+	GameManager.decay_factor = HomeUpgrades.decay_factor()
 	EventManager.announcement.emit("You bought a %s!  It earns $%d a minute" % [Properties.kind_name(id), int(Properties.per_minute(id))])
 	save_game()
 	return "Bought"
@@ -227,6 +378,8 @@ func honest_request() -> Dictionary:
 ## Money from an honest source: adds the money and counts towards her honest request.
 func earn_legal(amount: int) -> void:
 	GameManager.add_money(amount)
+	heat = maxf(heat - float(amount) / 40.0, 0.0) # honest work makes the police forget you
+	add_rep(maxi(amount / 100, 0))
 	legal_earned += amount
 	honest_progress += amount
 	var req := honest_request()
@@ -265,6 +418,7 @@ func save_game() -> void:
 		"outfit": outfit, "outfits_owned": outfits_owned, "scanner_installed": scanner_installed,
 		"intel": intel, "car_model": car_model, "cars_owned": cars_owned, "car_upgrades": car_upgrades,
 		"car_condition": car_condition, "home_upgrades": home_upgrades,
+		"rep": rep, "heat": heat, "family_seen": family_seen, "tribute_left": tribute_left,
 		"properties": properties, "property_cash": property_cash, "honest_index": honest_index,
 		"honest_progress": honest_progress, "legal_earned": legal_earned,
 		"money": GameManager.money, "happiness": GameManager.wife_happiness,
@@ -324,6 +478,10 @@ func load_save() -> bool:
 	for m in d.get("car_condition", {}):
 		car_condition[StringName(m)] = float(d["car_condition"][m])
 	home_upgrades = _names(d.get("home_upgrades", []))
+	rep = int(d.get("rep", 0))
+	heat = float(d.get("heat", 0.0))
+	family_seen = int(d.get("family_seen", 0))
+	tribute_left = float(d.get("tribute_left", 0.0))
 	properties = _names(d.get("properties", []))
 	property_cash = {}
 	for k in d.get("property_cash", {}):
@@ -557,7 +715,9 @@ func equip(weapon: StringName) -> void:
 func finish_heist(success: bool, loot: int, stolen: Dictionary = {}, alarmed: bool = false) -> void:
 	heists_done += 1
 	var level: StringName = DESTINATIONS[target].get("difficulty", &"medium")
-	var chase: bool = success and alarmed and int(Difficulty.get_level(level)["chase_cars"]) > 0 and (loot > 0 or not stolen.is_empty())
+	var chase: bool = success and alarmed and int(heated_level(level)["chase_cars"]) > 0 and (loot > 0 or not stolen.is_empty())
+	if success and (loot > 0 or not stolen.is_empty()):
+		add_heat(20.0 if alarmed else 10.0)
 	if success and not chase:
 		_bank_loot(loot, stolen)
 	elif not success:
@@ -576,6 +736,11 @@ func finish_heist(success: bool, loot: int, stolen: Dictionary = {}, alarmed: bo
 func _bank_loot(loot: int, stolen: Dictionary) -> void:
 	if loot > 0 or not stolen.is_empty():
 		successful_heists += 1
+		var lvl: StringName = DESTINATIONS.get(target, {}).get("difficulty", &"medium")
+		var worth := loot
+		for id in stolen:
+			worth += int(INTEL[id]["price"]) * int(stolen[id]) if INTEL.has(id) else 0
+		add_rep(maxi(int(float(worth) / 10.0 * float(Reputation.LEVEL_MULT.get(lvl, 1.0))), 1))
 	GameManager.add_money(loot)
 	for id in stolen:
 		intel[id] = int(intel.get(id, 0)) + int(stolen[id])
@@ -583,6 +748,9 @@ func _bank_loot(loot: int, stolen: Dictionary) -> void:
 
 
 func _get_busted() -> void:
+	heat *= 0.5 # they have you on file now, but it cools
+	rep = int(rep * 0.95)
+	standing_changed.emit()
 	GameManager.add_money(-mini(GameManager.money, int(maxi(100, int(GameManager.money * 0.1)) * HomeUpgrades.fine_factor())))
 	GameManager.remove_happiness(BUSTED_PENALTY * HomeUpgrades.penalty_factor())
 

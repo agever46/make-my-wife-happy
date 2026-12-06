@@ -35,7 +35,7 @@ var _last: StringName = &""
 
 
 func _ready() -> void:
-	diff = Difficulty.get_level(Campaign.DESTINATIONS[Campaign.target].get("difficulty", &"medium"))
+	diff = Campaign.heated_level(Campaign.DESTINATIONS[Campaign.target].get("difficulty", &"medium"))
 	Campaign.heist = self
 
 

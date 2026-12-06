@@ -6,10 +6,10 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/Player3D.tscn")
 
-const SIZE := Vector2(140, 84)
+const SIZE := Vector2(180, 84)
 ## Street centrelines (all roads are 6 m wide): two streets along x (the main street and the south street), four along z.
 const ROADS_H := [21.0, 61.0]
-const ROADS_V := [15.0, 49.0, 85.0, 115.0]
+const ROADS_V := [15.0, 49.0, 85.0, 115.0, 145.0]
 const ROAD_WIDTH := 6.0
 const SIDEWALK := 4.0
 const COSTUME_PRICE := 250
@@ -90,6 +90,11 @@ const EXTRA_BUILDINGS := [
 	[&"club_jazz", "BLUE NOTE JAZZ CLUB", &"club", Rect2(90, 68, 10, 8), 95.0, -1, 4.2, 5, "The club opens at night. Not now"],
 	[&"pharmacy", "PHARMACY", &"hospital", Rect2(101, 68, 9, 8), 105.5, -1, 3.6, 1, "The pharmacy is closed"],
 	[&"house_i", "HOUSE", &"house", Rect2(120, 68, 8, 8), 124.0, -1, 3.2, 4, "Somebody else lives here"],
+	# the rich quarter in the east: luxury villas (rank needed, see Properties.VILLAS)
+	[&"villa_1", "HILLTOP VILLA", &"house", Rect2(154, 3, 11, 11), 159.5, 1, 5.2, 4, "Gated. You cannot afford it yet"],
+	[&"villa_2", "ROYAL MANOR", &"house", Rect2(167, 3, 11, 11), 172.5, 1, 5.6, 6, "Gated. You cannot afford it yet"],
+	[&"villa_3", "CRYSTAL ESTATE", &"house", Rect2(154, 28, 11, 10), 159.5, -1, 5.6, 1, "Gated. You cannot afford it yet"],
+	[&"villa_4", "THE GRAND OAKS", &"house", Rect2(167, 28, 11, 10), 172.5, -1, 6.4, 7, "Gated. You cannot afford it yet"],
 	[&"coffee_house", "COFFEE HOUSE", &"restaurant", Rect2(129, 68, 9, 8), 133.5, -1, 3.4, 6, "The coffee house is closed"],
 ]
 
@@ -97,7 +102,7 @@ const EXTRA_BUILDINGS := [
 const FILLER_LOTS := [
 	Rect2(0, 0, 11, 2.5), Rect2(19, 0, 2.5, 17), Rect2(47.5, 0, 5, 17), Rect2(70, 0, 11, 2.5), Rect2(112, 0, 6, 17),
 	Rect2(0, 38, 11, 5), Rect2(19, 38, 26, 5), Rect2(53, 38, 28, 5), Rect2(89, 38, 22, 5), Rect2(119, 37, 20, 6),
-	Rect2(0, 78, 140, 6),
+	Rect2(0, 78, 180, 6),
 ]
 
 ## Every building: the hand-made ones above plus the list of the rest of the city.
@@ -137,6 +142,7 @@ var _menu_open := false
 var _signs := {}
 var _sign_timer := 0.0
 ## Delivery job: a restaurant gives you a meal to bring to a house, before the timer runs out.
+var ambush: Ambush
 var job_target: StringName = &""
 var _job_time := 0.0
 var _job_total := 1.0
@@ -218,6 +224,7 @@ func _ready() -> void:
 		pursuit.busted.connect(_on_busted)
 		pursuit.found.connect(_on_found)
 		EventManager.announcement.emit("POLICE CHASE!  Lose them or get home")
+	_family_events()
 	GameManager.decay_per_second = 0.12 # she can wait while you drive
 
 
@@ -405,6 +412,25 @@ func _clothes_door(delta: float) -> void:
 			_apply_look())
 
 
+# --- the Vermillion family ---------------------------------------------------------------------
+
+## When you come out into the street, the family may make its move (see Campaign.family_level).
+func _family_events() -> void:
+	if Campaign.pursuit_active or not Campaign.family_active():
+		return
+	var lvl := Campaign.family_level()
+	if lvl >= 2 and randf() < 0.35:
+		car.condition = maxf(5.0, car.condition - 35.0)
+		Campaign.set_car_cond(car.condition)
+		EventManager.announcement.emit("Somebody got at your car: it is in bad shape!")
+	if lvl >= 3 and randf() < (1.0 if lvl >= 4 else 0.4):
+		ambush = Ambush.new()
+		ambush.name = "Ambush"
+		add_child(ambush)
+		ambush.setup(self, 2 + (lvl - 3))
+		EventManager.announcement.emit("GOONS in black suits are after you! Get away, or go inside")
+
+
 # --- properties and the delivery job -----------------------------------------------------------
 
 ## The signs of the buildings you can buy: FOR SALE with the price, or YOURS with what is waiting in the till.
@@ -417,6 +443,9 @@ func _refresh_signs() -> void:
 		if Campaign.owns_property(id):
 			label.text = "%s\n(YOURS  $%d waiting)" % [title, Campaign.property_waiting(id)]
 			label.modulate = Color(0.6, 1.0, 0.65)
+		elif Campaign.rank() < Properties.required_rank(id):
+			label.text = "%s\n(needs rank %d, $%d)" % [title, Properties.required_rank(id), Properties.price(id)]
+			label.modulate = Color(1.0, 0.65, 0.6)
 		else:
 			label.text = "%s\n(FOR SALE $%d)" % [title, Properties.price(id)]
 			label.modulate = Color(1.0, 0.95, 0.55)
@@ -436,6 +465,8 @@ func _property_door(id: StringName, delta: float) -> void:
 				_refresh_signs()
 		else:
 			_hint.text = "Your %s. The till is empty for now" % Properties.kind_name(id)
+	elif Campaign.rank() < Properties.required_rank(id):
+		_hint.text = "Sold only to rank %d and up  (you are rank %d)" % [Properties.required_rank(id), Campaign.rank()]
 	else:
 		_hint.text = "FOR SALE  $%d  (+$%d a minute)  -  stay here to buy" % [Properties.price(id), int(Properties.per_minute(id))]
 		_door_timer += delta
@@ -645,7 +676,7 @@ func _spawn_pedestrians() -> void:
 	layer.name = "Pedestrians"
 	add_child(layer)
 	var segments: Array = []
-	var cross_x := [20.5, 34.5, 63.0, 77.0, 100.0, 127.0]
+	var cross_x := [20.5, 34.5, 63.0, 77.0, 100.0, 127.0, 160.0]
 	# along the streets, on both sidewalks, between the side streets
 	for hz: float in ROADS_H:
 		for z in [hz - 4.8, hz + 4.8]:

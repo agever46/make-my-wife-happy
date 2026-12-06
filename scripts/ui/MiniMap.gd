@@ -2,7 +2,7 @@ class_name MiniMap
 extends Control
 ## A small map of the city in the corner: roads, buildings, you and your car. The next place to go to pulses.
 
-const SCALE := 1.6
+const SCALE := 1.35
 
 var world: CityWorld
 
@@ -46,6 +46,11 @@ func _draw() -> void:
 			draw_rect(r.grow(2.0 + pulse * 3.0), Color(0.4, 1.0, 0.5, 0.5 + 0.5 * pulse), false, 3.0)
 		if id == objective:
 			draw_rect(r.grow(2.0 + pulse * 3.0), Color(1.0, 0.85, 0.2, 0.5 + 0.5 * pulse), false, 3.0)
+	if world.ambush != null and world.ambush.is_active():
+		for g in world.ambush.goons:
+			if is_instance_valid(g):
+				draw_circle(_p(Vector2(g.global_position.x, g.global_position.z)), 3.5, Color(0.1, 0.1, 0.12))
+				draw_arc(_p(Vector2(g.global_position.x, g.global_position.z)), 5.0, 0.0, TAU, 12, Color(0.8, 0.2, 0.9), 1.5)
 	# police cars: flashing red / blue dots
 	if world.pursuit != null:
 		var blink := int(Time.get_ticks_msec() / 150.0) % 2 == 0

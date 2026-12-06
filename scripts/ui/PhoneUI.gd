@@ -18,6 +18,7 @@ var city: CityWorld
 var _panel: PanelContainer
 var _taxi_btn: Button
 var _scan_btn: Button
+var _tribute_btn: Button
 var _status: Label
 var _radar: Control
 var _chatter: Label
@@ -47,7 +48,7 @@ func _ready() -> void:
 	style.set_content_margin_all(14)
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_panel.position = Vector2(16, -520)
+	_panel.position = Vector2(16, -580)
 	_panel.visible = false
 	add_child(_panel)
 	var col := VBoxContainer.new()
@@ -69,6 +70,11 @@ func _ready() -> void:
 	_scan_btn.custom_minimum_size = Vector2(0, 46)
 	_scan_btn.pressed.connect(_scanner_pressed)
 	col.add_child(_scan_btn)
+	_tribute_btn = Button.new()
+	_tribute_btn.focus_mode = Control.FOCUS_NONE
+	_tribute_btn.custom_minimum_size = Vector2(0, 46)
+	_tribute_btn.pressed.connect(_tribute_pressed)
+	col.add_child(_tribute_btn)
 	_radar = Radar.new()
 	_radar.phone = self
 	_radar.custom_minimum_size = Vector2(240, 240)
@@ -103,13 +109,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			call_taxi()
 		elif _panel.visible and event.physical_keycode == KEY_2:
 			_scanner_pressed()
+		elif _panel.visible and event.physical_keycode == KEY_3:
+			_tribute_pressed()
 
 
 func _refresh() -> void:
 	_taxi_btn.text = "1  CALL A TAXI  ($%d)" % TAXI_PRICE if _taxi_timer < 0.0 else "Taxi on its way..."
 	_scan_btn.text = "2  POLICE SCANNER" if Campaign.scanner_installed else "2  INSTALL POLICE SCANNER  ($%d)" % SCANNER_PRICE
+	_tribute_btn.visible = Campaign.family_level() > 0
+	if Campaign.tribute_left > 0.0:
+		_tribute_btn.text = "3  The family is quiet (%d s)" % int(Campaign.tribute_left)
+	else:
+		_tribute_btn.text = "3  PAY THE VERMILLION FAMILY  ($%d)" % Campaign.tribute_price()
 	_radar.visible = Campaign.scanner_installed
 	_chatter.visible = Campaign.scanner_installed
+
+
+func _tribute_pressed() -> void:
+	_status.text = Campaign.pay_tribute()
+	_refresh()
 
 
 func _scanner_pressed() -> void:
@@ -143,6 +161,8 @@ func _process(delta: float) -> void:
 	if city == null or city.player == null:
 		return
 	_update_scanner(delta)
+	if _panel.visible:
+		_refresh()
 	if _taxi_timer >= 0.0:
 		_taxi_timer -= delta
 		_status.text = "Taxi arrives in %d s..." % int(ceilf(maxf(_taxi_timer, 0.0)))

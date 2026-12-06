@@ -17,6 +17,10 @@ var _demand_title: Label
 var _demand_price: Label
 var _demand_bar: ProgressBar
 var _demand_hint: Label
+var _rank_panel: PanelContainer
+var _rank_label: Label
+var _rank_bar: ProgressBar
+var _heat_label: Label
 var _honest_label: Label
 var _honest_bar: ProgressBar
 # heist
@@ -42,6 +46,7 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_build_demand_panel()
+	_build_rank_panel()
 	_build_heist_hud()
 	_flash = ColorRect.new()
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -57,6 +62,7 @@ func _ready() -> void:
 func set_heist_mode(on: bool) -> void:
 	_heist_mode = on
 	_demand_panel.visible = not on
+	_rank_panel.visible = not on
 	_heist_box.visible = on
 	_crosshair.visible = on
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
@@ -153,6 +159,37 @@ func _build_demand_panel() -> void:
 	col.add_child(_honest_bar)
 	Campaign.honest_changed.connect(_refresh_honest)
 	_refresh_honest()
+
+
+func _build_rank_panel() -> void:
+	_rank_panel = PanelContainer.new()
+	_rank_panel.add_theme_stylebox_override("panel", _style(CREAM, Color(0.85, 0.55, 0.2), 18, 3))
+	_rank_panel.position = Vector2(18, 118)
+	_root.add_child(_rank_panel)
+	var col := VBoxContainer.new()
+	col.custom_minimum_size = Vector2(318, 0)
+	col.add_theme_constant_override("separation", 2)
+	_rank_panel.add_child(col)
+	_rank_label = _label("", 15)
+	col.add_child(_rank_label)
+	_rank_bar = _bar(10.0, Color(0.95, 0.65, 0.2))
+	_rank_bar.max_value = 1.0
+	col.add_child(_rank_bar)
+	_heat_label = _label("", 14)
+	col.add_child(_heat_label)
+	Campaign.standing_changed.connect(_refresh_rank)
+	_refresh_rank()
+
+
+func _refresh_rank() -> void:
+	var r := Campaign.rank()
+	_rank_label.text = "RANK %d / %d  -  %s" % [r, Reputation.RANK_COUNT, Reputation.title(r)]
+	_rank_bar.value = Campaign.rank_progress()
+	var stars := Campaign.heat_stars()
+	_heat_label.text = "HEAT  %s%s" % ["*".repeat(stars), "-".repeat(5 - stars)]
+	_heat_label.add_theme_color_override("font_color", Color(0.3, 0.55, 0.3).lerp(Color(0.85, 0.15, 0.15), float(stars) / 5.0))
+	if Campaign.family_level() > 0:
+		_heat_label.text += "   FAMILY %s" % ("quiet" if Campaign.tribute_left > 0.0 else "HUNTING YOU" if Campaign.family_level() >= 3 else "watching")
 
 
 func _refresh_honest() -> void:

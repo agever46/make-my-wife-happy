@@ -26,6 +26,9 @@ The chase, hiding, phone, clothes and cars make each robbery different.
 - **Honest requests** (HUD, under her wish): "Dinner out" $300, "New dress" $600, "Help with the bills" $1,000, "A family day out" $1,600, then it repeats 50% bigger.
   Only LEGAL money counts (deliveries and property income), never robbery money. Done = +25..45 happiness. Slower than a robbery, but nobody chases you.
 
+## Standing: rank, heat and the family
+See REPUTATION.md: 30 ranks, heat stars that make the police sharper, luxury villas, and the Vermillion crime family that taxes, sabotages and ambushes you from rank 8.
+
 ## Saving and failing (`Campaign.save_game`, `user://savegame.json`)
 - Saved automatically a second after money changes and on every scene change (so buying, selling, robbing and paying are all kept).
 - **The wife leaves (game over):** no restart from zero. You lose the cash (except the safe's share) and her mood resets; the gift ladder, cars,

@@ -51,7 +51,7 @@ var _done := false
 
 func setup(city_world: CityWorld, level: StringName) -> void:
 	city = city_world
-	diff = Difficulty.get_level(level)
+	diff = Campaign.heated_level(level)
 	level_id = level
 	_to_spawn = int(diff["chase_cars"])
 	_spawn_timer = GRACE
