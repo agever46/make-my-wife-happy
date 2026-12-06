@@ -39,3 +39,9 @@ Gemini prompt (2026-12-06): "A stylized 3D-cartoon game asset: a tiny, tired old
 Optional second image for Meshy multi-view: same prompt with "exact side view, flat orthographic, nose pointing right" and a third with "exact front view".
 
 | `assets/models/Car_starter.glb` | Gemini image -> Meshy AI (image-to-3D, textured, remeshed tris), supplied by the owner; textures downscaled 2048 -> 1024 px with a Python (PIL) script (14.8 MB -> 5.6 MB) | 2026-12-06 | the Car_starter prompt above. AI-generated, known source. Export: length along X, nose at -X, 2.46 x 1.4 x 1.6 m; corrected in `ModelLoader.FIXES` (yaw 90, scale 0.78 -> nose +Z, ~1.9 m long). |
+
+## Car prompts in a classic hand-drawn cartoon style (2026-12-06)
+Owner asked for a "classic cat-and-mouse cartoon" look. The prompt describes the style in words and does NOT name the show or any brand (see the no-brand rule above). Not generated yet; if used, record the result here.
+
+Template (replace CAR): "A single CAR in the style of a classic 1940s-50s hand-painted Hollywood slapstick cartoon: flat, warm saturated colors with soft painted shading, thick dark ink outlines of uneven weight, exaggerated chunky rounded shapes, big bulging round headlights like eyes, a wide goofy grille like a grin, bent and patched like it survived a hundred crashes, squash-and-stretch proportions, simple shapes, no realistic details, no photographic texture. Three-quarter front view from slightly above, the whole car visible and centred, car about twice as long as wide. Pure plain white background, even lighting, no cast shadow, no ground, no text, no logos, no people. Single object only."
+Old Beater: CAR = "tired old beater car, faded tan-brown with orange rust patches, one mismatched light-blue door, dented grey bumper, bent exhaust pipe, one antenna".
