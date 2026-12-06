@@ -60,3 +60,4 @@ Where each one stands is set in `scripts/world3d/HouseLayout.gd` (cell, size, ro
 
 - `Car_police` - police car (white, blue stripe, light bar with child nodes `LightRed` / `LightBlue` that the chase script flashes). Placeholder until a real model is supplied.
 - `Char_Disguise` - the husband in a pink dress, blond wig and sunglasses (same pivots as `Char_Husband`: LegL/LegR, ArmL/ArmR, Head). Placeholder.
+- `Prop_AlarmBox` - red alarm box with a yellow light (home security prop). `Prop_Camera` - pole with a camera. `Car_heli` - small helicopter with a `Rotor` pivot (placeholder boxes).

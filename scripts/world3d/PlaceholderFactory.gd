@@ -19,6 +19,9 @@ static func make(model_name: String) -> Node3D:
 		"Char_Disguise": _disguise(root)
 		"Car_taxi": _taxi_car(root)
 		"Prop_Plant": _plant(root)
+		"Prop_AlarmBox": _alarm_box(root)
+		"Prop_Camera": _camera_prop(root)
+		"Car_heli": _heli(root)
 		"Prop_Bookshelf": _bookshelf(root)
 		"Prop_Safe": _safe(root)
 		"Interact_Fridge": _fridge(root)
@@ -728,6 +731,28 @@ static func _recolor_outfit(r: Node3D, outfit_id: StringName) -> void:
 	elif outfit_id == &"hoodie":
 		box(r.find_child("Head", true, false), "Hood", Vector3(0.44, 0.16, 0.4), Vector3(0, 0.27, -0.02), Color(0.12, 0.12, 0.15), 0.06)
 		box(r.find_child("Head", true, false), "HoodBack", Vector3(0.42, 0.4, 0.1), Vector3(0, -0.1, -0.2), Color(0.12, 0.12, 0.15), 0.05)
+
+
+static func _alarm_box(r: Node3D) -> void:
+	box(r, "Box", Vector3(0.3, 0.4, 0.14), Vector3(0, 1.2, 0), Color(0.85, 0.2, 0.2), 0.03)
+	box(r, "Light", Vector3(0.12, 0.08, 0.16), Vector3(0, 1.66, 0), Color(1.0, 0.8, 0.2), 0.02, 2.5)
+
+
+static func _camera_prop(r: Node3D) -> void:
+	box(r, "Pole", Vector3(0.1, 1.9, 0.1), Vector3.ZERO, Color(0.35, 0.37, 0.42), 0.02)
+	box(r, "Cam", Vector3(0.25, 0.2, 0.45), Vector3(0, 1.9, 0.1), Color(0.2, 0.2, 0.25), 0.04)
+	box(r, "Lens", Vector3(0.1, 0.1, 0.05), Vector3(0, 1.95, 0.35), Color(0.9, 0.2, 0.2), 0.01, 2.0)
+
+
+static func _heli(r: Node3D) -> void:
+	box(r, "Body", Vector3(1.0, 0.8, 2.2), Vector3(0, 0.3, 0), Color(0.15, 0.17, 0.22), 0.2)
+	box(r, "Glass", Vector3(0.9, 0.5, 0.8), Vector3(0, 0.6, 0.7), Color(0.6, 0.8, 0.92), 0.1, 0.2)
+	box(r, "Tail", Vector3(0.2, 0.25, 1.6), Vector3(0, 0.7, -1.7), Color(0.15, 0.17, 0.22), 0.04)
+	box(r, "Skid", Vector3(0.1, 0.1, 2.0), Vector3(-0.5, 0.0, 0.0), Color(0.5, 0.5, 0.55), 0.02)
+	box(r, "Skid", Vector3(0.1, 0.1, 2.0), Vector3(0.5, 0.0, 0.0), Color(0.5, 0.5, 0.55), 0.02)
+	var rotor := pivot(r, "Rotor", Vector3(0, 1.2, 0.2))
+	box(rotor, "BladeA", Vector3(3.6, 0.04, 0.2), Vector3.ZERO, Color(0.1, 0.1, 0.12), 0.01)
+	box(rotor, "BladeB", Vector3(0.2, 0.04, 3.6), Vector3.ZERO, Color(0.1, 0.1, 0.12), 0.01)
 
 
 static func _plant(r: Node3D) -> void:

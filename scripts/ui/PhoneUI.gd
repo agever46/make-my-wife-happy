@@ -23,6 +23,10 @@ var _status: Label
 var _radar: Control
 var _chatter: Label
 var _taxi_timer := -1.0
+var _heli_btn: Button
+var _heli_timer := -1.0
+const HELI_ETA := 4.0
+const HELI_SEES_POLICE := 6.0 # the pilot can land closer than a taxi can stop
 var _prev_dist := {}
 var _approach := {}
 var _approach_timer := 0.0
@@ -75,6 +79,11 @@ func _ready() -> void:
 	_tribute_btn.custom_minimum_size = Vector2(0, 46)
 	_tribute_btn.pressed.connect(_tribute_pressed)
 	col.add_child(_tribute_btn)
+	_heli_btn = Button.new()
+	_heli_btn.focus_mode = Control.FOCUS_NONE
+	_heli_btn.custom_minimum_size = Vector2(0, 46)
+	_heli_btn.pressed.connect(call_helicopter)
+	col.add_child(_heli_btn)
 	_radar = Radar.new()
 	_radar.phone = self
 	_radar.custom_minimum_size = Vector2(240, 240)
@@ -109,6 +118,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			call_taxi()
 		elif _panel.visible and event.physical_keycode == KEY_2:
 			_scanner_pressed()
+		elif _panel.visible and event.physical_keycode == KEY_4:
+			call_helicopter()
 		elif _panel.visible and event.physical_keycode == KEY_3:
 			_tribute_pressed()
 
@@ -116,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	_taxi_btn.text = "1  CALL A TAXI  ($%d)" % TAXI_PRICE if _taxi_timer < 0.0 else "Taxi on its way..."
 	_scan_btn.text = "2  POLICE SCANNER" if Campaign.scanner_installed else "2  INSTALL POLICE SCANNER  ($%d)" % SCANNER_PRICE
+	_heli_btn.visible = HomeUpgrades.has_ride()
+	_heli_btn.text = "4  CALL THE HELICOPTER  ($%d)" % HomeUpgrades.RIDE_PRICE if _heli_timer < 0.0 else "Helicopter on its way..."
 	_tribute_btn.visible = Campaign.family_level() > 0
 	if Campaign.tribute_left > 0.0:
 		_tribute_btn.text = "3  The family is quiet (%d s)" % int(Campaign.tribute_left)
@@ -157,6 +170,38 @@ func call_taxi() -> void:
 	_refresh()
 
 
+func call_helicopter() -> void:
+	if _heli_timer >= 0.0 or not HomeUpgrades.has_ride():
+		return
+	if city.driving:
+		_status.text = "Get out of the car first (the helicopter lands next to you)"
+		return
+	if GameManager.money < HomeUpgrades.RIDE_PRICE:
+		_status.text = "You need $%d for the helicopter" % HomeUpgrades.RIDE_PRICE
+		return
+	GameManager.add_money(-HomeUpgrades.RIDE_PRICE)
+	_heli_timer = HELI_ETA
+	_status.text = "Helicopter is coming..."
+	_refresh()
+
+
+func _heli_here() -> void:
+	var p := city.player.global_position
+	if city.pursuit != null and city.pursuit.is_active() and city.pursuit.nearest_distance() < HELI_SEES_POLICE:
+		_status.text = "The pilot saw the police and flew off. No refund"
+		EventManager.announcement.emit("The helicopter left: police too close")
+		return
+	taxi_arrived.emit()
+	var heli := ModelLoader.spawn("Car_heli")
+	city.add_child(heli)
+	heli.position = p + Vector3(0.0, 30.0, 0.0)
+	var tw := heli.create_tween()
+	tw.tween_property(heli, "position", p + Vector3(2.5, 0.0, 0.0), 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	EventManager.announcement.emit("HELICOPTER!  Climbing aboard...")
+	await get_tree().create_timer(1.8).timeout
+	city.take_taxi_home()
+
+
 func _process(delta: float) -> void:
 	if city == null or city.player == null:
 		return
@@ -169,6 +214,13 @@ func _process(delta: float) -> void:
 		if _taxi_timer < 0.0:
 			_taxi_timer = -1.0
 			_taxi_here()
+			_refresh()
+	if _heli_timer >= 0.0:
+		_heli_timer -= delta
+		_status.text = "Helicopter arrives in %d s..." % int(ceilf(maxf(_heli_timer, 0.0)))
+		if _heli_timer < 0.0:
+			_heli_timer = -1.0
+			_heli_here()
 			_refresh()
 	if _panel.visible and Campaign.scanner_installed:
 		_radar.queue_redraw()

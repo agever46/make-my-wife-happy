@@ -97,6 +97,10 @@ var disguised := false
 var outfit: StringName = &"default"
 ## Bought places (see Properties.gd) and what is waiting in their tills.
 var rep := 0
+## Thieves try to rob your home from time to time (see _raid). The log is shown in the home menu.
+var raid_log: Array[String] = []
+var _raid_timer := 200.0
+var _income_timer := 0.0
 var heat := 0.0
 var family_seen := 0
 var tribute_left := 0.0
@@ -178,6 +182,7 @@ func _reset_meta() -> void:
 	car_condition = {}
 	home_upgrades = []
 	rep = 0
+	raid_log = []
 	heat = 0.0
 	family_seen = 0
 	tribute_left = 0.0
@@ -310,6 +315,71 @@ func heated_level(level: StringName) -> Dictionary:
 	return d
 
 
+# --- thieves ---------------------------------------------------------------------------------------
+
+const THIEVES := {
+	&"punks": {"name": "Young punks", "strength": 0.7, "steal": 0.08, "pierce": 1.0},
+	&"family": {"name": "The Vermillion burglars", "strength": 0.85, "steal": 0.15, "pierce": 0.8},
+	&"pros": {"name": "The Ash Street Crew", "strength": 1.0, "steal": 0.2, "pierce": 0.6},
+}
+
+
+func net_worth() -> int:
+	var total := GameManager.money
+	for id in properties:
+		total += property_waiting(id)
+	return total
+
+
+## Do the thieves get in? The chance falls with your defense (alarm, dog, cameras, guards); the pros see through part of it.
+func raid_chance(kind: StringName, at_home: bool) -> float:
+	var t: Dictionary = THIEVES[kind]
+	var c := float(t["strength"]) - float(HomeUpgrades.defense_points()) / 100.0 * float(t["pierce"])
+	if at_home:
+		c -= 0.2 # you are in the house
+	return clampf(c, 0.05, 0.9)
+
+
+func _raid() -> void:
+	if heist != null or pursuit_active or net_worth() < 300:
+		return
+	var kinds: Array[StringName] = [&"punks"]
+	if family_level() >= 2 and tribute_left <= 0.0:
+		kinds.append(&"family")
+	if net_worth() >= 100000:
+		kinds.append(&"pros")
+	var kind: StringName = kinds[randi() % kinds.size()]
+	var at_home := get_tree().current_scene != null and get_tree().current_scene.scene_file_path == HOME_SCENE
+	run_raid(kind, at_home, randf())
+
+
+## `roll` is 0..1 (a parameter so it can be tested). Returns the log line.
+func run_raid(kind: StringName, at_home: bool, roll: float) -> String:
+	var t: Dictionary = THIEVES[kind]
+	var line := ""
+	if roll < raid_chance(kind, at_home):
+		var exposed := int(float(GameManager.money) * (1.0 - HomeUpgrades.keep_factor()))
+		var loot := int(float(exposed) * float(t["steal"]))
+		var tills := 0
+		for id in properties:
+			var cut := int(float(property_cash.get(id, 0.0)) * 0.1)
+			property_cash[id] = float(property_cash.get(id, 0.0)) - cut
+			tills += cut
+		GameManager.add_money(-loot)
+		GameManager.remove_happiness(5.0)
+		line = "%s robbed you: -$%d" % [String(t["name"]), loot + tills]
+		EventManager.announcement.emit("THIEVES!  %s broke in and took $%d" % [String(t["name"]), loot + tills])
+	else:
+		var why := "the guards" if &"guards" in home_upgrades else "the cameras" if &"cameras" in home_upgrades else "the dog" if &"dog" in home_upgrades else "the alarm" if &"alarm" in home_upgrades else "luck"
+		line = "%s tried and failed (%s)" % [String(t["name"]), why]
+		add_rep(10)
+		EventManager.announcement.emit("%s tried to break in, but %s stopped them" % [String(t["name"]), why])
+	raid_log.append(line)
+	if raid_log.size() > 8:
+		raid_log.pop_front()
+	return line
+
+
 # --- honest money: properties, jobs, honest requests --------------------------------------------
 
 func _process(delta: float) -> void:
@@ -321,6 +391,17 @@ func _process(delta: float) -> void:
 		var at_home := get_tree().current_scene != null and get_tree().current_scene.scene_file_path == HOME_SCENE
 		heat = maxf(heat - 0.12 * delta * (3.0 if at_home else 1.0) * (1.5 if &"lawyer" in home_upgrades else 1.0), 0.0)
 	tribute_left = maxf(tribute_left - delta, 0.0)
+	_raid_timer -= delta
+	if _raid_timer <= 0.0:
+		_raid_timer = randf_range(200.0, 320.0)
+		_raid()
+	_income_timer += delta
+	if _income_timer >= 60.0:
+		_income_timer = 0.0
+		var passive := HomeUpgrades.passive_income()
+		if passive > 0:
+			earn_legal(passive)
+			EventManager.announcement.emit("Marina and yacht: +$%d" % passive)
 	_tax_timer += delta
 	if _tax_timer >= 150.0:
 		_tax_timer = 0.0
@@ -418,7 +499,7 @@ func save_game() -> void:
 		"outfit": outfit, "outfits_owned": outfits_owned, "scanner_installed": scanner_installed,
 		"intel": intel, "car_model": car_model, "cars_owned": cars_owned, "car_upgrades": car_upgrades,
 		"car_condition": car_condition, "home_upgrades": home_upgrades,
-		"rep": rep, "heat": heat, "family_seen": family_seen, "tribute_left": tribute_left,
+		"rep": rep, "raid_log": raid_log, "heat": heat, "family_seen": family_seen, "tribute_left": tribute_left,
 		"properties": properties, "property_cash": property_cash, "honest_index": honest_index,
 		"honest_progress": honest_progress, "legal_earned": legal_earned,
 		"money": GameManager.money, "happiness": GameManager.wife_happiness,
@@ -479,6 +560,9 @@ func load_save() -> bool:
 		car_condition[StringName(m)] = float(d["car_condition"][m])
 	home_upgrades = _names(d.get("home_upgrades", []))
 	rep = int(d.get("rep", 0))
+	raid_log = []
+	for line in d.get("raid_log", []):
+		raid_log.append(str(line))
 	heat = float(d.get("heat", 0.0))
 	family_seen = int(d.get("family_seen", 0))
 	tribute_left = float(d.get("tribute_left", 0.0))
@@ -500,10 +584,15 @@ func buy_home_upgrade(id: StringName) -> String:
 	if id in home_upgrades:
 		return "You already have that"
 	var u := HomeUpgrades.get_upgrade(id)
+	var blocked := HomeUpgrades.blocked_by(id)
+	if blocked != "":
+		return "Not yet: " + blocked
 	if GameManager.money < int(u["price"]):
 		return "You need $%d for that" % int(u["price"])
 	GameManager.add_money(-int(u["price"]))
 	home_upgrades.append(id)
+	if u.has("rep"):
+		add_rep(int(u["rep"]))
 	GameManager.decay_factor = HomeUpgrades.decay_factor()
 	EventManager.announcement.emit("%s!  It is yours for good" % String(u["name"]))
 	save_game()
