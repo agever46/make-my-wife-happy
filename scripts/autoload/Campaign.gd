@@ -8,7 +8,7 @@ extends Node
 
 signal demand_changed(demand: Dictionary)
 signal demand_met(demand: Dictionary)
-## The car was used: ask the player where to drive (see CarMenu).
+## The car in the yard was used: Main starts HomeDrive (you drive out onto the road).
 signal destinations_requested
 signal inventory_changed
 ## A police chase through the city begins / ends.
@@ -138,6 +138,8 @@ var car_pos := Vector3.INF
 var car_yaw := 0.0
 ## The HeistManager of the heist scene that is running (set by it), or null at home.
 var heist: Node = null
+## True while you are driving the car out of the yard at home (see HomeDrive).
+var home_driving := false
 
 var _progress := 0.0
 var _last_station: StringName = &""
@@ -645,7 +647,7 @@ func try_work(station_id: StringName, _held: StringName, delta: float) -> Dictio
 		if station_id == &"wife":
 			_pay()
 		else:
-			to_city(&"home", true) # the car in the yard: get in and drive
+			destinations_requested.emit() # the car in the yard: get in and drive out (HomeDrive), then the city opens
 		return {"progress": 1.0, "done": true, "consume": false, "give": &"", "quest_uid": 0}
 	return {"progress": _progress / needed, "done": false, "consume": false, "give": &"", "quest_uid": 0}
 
@@ -657,7 +659,7 @@ func can_work(station_id: StringName, _held: StringName) -> bool:
 		return heist.can_work(station_id)
 	if station_id == &"wife":
 		return has_current_gift() and index < DEMANDS.size()
-	return station_id == &"car"
+	return station_id == &"car" and not home_driving
 
 
 ## Floating task bubble on stations (see Station3D).
@@ -666,7 +668,7 @@ func is_station_needed(station_id: StringName) -> bool:
 		return false
 	if heist != null:
 		return heist.is_needed(station_id)
-	return station_id == &"car" or (station_id == &"wife" and has_current_gift())
+	return (station_id == &"car" and not home_driving) or (station_id == &"wife" and has_current_gift())
 
 
 func icon_item_for(station_id: StringName) -> StringName:

@@ -19,6 +19,10 @@ extends CharacterBody3D
 
 ## false in the heist: the left mouse button shoots there instead of walking.
 @export var mouse_control: bool = true
+## The camera turn (radians): "up" walks away from the camera. Set by the city.
+var input_yaw := 0.0
+## Size of the body model (the city uses a smaller one so people are not bigger than the cars).
+var body_scale := 1.0
 signal health_changed(value: float, max_value: float)
 signal died
 
@@ -97,6 +101,7 @@ func _exit_tree() -> void:
 
 func _bind_model() -> void:
 	_model = ModelLoader.spawn(model_name)
+	_model.scale = Vector3.ONE * body_scale
 	_visual.add_child(_model)
 	_legs.clear()
 	_arms.clear()
@@ -128,6 +133,8 @@ func _physics_process(delta: float) -> void:
 	elif _nav_active:
 		input = _nav_input(delta)
 	var dir := Vector3(input.x, 0.0, input.y)
+	if not _nav_active:
+		dir = dir.rotated(Vector3.UP, input_yaw) # the keys follow the turned camera; mouse navigation is in world space
 	var target := dir * max_speed
 	var rate := acceleration if dir != Vector3.ZERO else friction
 	var blend := 1.0 - exp(-rate * delta)

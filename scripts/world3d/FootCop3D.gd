@@ -38,6 +38,7 @@ func setup(city_world: CityWorld, level: Dictionary, dog: bool, at: Vector3, mod
 	base_sight = float(level["cop_sight"]) * SIGHT_FACTOR
 	position = at
 	_model = ModelLoader.spawn(model)
+	_model.scale = Vector3.ONE * Pedestrian3D.WALKER_SCALE
 	add_child(_model)
 	for n in ["LegL", "LegR"]:
 		var leg := _model.find_child(n, true, false) as Node3D

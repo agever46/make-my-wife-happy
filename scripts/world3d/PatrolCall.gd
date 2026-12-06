@@ -33,6 +33,7 @@ func setup(c: CityWorld) -> void:
 			options.append(d)
 	var start: Vector3 = options[randi() % options.size()] + Vector3(0.0, 0.0, 1.5)
 	thief = ModelLoader.spawn("Char_Ped_B")
+	thief.scale = Vector3.ONE * Pedestrian3D.WALKER_SCALE
 	city.add_child(thief)
 	thief.global_position = Vector3(start.x, 0.0, start.z)
 	_label = Label3D.new()

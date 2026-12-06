@@ -170,6 +170,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rig = get_node("CameraRig") as CameraRig
 	rig.map_size = SIZE
+	rig.rotatable = true # Q / R or the middle mouse button turn the view, to see the doors
 	_build_ground()
 	for id in BUILDINGS:
 		_build_building(id)
@@ -196,6 +197,7 @@ func _ready() -> void:
 	player = PLAYER_SCENE.instantiate() as Player3D
 	player.name = "Player1"
 	player.mouse_control = false
+	player.body_scale = Pedestrian3D.WALKER_SCALE
 	add_child(player)
 	player.position = _door_front(place, 2.4)
 	_apply_look()
@@ -253,6 +255,7 @@ func _physics_process(delta: float) -> void:
 	_hit_pedestrians()
 	_update_chase_hud()
 	_update_job(delta)
+	player.input_yaw = rig.yaw
 	if patrol != null:
 		_job_label.text = patrol.hud_text()
 		_job_label.visible = true
@@ -567,7 +570,7 @@ func _build_job_hud() -> void:
 	add_child(layer)
 	_job_label = Label.new()
 	_job_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_job_label.position = Vector2(-260, 214)
+	_job_label.position = Vector2(-260, 100)
 	_job_label.custom_minimum_size = Vector2(520, 0)
 	_job_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_job_label.add_theme_font_size_override("font_size", 22)
@@ -724,12 +727,24 @@ func _spawn_pedestrians() -> void:
 		keep += 1
 		if keep % 2 == 0:
 			continue
+		if _walk_blocked(seg[0], seg[1]):
+			continue # that path runs through a building
 		for i in 1:
 			var ped := Pedestrian3D.new()
 			layer.add_child(ped)
 			ped.setup(Pedestrian3D.MODELS[rng.randi() % Pedestrian3D.MODELS.size()], seg[0], seg[1], rng.randf(), rng.randf_range(1.0, 1.8))
 			ped.car = car
 			pedestrians.append(ped)
+
+
+## True when walking from a to b would go through a building or off the map.
+func _walk_blocked(a: Vector3, b: Vector3) -> bool:
+	var steps := int(a.distance_to(b) / 0.8) + 1
+	for i in steps + 1:
+		var p := a.lerp(b, float(i) / float(steps))
+		if blocked_for_foot(Vector2(p.x, p.z), 0.35):
+			return true
+	return false
 
 
 func _hit_pedestrians() -> void:
@@ -857,7 +872,9 @@ func _build_chase_hud() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.position = Vector2(0, 170)
+	panel.position = Vector2(0, 12)
+	panel.scale = Vector2(0.8, 0.8)
+	panel.pivot_offset = Vector2(150, 0)
 	panel.name = "ChasePanel"
 	panel.visible = false
 	layer.add_child(panel)
@@ -1042,19 +1059,39 @@ func _build_building(id: StringName) -> void:
 				_box(root, "Window", Vector3(1.1, 1.0, 0.1), Vector3(wx, 3.0, wall_z + face * 0.05), Color(0.62, 0.8, 0.92), 0.03)
 		wx += 2.4
 	# sign above the door, readable from the street, and an icon bubble that bobs
+	# The name is on a sign planted in the ground on a post in front of the property, beside the door.
+	var post_x := dx + 2.6 if dx + 2.6 < rect.end.x - 0.4 else dx - 2.6
+	var post_z := wall_z + face * 1.9
+	var post := Node3D.new()
+	post.name = "SignPost"
+	post.position = Vector3(post_x, 0.0, post_z)
+	if face < 0.0:
+		post.rotation.y = PI
+	root.add_child(post)
+	PlaceholderFactory.box(post, "Post", Vector3(0.16, 1.1, 0.16), Vector3.ZERO, Color(0.35, 0.24, 0.16), 0.03)
+	PlaceholderFactory.box(post, "Board", Vector3(3.4, 1.5, 0.12), Vector3(0.0, 1.0, 0.0), Color(0.2, 0.14, 0.1), 0.05)
 	var sign_label := Label3D.new()
 	sign_label.text = b["title"]
-	sign_label.font_size = 80
+	sign_label.font_size = 44
 	sign_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sign_label.width = rect.size.x / 0.012 * 0.95
-	sign_label.pixel_size = 0.012
-	sign_label.outline_size = 18
-	sign_label.outline_modulate = Color(0.15, 0.1, 0.1)
+	sign_label.width = 3.2 / 0.01
+	sign_label.pixel_size = 0.01
+	sign_label.outline_size = 10
+	sign_label.outline_modulate = Color(0.1, 0.07, 0.05)
 	sign_label.modulate = Color(1.0, 0.95, 0.75)
-	sign_label.position = Vector3(dx, 3.0, wall_z + face * 0.25)
-	if face < 0.0:
-		sign_label.rotation.y = PI
-	root.add_child(sign_label)
+	sign_label.double_sided = false
+	sign_label.position = Vector3(0.0, 1.75, 0.08)
+	post.add_child(sign_label)
+	var post_body := StaticBody3D.new()
+	post_body.collision_layer = Station3D.LAYER_WORLD
+	post_body.collision_mask = 0
+	var post_shape := CollisionShape3D.new()
+	var post_box := BoxShape3D.new()
+	post_box.size = Vector3(0.3, 1.0, 0.3)
+	post_shape.shape = post_box
+	post_shape.position = Vector3(0.0, 0.5, 0.0)
+	post_body.add_child(post_shape)
+	post.add_child(post_body)
 	_signs[id] = sign_label
 	var icon := Sprite3D.new()
 	icon.texture = Item3D.ICONS.get(b["icon"])

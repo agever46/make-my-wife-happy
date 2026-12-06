@@ -25,6 +25,13 @@ var map_size := Vector2(-1, -1)
 ## Added to the zoom distance, e.g. while driving fast.
 var extra_distance := 0.0
 
+## Turning the view (only where `rotatable` is on, i.e. in the city): Q / R, or hold the middle mouse button and drag.
+## Lets you walk round a building to see its door. `yaw` is in radians, 0 = the normal view.
+var rotatable := false
+var yaw := 0.0
+var _yaw_goal := 0.0
+var _dragging := false
+
 var camera: Camera3D
 var distance: float = 15.0
 var _distance_goal: float = 15.0
@@ -45,6 +52,16 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if rotatable:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+			_dragging = event.pressed
+		elif event is InputEventMouseMotion and _dragging:
+			_yaw_goal -= event.relative.x * 0.008
+		elif event is InputEventKey and event.pressed and not event.echo:
+			if event.physical_keycode == KEY_Q:
+				_yaw_goal += PI / 4.0
+			elif event.physical_keycode == KEY_R:
+				_yaw_goal -= PI / 4.0
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom(-zoom_step)
@@ -68,15 +85,16 @@ func _zoom(amount: float) -> void:
 
 func _process(delta: float) -> void:
 	distance = lerpf(distance, _distance_goal, 1.0 - exp(-10.0 * delta))
-	var wanted := _clamped_focus(_player_position() - Vector3(0.0, 0.0, look_ahead_north), distance)
+	yaw = lerp_angle(yaw, _yaw_goal, 1.0 - exp(-8.0 * delta))
+	var wanted := _clamped_focus(_player_position() - Vector3(0.0, 0.0, look_ahead_north).rotated(Vector3.UP, yaw), distance)
 	_focus = _focus.lerp(wanted, 1.0 - exp(-follow_speed * delta))
 	_apply()
 
 
 func _apply() -> void:
 	var pitch := deg_to_rad(pitch_degrees)
-	camera.position = _focus + Vector3(0.0, sin(pitch), cos(pitch)) * (distance + extra_distance)
-	camera.rotation = Vector3(-pitch, 0.0, 0.0)
+	camera.position = _focus + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * (distance + extra_distance)
+	camera.rotation = Vector3(-pitch, yaw, 0.0)
 
 
 func _player_position() -> Vector3:
@@ -93,6 +111,9 @@ func _clamped_focus(wanted: Vector3, dist: float) -> Vector3:
 	var half_depth := half_h / sin(deg_to_rad(pitch_degrees))
 	var map_w := float(String(HouseLayout.MAP[0]).length()) if map_size.x < 0.0 else map_size.x
 	var map_d := float(HouseLayout.MAP.size()) if map_size.y < 0.0 else map_size.y
+	if absf(yaw) > 0.02:
+		# turned view: keep the focus on the map, the exact view edges are not worked out
+		return Vector3(clampf(wanted.x, 2.0, map_w - 2.0), 0.0, clampf(wanted.z, 2.0, map_d - 2.0))
 	return Vector3(
 		_clamp_axis(wanted.x, half_w, map_w),
 		0.0,

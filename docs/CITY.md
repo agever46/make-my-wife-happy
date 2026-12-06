@@ -15,3 +15,8 @@ About 30 walkers on the sidewalks and crossings, generated from the street lists
 
 ## Not yet
 - Opening hours (clubs "open at night"), traffic, more than one heist target per type.
+
+## Signs, people, HUD (2026-12-06)
+- Building names are on **signs planted on a post in front of the property**, beside the door (FOR SALE / YOURS / difficulty / locked text is on the same sign).
+- People on the street (walkers, police on foot, the patrol thief, you) are scaled to 0.68 so they are not bigger than the toy-sized cars. Walkers no longer use paths that cross buildings.
+- The HUD panels are smaller; messages ("ENGINE DIED") appear below them; the wanted panel is at the top centre.

@@ -4,6 +4,7 @@ extends Node3D
 ## sit up after a moment and carry on.
 
 const MODELS := ["Char_Ped_A", "Char_Ped_B", "Char_Ped_C"]
+const WALKER_SCALE := 0.68 # everybody on the city streets (police, thief, you) uses this
 
 var knocked := false
 ## The CityWorld's car, so we can dodge it. Set by the city.
@@ -30,6 +31,7 @@ func setup(model_name: String, a: Vector3, b: Vector3, start: float, walk_speed:
 	_speed = walk_speed
 	_dir = 1.0 if randf() < 0.5 else -1.0
 	_model = ModelLoader.spawn(model_name)
+	_model.scale = Vector3.ONE * WALKER_SCALE # people next to a toy-sized car must not tower over it
 	add_child(_model)
 	for leg_name in ["LegL", "LegR"]:
 		var leg := _model.find_child(leg_name, true, false) as Node3D

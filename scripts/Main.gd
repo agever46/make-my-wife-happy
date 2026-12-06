@@ -5,7 +5,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # so Esc can un-pause
 	if GameMode.is_crime():
 		Campaign.begin_if_needed() # coming home from the bank keeps the story going
-		Campaign.destinations_requested.connect(_open_car_menu)
+		Campaign.destinations_requested.connect(_start_home_drive)
 		var tip := Label.new()
 		tip.text = "U  upgrade our home"
 		tip.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -62,6 +62,15 @@ func _restart() -> void:
 		Campaign.restart_run()
 	else:
 		GameManager.start_game()
+
+
+func _start_home_drive() -> void:
+	if get_node_or_null("HomeDrive") != null or Campaign.home_driving:
+		return
+	var drive := HomeDrive.new()
+	drive.name = "HomeDrive"
+	add_child(drive)
+	drive.setup($World)
 
 
 func _open_car_menu() -> void:

@@ -123,10 +123,10 @@ func _bar(height: float, fill_color: Color) -> ProgressBar:
 func _build_demand_panel() -> void:
 	_demand_panel = PanelContainer.new()
 	_demand_panel.add_theme_stylebox_override("panel", _style(CREAM, Color(0.78, 0.45, 0.85), 24))
-	_demand_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_demand_panel.position = Vector2(-330, 14)
-	_demand_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_demand_panel.scale = Vector2(0.68, 0.68) # small, in the top-right corner
 	_root.add_child(_demand_panel)
+	_demand_panel.resized.connect(_place_demand_panel)
+	_root.resized.connect(_place_demand_panel)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_demand_panel.add_child(row)
@@ -150,10 +150,14 @@ func _build_demand_panel() -> void:
 	_demand_bar = _bar(14.0, GOOD)
 	col.add_child(_demand_bar)
 	_demand_hint = _label("", 12, BROWN.lightened(0.25))
+	_demand_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_demand_hint.custom_minimum_size = Vector2(220, 0)
 	col.add_child(_demand_hint)
 	col.add_child(HSeparator.new())
 	col.add_child(_label("OR, HONESTLY", 12, Color(0.2, 0.55, 0.3)))
 	_honest_label = _label("", 14)
+	_honest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_honest_label.custom_minimum_size = Vector2(220, 0)
 	col.add_child(_honest_label)
 	_honest_bar = _bar(10.0, Color(0.35, 0.75, 0.45))
 	col.add_child(_honest_bar)
@@ -161,10 +165,16 @@ func _build_demand_panel() -> void:
 	_refresh_honest()
 
 
+## Right edge of the (scaled) demand panel sits 10 px from the right edge of the screen.
+func _place_demand_panel() -> void:
+	_demand_panel.position = Vector2(_root.size.x - 10.0 - _demand_panel.size.x * _demand_panel.scale.x, 8.0)
+
+
 func _build_rank_panel() -> void:
 	_rank_panel = PanelContainer.new()
 	_rank_panel.add_theme_stylebox_override("panel", _style(CREAM, Color(0.85, 0.55, 0.2), 18, 3))
-	_rank_panel.position = Vector2(18, 118)
+	_rank_panel.position = Vector2(12, 84)
+	_rank_panel.scale = Vector2(0.7, 0.7)
 	_root.add_child(_rank_panel)
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(318, 0)

@@ -135,7 +135,8 @@ func _label(text: String, size: int, color: Color = BROWN, outline: int = 0) -> 
 
 func _build_top_left() -> void:
 	var row := HBoxContainer.new()
-	row.position = Vector2(18, 14)
+	row.position = Vector2(12, 8)
+	row.scale = Vector2(0.72, 0.72) # smaller: the panels must not hide the game
 	row.add_theme_constant_override("separation", 12)
 	_root.add_child(row)
 
@@ -199,7 +200,8 @@ func _build_clock() -> void:
 	_clock_panel = PanelContainer.new()
 	_clock_panel.add_theme_stylebox_override("panel", _style(CREAM, Color(0.35, 0.65, 0.95), 26))
 	_clock_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_clock_panel.position = Vector2(-70, 14)
+	_clock_panel.position = Vector2(-56, 8)
+	_clock_panel.scale = Vector2(0.8, 0.8)
 	_clock_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_root.add_child(_clock_panel)
 	var box := HBoxContainer.new()
@@ -227,11 +229,11 @@ func _build_banner() -> void:
 	_banner.add_theme_stylebox_override("panel", _style(Color(1.0, 0.82, 0.2), Color(0.55, 0.35, 0.05), 30, 6))
 	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_banner.position = Vector2(0, 150)
+	_banner.position = Vector2(0, 120)
 	_banner.visible = false
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_banner)
-	_banner_label = _label("", 34, Color.WHITE, 10)
+	_banner_label = _label("", 28, Color.WHITE, 8)
 	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_child(_banner_label)
 
