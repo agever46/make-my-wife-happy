@@ -79,3 +79,10 @@ Same tool and process as round 1 (ElevenLabs sound-generation, `eleven_text_to_s
 | `police_car_ram` | 1 s | no | "A heavy car bump: a dull crunch of metal and a rattle of plastic, short, cartoony casual game sound effect" |
 | `helicopter_loop` | 4 s | yes | "A police helicopter hovering overhead, steady thumping rotor blades with a turbine whine, seamless loop, cartoony casual game loop" |
 | `dog_bark` | 1.5 s | no | "A police dog barking twice, sharp and angry, cartoony casual game sound effect" |
+
+Round 2b (2026-12-07), owner's verdict: all of round 2 fine EXCEPT: `car_scrape` does not sound like a scrape but is perfect as a **rejection / "not allowed" sound -> renamed `audio/denied.ogg`** (use for impossible or forbidden actions: not enough money, locked door, ...). `helicopter_loop` had background noise: removed. New candidates (not wired yet):
+- `car_scrape_a`: "Metal side of a car grinding along a rough stone wall: a harsh grating scrape that fades out, scratchy and gritty, no engine, no voices, dry, cartoony casual game sound effect" (1.2 s)
+- `car_scrape_b`: "A short harsh metallic scraping screech of a car body dragging against a brick wall, with a small crunch at the start, no engine, no voices, dry, cartoony casual game sound effect" (1.5 s)
+- `helicopter_a` (4 s loop): "Only the isolated sound of helicopter rotor blades chopping the air, a clean steady thump-thump-thump rhythm with a faint turbine hum, no wind, no background noise, no other sounds, dry, seamless loop"
+- `helicopter_b` (4 s loop): "A close hovering helicopter with a clean deep rhythmic whop-whop-whop of the main rotor and a light whine, studio-clean isolated sound effect, no ambience, no wind, no voices, no radio, seamless loop"
+Approved in round 2 (files in `audio/`): engine_die, police_arrive, busted, escaped, police_car_ram, dog_bark.

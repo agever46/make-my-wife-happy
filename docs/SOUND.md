@@ -73,7 +73,8 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | id | what | type | prio | status |
 |---|---|---|---|---|
 | coin | money received | OS | - | HAVE |
-| buy / cant_afford | purchase ok; "not enough money" | OS | P1 | MISSING |
+| buy | purchase ok | OS | P1 | MISSING |
+| denied | "not allowed / impossible" (not enough money, locked door...); sound exists: `audio/denied.ogg` | OS | P1 | HAVE (not wired) |
 | cash_register | shops, tills, property income | OS | P2 | MISSING |
 | property_bought / rank_up | big sting: new property, new reputation rank | OS | P1 | MISSING |
 | upgrade_bought | home upgrade built (hammer + chime) | OS | P2 | MISSING |
