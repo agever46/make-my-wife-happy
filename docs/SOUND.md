@@ -9,6 +9,7 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 |---|---|---|---|---|
 | engine_idle | engine ticking over (starter car: rattly) | LP | P1 | MISSING |
 | engine_drive | engine under load; pitch + volume follow the speed | DY | P1 | MISSING |
+| motorcycle_idle | idle of a big motorcycle, for the future motorcycles (sound exists: `audio/motorcycle_idle.ogg`) | LP | P3 | HAVE (not wired) |
 | engine_die | engine coughs and dies ("ENGINE DIED") | OS | P1 | MISSING |
 | engine_fix_loop | tinkering/wrench while you hold E on the engine | LP | P2 | MISSING |
 | engine_start | key turn + engine starts (getting in the car) | OS | P2 | MISSING |

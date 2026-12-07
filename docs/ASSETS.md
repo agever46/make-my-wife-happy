@@ -51,8 +51,12 @@ Old Beater: CAR = "tired old beater car, faded tan-brown with orange rust patche
 ElevenLabs sound-generation API (model `eleven_text_to_sound_v2`, key stored as an environment secret, not in the repo), mp3 -> mono ogg (ffmpeg, vorbis q4). Originals: `docs/sound-originals/<id>_elevenlabs_2026-12-07.mp3`. NOT wired into the game yet: waiting for the owner's OK on the samples.
 | id | length | loop | prompt |
 |---|---|---|---|
-| `audio/engine_idle.ogg` | 4 s | yes | "A small rattly old car engine idling, steady low putter with a slight wobble, cartoony casual game loop" |
+| `audio/motorcycle_idle.ogg` | 4 s | yes | KEPT FOR MOTORCYCLES (owner: it sounds like a big cruiser motorcycle). Was generated as "engine_idle" with: "A small rattly old car engine idling, steady low putter with a slight wobble, cartoony casual game loop" |
 | `audio/siren_near.ogg` | 4 s | yes | "A police car siren wailing up and down, close and loud, classic two-tone, cartoony casual game loop" |
 | `audio/shot_pistol.ogg` | 1 s | no | "A single punchy pistol shot with a short echo, cartoony casual game sound effect, not too violent" |
 | `audio/alarm_loop.ogg` | 4 s | yes | "A bank burglar alarm bell ringing loudly and continuously, urgent, cartoony casual game loop" |
 | `audio/cash_register.ogg` | 1.5 s | no | "A cheerful cash register cha-ching with a coin ring, cartoony casual game sound effect" |
+
+Round 1b (2026-12-07): the car engine was replaced by two candidates (the first one sounded like a motorcycle). Not wired yet; the chosen one becomes `audio/engine_idle.ogg`.
+- `car_engine_a`: "A small old four-cylinder passenger car engine idling, smooth higher-pitched buzzy hum with a light mechanical rattle, enclosed car engine bay sound, not a motorcycle, no deep potato-potato rumble, casual game loop"
+- `car_engine_b`: "An old tired economy hatchback car engine idling, thin whirring four-cylinder motor with a ticking valve rattle and an occasional small sputter, not a motorcycle, casual game loop"
