@@ -88,3 +88,20 @@ Round 2b (2026-12-07), owner's verdict: all of round 2 fine EXCEPT: `car_scrape`
 Approved in round 2 (files in `audio/`): engine_die, police_arrive, busted, escaped, police_car_ram, dog_bark.
 
 Round 2c (2026-12-07), owner's verdict: **both scrapes are good -> `audio/car_scrape_a.ogg` and `audio/car_scrape_b.ogg`, to be played alternately / at random (with a little pitch variation) so scraping does not get boring.** The owner changed their mind about the helicopter: the FIRST version (with the surrounding noise) is the one to use -> `audio/helicopter_loop.ogg` restored (same prompt as round 2). `helicopter_a` / `helicopter_b` rejected and removed.
+
+## Sound samples, round 3: weapons and heist (2026-12-07)
+Same tool and process (ElevenLabs sound-generation, `eleven_text_to_sound_v2`, mp3 -> mono ogg), two batches of 6 (API limit). Waiting for the owner's verdict, NOT wired yet. `shot_pistol` was approved in round 1.
+| id | length | prompt |
+|---|---|---|
+| `shot_shotgun` | 1.5 s | "A single deep boomy shotgun blast with a pump-action cock afterwards, cartoony casual game sound effect, not too violent" |
+| `shot_smg` | 1.5 s | "A short burst of fast submachine gun shots, rapid rat-tat-tat, cartoony casual game sound effect, not too violent" |
+| `shot_rifle` | 1.5 s | "A single sharp high-power rifle shot with a long echo, cartoony casual game sound effect, not too violent" |
+| `shot_enemy` | 1 s | "A single distant dull pistol shot from an enemy far away, flatter and quieter than a close shot, cartoony casual game sound effect" |
+| `hit_player` | 1 s | "A cartoon character getting hit: a short comic oof grunt with a soft thump, funny and not painful, casual game sound effect" |
+| `enemy_knocked_out` | 1.5 s | "A cartoon bonk on the head followed by a wobbling boing and little twinkling stars, comedy knockout, casual game sound effect" |
+| `loot_pickup` | 1.2 s | "A quick rustle of paper cash being grabbed into a bag with a tiny coin jingle, cartoony casual game sound effect" |
+| `reload` | 1.5 s | "A pistol magazine being slid out and a fresh one clicked in with a metallic clack, cartoony casual game sound effect" |
+| `weapon_switch` | 0.8 s | "A quick gun being drawn from a holster with a soft metallic click, cartoony casual game sound effect" |
+| `bullet_hit_wall` | 0.8 s | "A bullet hitting a concrete wall with a dry crack and a small ricochet whine, cartoony casual game sound effect" |
+| `vault_open` | 3 s | "A heavy bank vault door unlocking: tumbler clicks then a deep metallic clunk and a slow creaking swing, cartoony casual game sound effect" |
+| `van_escape` | 2.5 s | "A getaway van door sliding shut with a bang then the engine revving and tyres screeching away, cartoony casual game sound effect" |
