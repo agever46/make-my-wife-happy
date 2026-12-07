@@ -21,7 +21,7 @@ Owner speaks **Hebrew**: answer in Hebrew, short and plain: done / not done / ne
 1. **Sound**: go through `docs/SOUND.md` with the owner, then create the sounds and wire them in `Sfx.gd` (engine/siren/helicopter are dynamic).
    ElevenLabs: there is NO MCP connector. The owner saved an API key as a network secret on the cloud environment (host `api.elevenlabs.io`, header `xi-api-key`); the proxy adds it, so just call the API without any key, e.g.
    `curl -X POST "https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128" -H "Content-Type: application/json" -d '{"text":"...","duration_seconds":2.0,"prompt_influence":0.5,"model_id":"eleven_text_to_sound_v2"}' -o x.mp3`
-   (worked on 2026-12-07). Convert mp3 -> mono ogg into `audio/`, keep the original in `docs/sound-originals/`, record each prompt in `docs/ASSETS.md`. Never print or store the key. If a call returns 401/403 the key is missing in that environment: use request_credential.
+   (worked on 2026-12-07). Convert mp3 -> mono ogg into `audio/` (trim leading silence with `-af silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.02`; `reload` had 0.8 s of silence), keep the original in `docs/sound-originals/`, record each prompt in `docs/ASSETS.md`. Never print or store the key. If a call returns 401/403 the key is missing in that environment: use request_credential.
 2. More cars in the Meshy style (sedan, sports, supercar, police): prompt template is in `docs/ART.md`.
 3. Playtest round: the owner plays, sends notes, we fix one by one; balance pass.
 4. Later: main menu with Continue, daily missions, police-career shift, boss at rank 30, multiplayer ideas.
