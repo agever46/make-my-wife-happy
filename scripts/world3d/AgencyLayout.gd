@@ -32,8 +32,8 @@ const PARTITIONS := [
 ]
 ## intel = which file the server holds (memo / photos / blackfile).
 const STATIONS := [
-	{"id": &"vault_door", "model": "Interact_VaultDoor", "cell": Vector2(6.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 90.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
-	{"id": &"vault_door_2", "model": "Interact_VaultDoor", "cell": Vector2(2.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 90.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
+	{"id": &"vault_door", "model": "Interact_VaultDoor", "cell": Vector2(6.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 0.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
+	{"id": &"vault_door_2", "model": "Interact_VaultDoor", "cell": Vector2(2.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 0.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
 	{"id": &"server_1", "intel": &"memo", "model": "Interact_ServerRack", "cell": Vector2(8.0, 0.4), "size": Vector2(1, 1), "rot": 0.0, "height": 2.0, "bubble": 2.8},
 	{"id": &"server_2", "intel": &"memo", "model": "Interact_ServerRack", "cell": Vector2(11.0, 0.4), "size": Vector2(1, 1), "rot": 0.0, "height": 2.0, "bubble": 2.8},
 	{"id": &"server_3", "intel": &"memo", "model": "Interact_ServerRack", "cell": Vector2(4.0, 0.4), "size": Vector2(1, 1), "rot": 0.0, "height": 2.0, "bubble": 2.8},

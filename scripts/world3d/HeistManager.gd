@@ -146,9 +146,11 @@ func _complete(station_id: StringName) -> void:
 			_taken[station_id] = true
 			vault_open = true
 			station.set_solid(false)
-			var tw := station.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(station.visual_root, "scale", Vector3(0.05, 1.0, 1.0), 0.6)
-			tw.tween_callback(func() -> void: station.visual_root.visible = false)
+			# the door slides into the wall: it shrinks along the opening towards its far edge (the door is 3 m long, along z)
+			var tw := station.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_parallel(true)
+			tw.tween_property(station.visual_root, "scale", Vector3(1.0, 1.0, 0.05), 0.6)
+			tw.tween_property(station.visual_root, "position:z", 1.5 * 0.95, 0.6)
+			tw.chain().tween_callback(func() -> void: station.visual_root.visible = false)
 			Sfx.play_random(["vault_open_a", "vault_open_b"], -2.0)
 			EventManager.announcement.emit("The vault is OPEN!")
 			trigger_alarm()

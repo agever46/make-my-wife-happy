@@ -35,8 +35,8 @@ const PARTITIONS := [
 ]
 
 const STATIONS := [
-	{"id": &"vault_door", "model": "Interact_VaultDoor", "cell": Vector2(6.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 90.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
-	{"id": &"vault_door_2", "model": "Interact_VaultDoor", "cell": Vector2(2.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 90.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
+	{"id": &"vault_door", "model": "Interact_VaultDoor", "cell": Vector2(6.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 0.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
+	{"id": &"vault_door_2", "model": "Interact_VaultDoor", "cell": Vector2(2.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 0.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
 	{"id": &"cash_1", "model": "Interact_CashRegister", "cell": Vector2(8, 3), "size": Vector2(1, 1), "rot": 0.0, "height": 1.2, "bubble": 1.9, "loot": 300},
 	{"id": &"cash_2", "model": "Interact_CashRegister", "cell": Vector2(9, 3), "size": Vector2(1, 1), "rot": 0.0, "height": 1.2, "bubble": 1.9, "loot": 300},
 	{"id": &"cash_3", "model": "Interact_CashRegister", "cell": Vector2(10, 3), "size": Vector2(1, 1), "rot": 0.0, "height": 1.2, "bubble": 1.9, "loot": 300},

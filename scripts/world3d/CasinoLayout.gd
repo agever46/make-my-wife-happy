@@ -32,7 +32,7 @@ const PARTITIONS := [
 ]
 
 const STATIONS := [
-	{"id": &"vault_door", "model": "Interact_VaultDoor", "cell": Vector2(6.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 90.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
+	{"id": &"vault_door", "model": "Interact_VaultDoor", "cell": Vector2(6.75, 3.5), "size": Vector2(0.5, 3.0), "rot": 0.0, "height": 2.2, "bubble": 2.7, "zone_margin": 1.3},
 	{"id": &"slot_1", "loot": 400, "model": "Interact_SlotMachine", "cell": Vector2(8.0, 0.4), "size": Vector2(1, 1), "rot": 0.0, "height": 1.8, "bubble": 2.6},
 	{"id": &"slot_2", "loot": 400, "model": "Interact_SlotMachine", "cell": Vector2(9.4, 0.4), "size": Vector2(1, 1), "rot": 0.0, "height": 1.8, "bubble": 2.6},
 	{"id": &"slot_3", "loot": 400, "model": "Interact_SlotMachine", "cell": Vector2(10.8, 0.4), "size": Vector2(1, 1), "rot": 0.0, "height": 1.8, "bubble": 2.6},
