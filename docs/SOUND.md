@@ -17,7 +17,7 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | engine_start | key turn + engine starts (getting in the car) | OS | P2 | MISSING |
 | car_door | door open/close (get in / out) | OS | P2 | MISSING |
 | tire_screech | sharp turns at speed | OS/DY | P2 | MISSING |
-| car_scrape | scraping a wall / hitting a building | OS | P1 | MISSING |
+| car_scrape | scraping a wall / hitting a building; TWO variants (`car_scrape_a`, `car_scrape_b`) played at random | OS | P1 | HAVE (not wired) |
 | car_crash_big | hard impact | OS | P2 | MISSING |
 | car_horn | horn (also for the taxi arriving) | OS | P3 | MISSING |
 | smoke_hiss | damaged car smoking | LP | P3 | MISSING |

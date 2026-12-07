@@ -86,3 +86,5 @@ Round 2b (2026-12-07), owner's verdict: all of round 2 fine EXCEPT: `car_scrape`
 - `helicopter_a` (4 s loop): "Only the isolated sound of helicopter rotor blades chopping the air, a clean steady thump-thump-thump rhythm with a faint turbine hum, no wind, no background noise, no other sounds, dry, seamless loop"
 - `helicopter_b` (4 s loop): "A close hovering helicopter with a clean deep rhythmic whop-whop-whop of the main rotor and a light whine, studio-clean isolated sound effect, no ambience, no wind, no voices, no radio, seamless loop"
 Approved in round 2 (files in `audio/`): engine_die, police_arrive, busted, escaped, police_car_ram, dog_bark.
+
+Round 2c (2026-12-07), owner's verdict: **both scrapes are good -> `audio/car_scrape_a.ogg` and `audio/car_scrape_b.ogg`, to be played alternately / at random (with a little pitch variation) so scraping does not get boring.** The owner changed their mind about the helicopter: the FIRST version (with the surrounding noise) is the one to use -> `audio/helicopter_loop.ogg` restored (same prompt as round 2). `helicopter_a` / `helicopter_b` rejected and removed.
