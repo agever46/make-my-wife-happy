@@ -527,6 +527,7 @@ func take_damage(amount: float, _from_dir: Vector3 = Vector3.ZERO) -> void:
 		return
 	_since_hit = 0.0
 	health = maxf(health - amount, 0.0)
+	Sfx.play("hit_player", -2.0, 0.05)
 	health_changed.emit(health, max_health)
 	# A quick flash of the body so a hit can be seen.
 	_visual.scale = Vector3(1.12, 0.9, 1.12)

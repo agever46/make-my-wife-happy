@@ -170,6 +170,7 @@ func _shoot(to_player: Vector3) -> void:
 	_fire_cd = _stats["fire"] * randf_range(0.9, 1.3)
 	var dir := to_player.normalized().rotated(Vector3.UP, deg_to_rad(randf_range(-7.0, 7.0)))
 	Bullet3D.fire(get_parent(), global_position + dir * 0.6, dir, BULLET_SPEED, _stats["damage"], &"enemy")
+	Sfx.play("shot_enemy", -6.0, 0.06)
 	_visual.scale = Vector3(1.0, 1.0, 0.9)
 
 
@@ -213,6 +214,7 @@ func take_damage(amount: float, _dir: Vector3 = Vector3.ZERO) -> void:
 
 func _knock_out() -> void:
 	ko = true
+	Sfx.play("enemy_knocked_out", -3.0, 0.05)
 	remove_from_group("enemies")
 	collision_layer = 0
 	_bar.visible = false

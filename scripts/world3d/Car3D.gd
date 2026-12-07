@@ -14,6 +14,7 @@ const MAX_REVERSE := 6.0
 const BRAKE := 24.0
 const DRAG := 3.5
 const FIX_TIME := 3.5
+const WORN_CONDITION := 35.0 # below this the engine sounds worn out
 
 var driven := false
 ## Police cars: driven by the Pursuit (ai_throttle / ai_steer), no wear, no breakdowns, their own model.
@@ -35,6 +36,7 @@ var fix_progress := 0.0
 var _model: Node3D
 var _smoke: Array[MeshInstance3D] = []
 var _smoke_time := 0.0
+var _last_scrape_ms := 0
 
 
 func _ready() -> void:
@@ -108,6 +110,9 @@ func _physics_process(delta: float) -> void:
 	if impact > 3.0 and not ai_controlled:
 		_wear(impact * 0.9)
 		hard_hit.emit()
+		if Time.get_ticks_msec() - _last_scrape_ms > 500:
+			_last_scrape_ms = Time.get_ticks_msec()
+			Sfx.play_random(["car_scrape_a", "car_scrape_b"], -2.0, 0.06)
 	if driven and not ai_controlled and absf(speed) > 0.5:
 		_wear(absf(speed) * delta * 0.012 * (1.6 - reliability))
 		_maybe_break(delta)
@@ -115,6 +120,16 @@ func _physics_process(delta: float) -> void:
 	_model.rotation.z = lerpf(_model.rotation.z, -steer * 0.05 * grip, 1.0 - exp(-8.0 * delta))
 	_model.rotation.x = lerpf(_model.rotation.x, -clampf(throttle, -1.0, 1.0) * 0.02, 1.0 - exp(-8.0 * delta))
 	_update_smoke(delta)
+	_update_engine_sound()
+
+
+## The engine you are driving: the pitch and volume follow the speed; a worn-out car sounds worn. Silent when it is dead or not yours.
+func _update_engine_sound() -> void:
+	if not driven or ai_controlled or broken or not GameManager.is_playing() or get_tree().paused:
+		return
+	var ratio := clampf(absf(speed) / maxf(max_speed, 1.0), 0.0, 1.0)
+	var id := "engine_worn" if condition < WORN_CONDITION else "engine_idle"
+	Sfx.set_loop("engine", id, lerpf(-15.0, -8.0, ratio), lerpf(0.85, 1.7, ratio))
 
 
 func _wear(amount: float) -> void:
@@ -132,6 +147,7 @@ func _maybe_break(delta: float) -> void:
 	if randf() < per_second * delta:
 		broken = true
 		fix_progress = 0.0
+		Sfx.play("engine_die")
 		engine_died.emit()
 
 

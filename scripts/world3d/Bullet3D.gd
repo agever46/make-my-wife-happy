@@ -50,6 +50,8 @@ func _physics_process(delta: float) -> void:
 		var body: Object = hit["collider"]
 		if body != null and body.has_method("take_damage"):
 			body.call("take_damage", damage, velocity.normalized())
+		else:
+			Sfx.play("bullet_hit_wall", -8.0, 0.08)
 		Bullet3D.spark(get_parent(), hit["position"])
 		queue_free()
 		return

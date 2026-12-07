@@ -71,6 +71,7 @@ func _fire() -> void:
 		var spread: float = weapon["spread"]
 		var dir := aim_direction.rotated(Vector3.UP, deg_to_rad(randf_range(-spread, spread)))
 		Bullet3D.fire(player.get_parent(), player.global_position + dir * 0.7, dir, weapon["speed"], weapon["damage"], &"player")
+	Sfx.play("shot_%s" % String(Campaign.equipped), -3.0, 0.04)
 	# A kick.
 	var visual := player.get_node("Visual") as Node3D
 	visual.scale = Vector3(1.0, 1.0, 0.92)

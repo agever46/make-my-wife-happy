@@ -331,14 +331,26 @@ func heated_level(level: StringName) -> Dictionary:
 	return d
 
 
+## The sound of paying (a till) and of being refused (not enough money, not allowed).
+func _paid() -> void:
+	Sfx.play("cash_register", -3.0)
+
+
+func _refused() -> void:
+	Sfx.play("denied", -3.0)
+
+
 # --- camouflage paint ------------------------------------------------------------------------------
 
 func buy_camo() -> String:
 	if camo_cans >= CAMO_MAX_CANS:
+		_refused()
 		return "You cannot carry more than %d cans" % CAMO_MAX_CANS
 	if GameManager.money < CAMO_PRICE:
+		_refused()
 		return "Need $ %d more" % (CAMO_PRICE - GameManager.money)
 	GameManager.add_money(-CAMO_PRICE)
+	_paid()
 	camo_cans += 1
 	save_game()
 	return "Camo spray bought (%d)" % camo_cans
@@ -358,8 +370,10 @@ func wash_car() -> String:
 	if not camo_on:
 		return "Your car is clean"
 	if GameManager.money < WASH_PRICE:
+		_refused()
 		return "Need $ %d more" % (WASH_PRICE - GameManager.money)
 	GameManager.add_money(-WASH_PRICE)
+	_paid()
 	camo_on = false
 	save_game()
 	return "Washed: the original paint is back"
@@ -478,10 +492,13 @@ func buy_property(id: StringName) -> String:
 		return "It is yours already"
 	var price := Properties.price(id)
 	if rank() < Properties.required_rank(id):
+		_refused()
 		return "They only sell this to rank %d and up" % Properties.required_rank(id)
 	if GameManager.money < price:
+		_refused()
 		return "You need $%d for this %s" % [price, Properties.kind_name(id)]
 	GameManager.add_money(-price)
+	_paid()
 	properties.append(id)
 	property_cash[id] = 0.0
 	GameManager.decay_factor = HomeUpgrades.decay_factor()
@@ -497,6 +514,7 @@ func collect_property(id: StringName) -> int:
 		return 0
 	property_cash[id] = float(property_cash[id]) - amount
 	earn_legal(amount)
+	_paid()
 	return amount
 
 
@@ -638,10 +656,13 @@ func buy_home_upgrade(id: StringName) -> String:
 	var u := HomeUpgrades.get_upgrade(id)
 	var blocked := HomeUpgrades.blocked_by(id)
 	if blocked != "":
+		_refused()
 		return "Not yet: " + blocked
 	if GameManager.money < int(u["price"]):
+		_refused()
 		return "You need $%d for that" % int(u["price"])
 	GameManager.add_money(-int(u["price"]))
+	_paid()
 	home_upgrades.append(id)
 	if u.has("rep"):
 		add_rep(int(u["rep"]))
@@ -734,8 +755,10 @@ func buy_gift(id: StringName) -> bool:
 	for demand in DEMANDS:
 		if demand["id"] == id:
 			if gifts.has(id) or GameManager.money < int(demand["price"]):
+				_refused()
 				return false
 			GameManager.add_money(-int(demand["price"]))
+			_paid()
 			gifts.append(id)
 			inventory_changed.emit()
 			demand_changed.emit(current())
@@ -828,8 +851,10 @@ func owns(weapon: StringName) -> bool:
 func buy_weapon(weapon: StringName) -> bool:
 	var price := int(Weapons.get_def(weapon)["price"])
 	if owns(weapon) or GameManager.money < price:
+		_refused()
 		return false
 	GameManager.add_money(-price)
+	_paid()
 	owned.append(weapon)
 	equipped = weapon
 	inventory_changed.emit()
@@ -838,8 +863,10 @@ func buy_weapon(weapon: StringName) -> bool:
 
 func buy_vest() -> bool:
 	if has_vest or GameManager.money < Weapons.VEST_PRICE:
+		_refused()
 		return false
 	GameManager.add_money(-Weapons.VEST_PRICE)
+	_paid()
 	has_vest = true
 	inventory_changed.emit()
 	return true
@@ -847,6 +874,8 @@ func buy_vest() -> bool:
 
 func equip(weapon: StringName) -> void:
 	if owns(weapon):
+		if weapon != equipped:
+			Sfx.play("weapon_switch", -4.0)
 		equipped = weapon
 		inventory_changed.emit()
 
@@ -1011,8 +1040,10 @@ func upgrade_price(kind: StringName) -> int:
 func buy_upgrade(kind: StringName) -> bool:
 	var price := upgrade_price(kind)
 	if price < 0 or GameManager.money < price:
+		_refused()
 		return false
 	GameManager.add_money(-price)
+	_paid()
 	if not car_upgrades.has(car_model):
 		car_upgrades[car_model] = {}
 	car_upgrades[car_model][kind] = car_level(kind) + 1
@@ -1027,8 +1058,10 @@ func repair_cost() -> int:
 func repair_car() -> bool:
 	var cost := repair_cost()
 	if cost <= 0 or GameManager.money < cost:
+		_refused()
 		return false
 	GameManager.add_money(-cost)
+	_paid()
 	set_car_cond(100.0)
 	inventory_changed.emit()
 	return true
@@ -1042,8 +1075,10 @@ func buy_or_select_car(id: StringName) -> String:
 		return "switched"
 	var price := int(Cars.MODELS[id]["price"])
 	if GameManager.money < price:
+		_refused()
 		return ""
 	GameManager.add_money(-price)
+	_paid()
 	cars_owned.append(id)
 	car_model = id
 	inventory_changed.emit()

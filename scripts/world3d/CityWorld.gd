@@ -382,6 +382,8 @@ func _check_doors(delta: float) -> void:
 	if at != _door_target:
 		_door_target = at
 		_door_timer = 0.0
+		if at != &"" and _door_is_shut(at):
+			Sfx.play("denied", -4.0) # stepping up to a door that will not open
 	if at == &"":
 		return
 	if at == &"police":
@@ -424,6 +426,13 @@ func _check_doors(delta: float) -> void:
 			Campaign.end_pursuit(true) # safe at home: the loot is yours
 		Campaign.enter_building(at)
 		set_physics_process(false)
+
+
+func _door_is_shut(id: StringName) -> bool:
+	var b: Dictionary = BUILDINGS[id]
+	if b.has("closed") and String(b["closed"]) != "":
+		return true
+	return b.has("title") and Campaign.DESTINATIONS.has(id) and not Campaign.destination_unlocked_for_door(id)
 
 
 ## The costume shop: stay at the door and pay, and you walk out looking like somebody else.
@@ -883,12 +892,14 @@ func _on_lost_them() -> void:
 		_leave_hide()
 	_apply_look()
 	EventManager.announcement.emit("You lost them!  The loot is yours")
+	Sfx.play("escaped", -2.0)
 	pursuit.cleanup()
 	Campaign.end_pursuit(true)
 
 
 func _on_busted() -> void:
 	EventManager.announcement.emit("BUSTED!  They got you")
+	Sfx.play("busted", -2.0)
 	set_physics_process(false)
 	await get_tree().create_timer(1.6).timeout
 	pursuit.cleanup()

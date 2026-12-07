@@ -47,6 +47,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not alarm or finished or not GameManager.is_playing():
 		return
+	Sfx.set_loop("alarm", "alarm_loop", -12.0) # the bank alarm rings until the heist is over
 	police_timer -= delta
 	if police_timer <= 0.0:
 		police_timer = diff["wave_interval"]
@@ -132,6 +133,7 @@ func busted() -> void:
 	if finished:
 		return
 	finished = true
+	Sfx.play("busted", -2.0)
 	EventManager.announcement.emit("BUSTED!")
 	await get_tree().create_timer(1.8).timeout
 	Campaign.finish_heist(false, 0)
@@ -147,11 +149,13 @@ func _complete(station_id: StringName) -> void:
 			var tw := station.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(station.visual_root, "scale", Vector3(0.05, 1.0, 1.0), 0.6)
 			tw.tween_callback(func() -> void: station.visual_root.visible = false)
+			Sfx.play_random(["vault_open_a", "vault_open_b"], -2.0)
 			EventManager.announcement.emit("The vault is OPEN!")
 			trigger_alarm()
 		"register", "vault_cash":
 			var amount: int = station.def.get("loot", REGISTER_LOOT if _kind(station_id) == "register" else VAULT_LOOT)
 			_taken[station_id] = true
+			Sfx.play("loot_pickup", -3.0, 0.05)
 			add_cash(amount)
 			if world != null:
 				world.popup("+$ %d" % amount, station.global_position + Vector3(0, 1.6, 0), Color(0.4, 1.0, 0.5))
@@ -160,6 +164,7 @@ func _complete(station_id: StringName) -> void:
 		"server":
 			var id: StringName = station.def["intel"]
 			_taken[station_id] = true
+			Sfx.play("loot_pickup", -3.0, 0.05)
 			intel_loot[id] = int(intel_loot.get(id, 0)) + 1
 			var count := 0
 			var value := 0
@@ -171,6 +176,7 @@ func _complete(station_id: StringName) -> void:
 				world.popup("FILE COPIED: %s" % Campaign.INTEL[id]["name"], station.global_position + Vector3(0, 2.4, 0), Color(0.5, 0.9, 1.0))
 		"escape":
 			finished = true
+			Sfx.play("car_escape_a", -2.0)
 			EventManager.announcement.emit("ESCAPED with $ %d%s!" % [loot, (" + files" if not intel_loot.is_empty() else "")])
 			await get_tree().create_timer(1.3).timeout
 			Campaign.finish_heist(true, loot, intel_loot, alarm)

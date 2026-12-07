@@ -8,6 +8,7 @@ const WARN_RATIO := 0.25        # below this share of the Wife-O-Meter the warni
 const WARN_EVERY := 3.0         # seconds between warning pulses
 const MAX_VOICES := 12
 const MUSIC_DB := -16.0         # the background music sits well under the effects
+const LOOP_TTL := 0.2           # a dynamic loop stops this long after the last set_loop() call (so a freed scene never leaves it running)
 
 var _cache := {}
 var _voices: Array[AudioStreamPlayer] = []
@@ -16,6 +17,8 @@ var _music: AudioStreamPlayer
 var _music_tween: Tween
 var _workers := {}              # player instance id -> true while that player works at a station
 var _warn_clock := 0.0
+var _loops := {}                # dynamic loops: channel -> {"player": AudioStreamPlayer, "id": String, "ttl": float}
+var _loop_cache := {}           # id -> a looping copy of the stream
 
 
 func _ready() -> void:
@@ -63,6 +66,60 @@ func play(id: String, volume_db: float = 0.0, pitch_jitter: float = 0.0) -> void
 	voice.volume_db = volume_db
 	voice.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	voice.play()
+
+
+## One of several variants at random (car_scrape_a / car_scrape_b, vault_open_a / vault_open_b).
+func play_random(ids: Array, volume_db: float = 0.0, pitch_jitter: float = 0.0) -> void:
+	if ids.is_empty():
+		return
+	play(String(ids.pick_random()), volume_db, pitch_jitter)
+
+
+## A dynamic loop (engine, siren, helicopter, alarm). The owner calls this EVERY frame while the sound should be heard, with the
+## volume and pitch it wants right now; when the calls stop (the car is left, the scene is freed) the loop stops by itself.
+func set_loop(channel: String, id: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	var entry: Dictionary = _loops.get(channel, {})
+	if entry.is_empty():
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		entry = {"player": player, "id": "", "ttl": 0.0}
+		_loops[channel] = entry
+	var player: AudioStreamPlayer = entry["player"]
+	entry["ttl"] = LOOP_TTL
+	if entry["id"] != id or not player.playing:
+		var stream := _loop_stream(id)
+		if stream == null:
+			return
+		entry["id"] = id
+		player.stream = stream
+		player.play()
+	player.volume_db = volume_db
+	player.pitch_scale = maxf(pitch, 0.05)
+
+
+func stop_loop(channel: String) -> void:
+	if _loops.has(channel):
+		(_loops[channel]["player"] as AudioStreamPlayer).stop()
+		_loops[channel]["ttl"] = 0.0
+
+
+func _process(delta: float) -> void:
+	for channel in _loops:
+		var entry: Dictionary = _loops[channel]
+		if entry["ttl"] > 0.0:
+			entry["ttl"] -= delta
+			if entry["ttl"] <= 0.0:
+				(entry["player"] as AudioStreamPlayer).stop()
+
+
+func _loop_stream(id: String) -> AudioStream:
+	if not _loop_cache.has(id):
+		var stream := _stream(id)
+		if stream != null and "loop" in stream:
+			stream = stream.duplicate()
+			stream.loop = true
+		_loop_cache[id] = stream
+	return _loop_cache[id]
 
 
 ## The background music (audio/music_day.ogg), looped; it starts with the day and fades out when the day ends.

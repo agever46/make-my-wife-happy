@@ -58,6 +58,7 @@ var _next_reinforce := REINFORCE_EVERY
 var _stuck := {} # car -> seconds
 var _flash := 0.0
 var _done := false
+var _last_ram_ms := 0
 
 
 func setup(city_world: CityWorld, level: StringName) -> void:
@@ -74,6 +75,7 @@ func setup(city_world: CityWorld, level: StringName) -> void:
 		_specials.append([28.0, "tank"])
 	_spawn_timer = GRACE
 	known_pos = city.player.global_position
+	Sfx.play("police_arrive", -2.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -90,6 +92,7 @@ func _physics_process(delta: float) -> void:
 			nearest = minf(nearest, _flat_dist(car.global_position, target))
 	if heli != null:
 		nearest = minf(nearest, _flat_dist(heli.global_position, target))
+	_update_siren(_nearest_car_distance(target))
 	# Officers on foot: released from the cars when you are out of your car.
 	_release_foot(delta)
 	var foot_sees := false
@@ -98,6 +101,11 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(u):
 			continue
 		u.sense(target, hiding)
+		if u.has_dog:
+			var barking: bool = u.sniffing or u.sees_player
+			if barking and not u.get_meta("barked", false):
+				Sfx.play("dog_bark", -3.0, 0.05)
+			u.set_meta("barked", barking)
 		nearest = minf(nearest, u.distance_to(target))
 		foot_sees = foot_sees or u.sees_player
 		if hiding:
@@ -177,6 +185,14 @@ func _physics_process(delta: float) -> void:
 		hidden_time = 0.0
 
 
+## The siren is louder and a little higher the closer the nearest police car is (silent beyond 80 m).
+func _update_siren(car_distance: float) -> void:
+	if car_distance > 80.0:
+		return
+	var closeness := 1.0 - clampf(car_distance / 80.0, 0.0, 1.0)
+	Sfx.set_loop("siren", "siren_near", lerpf(-30.0, -6.0, closeness * closeness), lerpf(0.92, 1.12, closeness))
+
+
 func _process(delta: float) -> void:
 	# Flashing lights, red and blue in turn.
 	_flash += delta * 8.0
@@ -211,6 +227,8 @@ func _update_specials(delta: float) -> void:
 				heli.queue_free()
 				heli = null
 				return
+		var heli_d := _flat_dist(heli.global_position, city.player.global_position)
+		Sfx.set_loop("heli", "helicopter_loop", lerpf(-5.0, -24.0, clampf(heli_d / 70.0, 0.0, 1.0)), 1.0)
 		var to := goal - heli.global_position
 		if to.length() > 0.5:
 			heli.global_position += to.normalized() * minf(HELI_SPEED * delta, to.length())
@@ -327,6 +345,8 @@ func _release_foot(delta: float) -> void:
 	cop.setup(city, diff, dog, from.global_position + Vector3(1.5, 0.0, 0.0))
 	foot.append(cop)
 	_foot_released += 1
+	if dog:
+		Sfx.play("dog_bark", -3.0, 0.05)
 	EventManager.announcement.emit("An officer with a DOG is after you!" if dog else "An officer is on foot after you!")
 
 
@@ -462,6 +482,9 @@ func _ram(car: Car3D) -> void:
 		if city.driving:
 			mine.speed *= 0.93
 			mine._wear(0.6)
+			if Time.get_ticks_msec() - _last_ram_ms > 700:
+				_last_ram_ms = Time.get_ticks_msec()
+				Sfx.play("police_car_ram", -3.0, 0.05)
 		car.speed *= 0.85
 
 
