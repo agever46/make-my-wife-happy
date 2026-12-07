@@ -116,3 +116,19 @@ Round 3c (2026-12-07), owner's verdict: both `vault_open_a` and `vault_open_b` a
 - `car_escape_b` (2.5 s): "A beat-up old family car tearing off: chirping wheelspin, a rattly little engine climbing in pitch, then driving away and fading out, cartoony casual game sound effect, no voices"
 Owner's final pick: `car_escape_a` (it plays when you escape a heist in your car). `car_escape_b` and `van_escape_a/b` were deleted.
 Round 3 sounds the owner did not comment on (shotgun, smg, rifle, enemy shot, hit, knockout, loot pickup, reload, weapon switch, bullet hit wall) are assumed OK until said otherwise.
+
+Round 4 (2026-12-07, ElevenLabs `eleven_text_to_sound_v2`, prompt_influence 0.5, leading silence trimmed, not wired yet, waiting for the owner's verdict). Loops were generated with `"loop": true`:
+| id | length | prompt |
+|---|---|---|
+| `city_ambience` (loop) | 12 s | "Calm city street ambience: distant traffic hum, a few faint car horns far away, birds chirping, a light breeze, no voices, no music, seamless loop, casual game ambience" |
+| `engine_drive` (loop) | 5 s | "A small old car engine driving at a steady medium speed, a rattly four cylinder engine humming under load, seamless loop, no tyre noise, casual game sound effect" |
+| `door_enter` | 1.5 s | "A building door opening with a short little bell chime and then closing softly behind you, cartoony casual game sound effect" |
+| `door_locked` | 1.2 s | "A locked door handle rattling twice then a dull thud, a closed door that will not open, cartoony casual game sound effect" |
+| `hide_rustle` | 1.5 s | "A person quickly diving into a leafy bush: rustling leaves and branches shaking then settling, cartoony casual game sound effect" |
+| `dumpster_lid` | 1.8 s | "A metal dumpster lid lifting with a creak and then clanging shut over someone hiding inside, cartoony casual game sound effect" |
+| `buy` | 1.2 s | "A cheerful purchase confirmation: a bright sparkly chime with a couple of coins clinking, short and happy, no cash register, cartoony casual game sound effect" |
+| `property_bought` | 3 s | "A triumphant short fanfare with sparkles and a jingle of house keys for buying a new property, bright brass and chimes, no voices, cartoony casual game sound effect" |
+| `rank_up` | 2.5 s | "A rising level-up fanfare: ascending glittering notes ending in a bright shiny chord, no voices, cartoony casual game sound effect" |
+| `thief_raid_success` (thieves robbed you) | 3 s | "Burglars sneaking into a house and grabbing a loot bag: a window creak, hurried tiptoeing footsteps, a jingling sack and a sneaky little getaway sting, cartoony casual game sound effect" |
+| `thief_raid_fail` (thieves stopped) | 3 s | "A home alarm blaring while a guard dog barks angrily and burglars run away yelping in panic, cartoony casual game sound effect" |
+| `wife_gift` | 3 s | "A big happy surprise moment: sparkling harp glissando, twinkling chimes and a warm joyful chord, no voices, cartoony casual game sound effect" |

@@ -8,7 +8,7 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | id | what | type | prio | status |
 |---|---|---|---|---|
 | engine_idle | engine ticking over (healthy car) | LP | P1 | HAVE (not wired) |
-| engine_drive | engine under load; pitch + volume follow the speed | DY | P1 | MISSING |
+| engine_drive | engine under load; pitch + volume follow the speed (`audio/engine_drive.ogg`, round 4) | DY | P1 | HAVE (not wired, candidate) |
 | motorcycle_idle | idle of a big motorcycle, for the future motorcycles (sound exists: `audio/motorcycle_idle.ogg`) | LP | P3 | HAVE (not wired) |
 | boat_engine_idle | boat engine for the yacht / marina; sound exists: `audio/boat_engine_idle.ogg` | LP | P3 | HAVE (not wired) |
 | engine_worn | engine about to break (low car condition), loop; sound exists: `audio/engine_worn.ogg` | LP | P2 | HAVE (not wired) |
@@ -59,10 +59,10 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 |---|---|---|---|---|
 | step_wood | footstep indoors | OS | - | HAVE |
 | step_pavement / step_grass | outdoor steps | OS | P2 | MISSING |
-| city_ambience | distant traffic, birds (loop under everything) | LP | P1 | MISSING |
-| door_enter / door_locked | going into a building; the "closed" thud | OS | P1 | MISSING |
+| city_ambience | distant traffic, birds (loop under everything) | LP | P1 | HAVE (not wired, candidate) |
+| door_enter / door_locked | going into a building; the "closed" thud | OS | P1 | HAVE (not wired, candidates) |
 | pedestrian_oof | you hit a pedestrian ("OOF!") | OS | P2 | MISSING |
-| hide_rustle / dumpster_lid | bush and dumpster hiding | OS | P1 | MISSING |
+| hide_rustle / dumpster_lid | bush and dumpster hiding | OS | P1 | HAVE (not wired, candidates) |
 | found_in_hiding | cop finds you | OS | P2 | MISSING |
 | costume_change / clothes_change | costume shop, Fashion House | OS | P2 | MISSING |
 | phone_open / phone_tap / taxi_arrive | phone and taxi | OS | P3 | MISSING |
@@ -73,16 +73,16 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | id | what | type | prio | status |
 |---|---|---|---|---|
 | coin | money received | OS | - | HAVE |
-| buy | purchase ok | OS | P1 | MISSING |
+| buy | purchase ok | OS | P1 | HAVE (not wired, candidate) |
 | denied | "not allowed / impossible" (not enough money, locked door...); sound exists: `audio/denied.ogg` | OS | P1 | HAVE (not wired) |
 | cash_register | shops, tills, property income | OS | P2 | MISSING |
-| property_bought / rank_up | big sting: new property, new reputation rank | OS | P1 | MISSING |
+| property_bought / rank_up | big sting: new property, new reputation rank | OS | P1 | HAVE (not wired, candidates) |
 | upgrade_bought | home upgrade built (hammer + chime) | OS | P2 | MISSING |
-| thief_raid_success / thief_raid_fail | thieves rob your home / are stopped (alarm, dog bark) | OS | P1 | MISSING |
+| thief_raid_success / thief_raid_fail | thieves rob your home / are stopped (alarm, dog bark) | OS | P1 | HAVE (not wired, candidates) |
 | tribute_paid / tax_taken | family collects | OS | P3 | MISSING |
 | pickup, drop, work_loop, step_done, ui_click | home chores | OS/LP | - | HAVE |
 | quest_new, quest_complete, quest_failed, wife_happy, wife_angry, meter_warning | home quests and wife | OS | - | HAVE |
-| wife_gift | she receives the gift (big happy) | OS | P1 | MISSING |
+| wife_gift | she receives the gift (big happy) | OS | P1 | HAVE (not wired, candidate) |
 | dog_bark_home | the yard dog | OS | P3 | MISSING |
 
 ## 6. Menus and music
