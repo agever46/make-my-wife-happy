@@ -51,7 +51,7 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | alarm_loop | bank alarm bell (starts when you fire or open the vault) | LP | P1 | MISSING |
 | vault_open_a + vault_open_b | steel vault door (random one each time) | ElevenLabs | P2 | HAVE (approved) |
 | loot_pickup | cash grab / rustle | OS | P1 | MISSING |
-| heist_escape (car_escape_a/b or van_escape_a/b) | getaway in your own car: tyres + engine | ElevenLabs | P2 | HAVE (owner picks the variant) |
+| car_escape_a | escaping a heist in your own car: tyres + engine | ElevenLabs | P2 | HAVE (approved) |
 | glass_break | window / display case | OS | P3 | MISSING |
 
 ## 4. Walking, the city, people

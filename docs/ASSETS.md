@@ -114,5 +114,5 @@ Round 3b (2026-12-07), owner's verdict: `vault_open` sounded like a wooden safe 
 Round 3c (2026-12-07), owner's verdict: both `vault_open_a` and `vault_open_b` are good (keep both, play a random one each time); the van escape is good too, but the getaway vehicle in heists is now the player's own car (no more van), so car versions were generated for comparison (not wired yet, leading silence trimmed):
 - `car_escape_a` (2.5 s): "A small old car accelerating away fast from standstill: engine revving up hard with a tyre screech and a short skid, then the engine fading into the distance, no door sounds, cartoony casual game sound effect, no voices"
 - `car_escape_b` (2.5 s): "A beat-up old family car tearing off: chirping wheelspin, a rattly little engine climbing in pitch, then driving away and fading out, cartoony casual game sound effect, no voices"
-The owner picks between `van_escape_a/b` (approved, but they say van/diesel) and `car_escape_a/b`; the losers get deleted.
+Owner's final pick: `car_escape_a` (it plays when you escape a heist in your car). `car_escape_b` and `van_escape_a/b` were deleted.
 Round 3 sounds the owner did not comment on (shotgun, smg, rifle, enemy shot, hit, knockout, loot pickup, reload, weapon switch, bullet hit wall) are assumed OK until said otherwise.
