@@ -36,8 +36,6 @@ var _phase := 0.0
 var _strafe := 1.0
 var _strafe_time := 0.0
 var _bar: MeshInstance3D
-var _last_shout_ms := -10000
-static var _last_any_shout_ms := -10000
 const HURT_SOUNDS := ["enemy_hurt_1", "enemy_hurt_2", "enemy_hurt_3", "enemy_hurt_4"]
 var _bar_mat: ShaderMaterial
 var _stars: Node3D
@@ -206,7 +204,6 @@ func take_damage(amount: float, _dir: Vector3 = Vector3.ZERO) -> void:
 		return
 	health -= amount
 	alerted = true
-	_shout()
 	_bar.visible = true
 	_bar_mat.set_shader_parameter("progress", clampf(health / max_health, 0.0, 1.0))
 	_visual.scale = Vector3(1.15, 0.88, 1.15)
@@ -216,19 +213,10 @@ func take_damage(amount: float, _dir: Vector3 = Vector3.ZERO) -> void:
 		_knock_out()
 
 
-## A cry of pain, one of four at random (never the same twice in a row); not on every bullet of a burst.
-func _shout() -> void:
-	var now := Time.get_ticks_msec()
-	if now - _last_shout_ms < 700 or now - _last_any_shout_ms < 150:
-		return
-	_last_shout_ms = now
-	_last_any_shout_ms = now
-	Sfx.play_random(HURT_SOUNDS, -3.0, 0.04)
-
-
 func _knock_out() -> void:
 	ko = true
-	Sfx.play("enemy_knocked_out", -3.0, 0.05)
+	# one cry of pain, only when he goes down (not on every bullet): one of four, never the same twice in a row
+	Sfx.play_random(HURT_SOUNDS, -3.0, 0.04)
 	remove_from_group("enemies")
 	collision_layer = 0
 	_bar.visible = false

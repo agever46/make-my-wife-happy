@@ -47,8 +47,7 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | reload / dry_fire / weapon_switch | gun handling | OS | P2 | HAVE reload + weapon_switch; weapon_switch wired, reload NOT wired (there is no reload in the game yet), dry_fire MISSING |
 | bullet_hit_wall | impact on cover | OS | P2 | HAVE, wired |
 | hit_player | you are hit (cartoon "oof") | OS | P1 | HAVE, wired |
-| enemy_knocked_out | cartoon bonk + stars | OS | P1 | HAVE, wired |
-| enemy_hurt_1..4 | a guard / police officer is hit: cry of pain, 4 variants at random (owner-provided) | OS | P1 | HAVE, wired |
+| enemy_hurt_1..4 | a guard / police officer GOES DOWN (knocked out): cry of pain, 4 variants at random, never the same twice in a row (owner-provided). Not played on every bullet. Replaces the old enemy_knocked_out bonk | OS | P1 | HAVE, wired |
 | alarm_loop | bank alarm bell (starts when you fire or open the vault) | LP | P1 | HAVE, wired: rings from the first shot or the open vault until the heist ends |
 | vault_open_a + vault_open_b | steel vault door (random one each time) | ElevenLabs | P2 | HAVE, wired (random one each time) |
 | loot_pickup | cash grab / rustle | OS | P1 | HAVE, wired: register, vault cash and a copied file |
