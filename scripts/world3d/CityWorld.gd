@@ -137,6 +137,7 @@ var pursuit: Pursuit
 var _wanted_label: Label
 var _wanted_bar: ProgressBar
 var _solid: Array[Rect2] = []
+var _street_pts: Array[Vector3] = []
 var phone: PhoneUI
 var _menu_open := false
 var _signs := {}
@@ -1068,6 +1069,51 @@ func blocked_for_foot(p: Vector2, radius: float) -> bool:
 		if r.grow(radius).has_point(p):
 			return true
 	return false
+
+
+## A free place on a street where chasers (police cars, goons on foot) can appear: at least `min_d` m from `from` (so they
+## come out of sight) and, if there is such a place, at most `max_d` m (so they arrive soon). Cars are tested against the real
+## colliders (a random filler building can overlap the end of a street), people against the solid rectangles.
+func pick_spawn_spot(from: Vector3, min_d: float, max_d: float, for_car: bool) -> Vector3:
+	var near: Array[Vector3] = []
+	var far: Array[Vector3] = []
+	for p in _street_points():
+		var d := Vector2(p.x - from.x, p.z - from.z).length()
+		if d < min_d or not _spawn_free(p, for_car):
+			continue
+		if d <= max_d:
+			near.append(p)
+		else:
+			far.append(p)
+	if not near.is_empty():
+		return near.pick_random()
+	if not far.is_empty():
+		far.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x - from.x, a.z - from.z).length() < Vector2(b.x - from.x, b.z - from.z).length())
+		return far[0]
+	return Vector3(2.0, 0.0, float(ROADS_H[0]))
+
+
+func _street_points() -> Array[Vector3]:
+	if _street_pts.is_empty():
+		for hz: float in ROADS_H:
+			for x in range(4, int(SIZE.x) - 3, 6):
+				_street_pts.append(Vector3(float(x), 0.0, hz))
+		for vx: float in ROADS_V:
+			for z in range(5, int(SIZE.y) - 4, 6):
+				_street_pts.append(Vector3(vx, 0.0, float(z)))
+	return _street_pts
+
+
+func _spawn_free(p: Vector3, for_car: bool) -> bool:
+	if not for_car:
+		return not blocked_for_foot(Vector2(p.x, p.z), 0.6)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(3.2, 1.4, 3.2)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, p + Vector3(0.0, 0.9, 0.0))
+	query.collision_mask = 2 # the world (buildings, props)
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _on_v_road(x: float, margin: float) -> bool:

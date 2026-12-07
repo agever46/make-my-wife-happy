@@ -18,7 +18,7 @@ Notices you at rank 8 (a letter), and each stage adds:
 2. (rank 14) 35% chance to wreck your car (-35% condition) whenever you step out into the street; tax 15%.
 3. (rank 20) tips off the police (they arrive 40% earlier and one more officer wave) and goons in black suits ambush you in the city (40% of the time, 2 goons); tax 20%.
 4. (rank 26) war: goons every time (3), tax 25%.
-- **Goons** (`Ambush.gd`): not police. They are slower than you on foot. If they touch you they beat you up (you lose 20% cash, she is upset). Escape: be more than 45 m away for 8 s, or go inside.
+- **Goons** (`Ambush.gd`): not police. They are slower than you on foot. If they touch you they beat you up (you lose 20% cash, she is upset). They appear on a free street 35-65 m away (out of sight), walk along the streets when a building is in the way, and every 3 s learn roughly where you are (unless you hide). They never give up in the first 20 s. Escape: be more than 45 m away for 8 s, or go inside. They show on the minimap as black dots with a white ring.
 - **Tribute** (phone, key 3): $500 / 1,200 / 2,500 / 4,500 keeps the family quiet for 8 minutes (no tax, no sabotage, no tip-offs, no goons).
 - Not built: a boss fight at rank 30, hits on your properties, and allied families.
 

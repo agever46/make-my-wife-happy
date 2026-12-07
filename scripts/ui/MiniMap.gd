@@ -49,6 +49,7 @@ func _draw() -> void:
 	if world.ambush != null and world.ambush.is_active():
 		for g in world.ambush.goons:
 			if is_instance_valid(g):
+				draw_circle(_p(Vector2(g.global_position.x, g.global_position.z)), 5.0, Color.WHITE)
 				draw_circle(_p(Vector2(g.global_position.x, g.global_position.z)), 3.5, Color(0.1, 0.1, 0.12))
 				draw_arc(_p(Vector2(g.global_position.x, g.global_position.z)), 5.0, 0.0, TAU, 12, Color(0.8, 0.2, 0.9), 1.5)
 	# police cars: flashing red / blue dots

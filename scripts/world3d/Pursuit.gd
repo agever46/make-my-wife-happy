@@ -11,6 +11,9 @@ signal found # they found you in your hiding place
 
 const LANE_HALF := 3.2
 const GRACE := 2.5 # seconds before the first car shows up
+const SPAWN_MIN := 45.0 # a police car appears on a free street at least this far from you (out of sight) ...
+const SPAWN_MAX := 95.0 # ... and if possible not farther than this, so it arrives within a few seconds
+const WEDGED_TIME := 5.0 # a car that cannot move for this long appears again on a free street
 const CAUGHT_RANGE := 4.0
 const CAUGHT_TIME := 3.0
 const LOST_RANGE := 40.0
@@ -56,6 +59,7 @@ var _to_spawn := 0
 var _spawn_timer := 0.0
 var _next_reinforce := REINFORCE_EVERY
 var _stuck := {} # car -> seconds
+var _wedged := {} # car -> seconds without getting anywhere (see WEDGED_TIME)
 var _flash := 0.0
 var _done := false
 var _last_ram_ms := 0
@@ -370,16 +374,7 @@ func _spawn(delta: float) -> void:
 	_spawn_timer = 1.6
 	_to_spawn -= 1
 	var target := city.player.global_position
-	# at the end of a street, as far away from you as possible
-	var spots: Array[Vector3] = []
-	for hz: float in CityWorld.ROADS_H:
-		spots.append(Vector3(2.0, 0.0, hz))
-		spots.append(Vector3(CityWorld.SIZE.x - 2.0, 0.0, hz))
-	for vx: float in CityWorld.ROADS_V:
-		spots.append(Vector3(vx, 0.0, 3.0))
-		spots.append(Vector3(vx, 0.0, CityWorld.SIZE.y - 3.0))
-	spots.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _flat_dist(a, target) > _flat_dist(b, target))
-	var spot: Vector3 = spots[randi() % 4] # one of the four farthest
+	var spot := city.pick_spawn_spot(target, SPAWN_MIN, SPAWN_MAX, true) # a free street, out of sight
 	var car := Car3D.new()
 	car.ai_controlled = true
 	car.model_name = "Car_police"
@@ -397,7 +392,7 @@ func _spawn(delta: float) -> void:
 
 ## Which road lines a point is on: "H0" / "H1" (streets along x), "V0".."V3" (streets along z).
 ## A point that is on no road gets the nearest street of each direction (for the player, who walks off the roads).
-func _lines(p: Vector3, nearest_if_none := false) -> Array[String]:
+static func _lines(p: Vector3, nearest_if_none := false) -> Array[String]:
 	var out: Array[String] = []
 	for i in CityWorld.ROADS_H.size():
 		if absf(p.z - float(CityWorld.ROADS_H[i])) < LANE_HALF:
@@ -411,7 +406,7 @@ func _lines(p: Vector3, nearest_if_none := false) -> Array[String]:
 	return out
 
 
-func _nearest_index(values: Array, v: float) -> int:
+static func _nearest_index(values: Array, v: float) -> int:
 	var best := 0
 	for i in values.size():
 		if absf(float(values[i]) - v) < absf(float(values[best]) - v):
@@ -419,7 +414,12 @@ func _nearest_index(values: Array, v: float) -> int:
 	return best
 
 
-func _waypoint(car: Vector3, player: Vector3) -> Vector3:
+## Where to head next to get from `car` to `player` along the streets (also used by the goons on foot).
+static func street_waypoint(car: Vector3, player: Vector3) -> Vector3:
+	return _waypoint(car, player)
+
+
+static func _waypoint(car: Vector3, player: Vector3) -> Vector3:
 	var cl := _lines(car)
 	var pl := _lines(player, true)
 	for line in cl:
@@ -455,11 +455,25 @@ func _drive(car: Car3D, player: Vector3, delta: float) -> void:
 	var wanted_yaw := atan2(to.x, to.z)
 	var diff_angle := wrapf(wanted_yaw - car.rotation.y, -PI, PI)
 	var stuck: float = _stuck.get(car, 0.0)
+	var wedged: float = _wedged.get(car, 0.0)
 	if absf(car.speed) < 1.0 and to.length() > 5.0:
 		stuck += delta
+		wedged += delta
 	else:
 		stuck = maxf(stuck - delta, 0.0)
+		wedged = maxf(wedged - delta * 2.0, 0.0)
 	_stuck[car] = stuck
+	_wedged[car] = wedged
+	if wedged > WEDGED_TIME:
+		# wedged for good (a corner, a prop): the car appears again on a free street, so the chase never silently dies
+		_wedged[car] = 0.0
+		_stuck[car] = 0.0
+		var here := city.player.global_position
+		var spot := city.pick_spawn_spot(here, SPAWN_MIN, SPAWN_MAX, true)
+		car.global_position = spot
+		car.rotation.y = atan2(here.x - spot.x, here.z - spot.z)
+		car.speed = 0.0
+		return
 	if stuck > 1.2:
 		# unstuck: back up while turning the other way
 		car.ai_throttle = -1.0
