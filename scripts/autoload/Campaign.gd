@@ -4,7 +4,7 @@ extends Node
 ## The wife wants expensive things, one after another. You earn the money by robbing the bank (heist scene),
 ## come home and pay her. Spend a gift on her and she is happy for a while; make her happy with all of them and you win.
 ## Hub stations: `wife` (pay for the current wish) and `car` (drive off to rob the bank).
-## During a heist the active HeistManager answers for its own stations (loot, vault, getaway van).
+## During a heist the active HeistManager answers for its own stations (loot, vault, getaway car).
 
 signal demand_changed(demand: Dictionary)
 signal demand_met(demand: Dictionary)

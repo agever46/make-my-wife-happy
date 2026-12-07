@@ -24,7 +24,7 @@ The mall only lets you buy the gift she wants right now. Gifts are not lost if y
 - Loot (City Bank): 4 cash registers ($200 each), the vault ($1,000 per money pile, 3 piles) behind the vault door (hold E ~4 s to crack it).
 - **Quiet is possible:** guards patrol; if one sees you it shoots. The ALARM goes off when you fire a shot or open the vault.
 - After the alarm the **police** arrive in waves from the street (first one after 15 s, then every 17 s, 2-7 officers).
-- **Getaway van** on the street: hold E there with loot to escape; the money is yours. Guards and cops you knock out drop cash.
+- **Getaway car** on the street (your own car: the one you bought, or the Old Beater at the start; camouflage paint shows): hold E there with loot to escape; the money is yours. Guards and cops you knock out drop cash.
 - Counters, crates and half walls are **cover**: bullets fly at 0.8 m height.
 - Health 100; it slowly recovers after 4 s without being hit. At 0 you are busted: no loot, a fine, back home.
 - Each later heist adds one more guard.
@@ -33,7 +33,7 @@ The mall only lets you buy the gift she wants right now. Gifts are not lost if y
 - Use the car in the yard at home (hold E): you are on the street, behind the wheel. Nothing is a menu any more: you drive.
 - **WASD / arrows** drive (W gas, S brake and reverse, A D steer). **SPACE** gets you out of the car (slow down first) or into it (stand within ~3.5 m). The camera follows and pulls back when you are fast.
 - Walk to a door to go in: **Home** (back to the house), **City Bank** and **Downtown Bank** (the heist), **Gun Shop**. Stand at the door for half a second; the Downtown Bank door is locked until you have robbed a bank.
-- Leaving a bank (escape in the van) or the shop puts you back on the street in front of the building, with the car at the curb. Then drive home and walk in, or go to the next place.
+- Leaving a bank (escape in your car) or the shop puts you back on the street in front of the building, with the car at the curb. Then drive home and walk in, or go to the next place.
 - Buildings, roads and doors are built in `CityWorld.gd` from the `BUILDINGS` list; `Car3D.gd` is the car (arcade physics: it slows down when it scrapes a wall).
 - **Minimap** (bottom right): roads, buildings, your car and you; the building you should go to next pulses yellow (`Campaign.objective_place()`: rob a bank -> mall -> home).
 - **Pedestrians** (`Pedestrian3D.gd`, 25 of them) walk the sidewalks and cross the main street at three crossings. They step aside from a fast car; if it still hits them they tumble (stars, "OOF!") and get up again. Nobody is hurt.
@@ -80,7 +80,7 @@ Doors in the city stay shut until you have robbed enough banks AND own a good en
 | **Lucky Palace Casino** | 2 successful heists, Family Sedan or better | HARD | 5 slot machines ($400), 2 cash cages ($900), high-roller vault behind a heavy door with 4 chip piles ($3,500): about $17,800 |
 | **Bureau of Nosy Affairs** (a made-up secret agency, not a real one) | 3 successful heists, Sports Coupe or better | EXTREME | no cash: **9 servers with files** (hold E ~3 s to copy one): classified memos ($700), spy photos ($1,800), BLACK FILES ($4,000); two security doors; agents in dark suits |
 | **Mr. Whisper's Info Shop** (the broker) | open from the start | - | hold E at his desk to **sell all the files you carry**; the price is multiplied by the day's market mood (x0.8 - x1.35, he tells you) |
-The files are carried out of the Bureau in the getaway van like money (and are lost if you get busted). Then drive to the broker: the minimap points there (`NEXT: MR. WHISPER'S...`).
+The files are carried out of the Bureau in the getaway car like money (and are lost if you get busted). Then drive to the broker: the minimap points there (`NEXT: MR. WHISPER'S...`).
 Risk levels are in `Difficulty.gd` (EXTREME = police after 8 s, 5 m/s, 8 damage, up to 10 officers). There is no street chase yet; the car requirement is a door lock for now.
 
 ## Cartoon style

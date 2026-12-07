@@ -4,7 +4,7 @@ extends Node
 ## Registered as Campaign.heist while the heist scene runs; Player3D reaches it through Campaign.try_work().
 ##
 ## Quiet is possible: loot the registers, sneak past the guards. The alarm goes off when you fire a shot or crack the vault;
-## then the police come in waves. Make it to the van with the loot to keep it; if you go down you are busted.
+## then the police come in waves. Make it to your car with the loot to keep it; if you go down you are busted.
 
 signal loot_changed(amount: int)
 ## Files stolen from servers (count, value at today's prices).
@@ -12,7 +12,7 @@ signal intel_changed(count: int, value: int)
 
 const REGISTER_LOOT := 250
 const VAULT_LOOT := 1800
-const WORK_TIME := {"register": 1.3, "vault_cash": 2.2, "vault_door": 4.0, "server": 3.2, "van": 0.8}
+const WORK_TIME := {"register": 1.3, "vault_cash": 2.2, "vault_door": 4.0, "server": 3.2, "escape": 0.8}
 
 ## Risk level of this bank (see Difficulty.gd).
 var diff: Dictionary = Difficulty.get_level(&"medium")
@@ -85,14 +85,14 @@ func can_work(station_id: StringName) -> bool:
 	match _kind(station_id):
 		"vault_door": return not _taken.has(station_id)
 		"register", "vault_cash", "server": return not _taken.has(station_id)
-		"van": return true
+		"escape": return true
 	return false
 
 
 func is_needed(station_id: StringName) -> bool:
 	if not can_work(station_id):
 		return false
-	return _kind(station_id) != "van" or loot > 0 or not intel_loot.is_empty()
+	return _kind(station_id) != "escape" or loot > 0 or not intel_loot.is_empty()
 
 
 func icon_for(_station_id: StringName) -> StringName:
@@ -106,7 +106,7 @@ func status_text() -> String:
 		return ""
 	if wave == 0:
 		return "ALARM!  Police in %d" % ceili(maxf(police_timer, 0.0))
-	return "POLICE!  Get to the van!"
+	return "POLICE!  Get to your car!"
 
 
 # --- events --------------------------------------------------------------------------------
@@ -169,7 +169,7 @@ func _complete(station_id: StringName) -> void:
 			intel_changed.emit(count, value)
 			if world != null:
 				world.popup("FILE COPIED: %s" % Campaign.INTEL[id]["name"], station.global_position + Vector3(0, 2.4, 0), Color(0.5, 0.9, 1.0))
-		"van":
+		"escape":
 			finished = true
 			EventManager.announcement.emit("ESCAPED with $ %d%s!" % [loot, (" + files" if not intel_loot.is_empty() else "")])
 			await get_tree().create_timer(1.3).timeout
@@ -186,8 +186,8 @@ func _kind(station_id: StringName) -> String:
 		return "vault_cash"
 	if id.begins_with("vault_door"):
 		return "vault_door"
-	if id == "getaway_van":
-		return "van"
+	if id == "getaway_car":
+		return "escape"
 	return ""
 
 

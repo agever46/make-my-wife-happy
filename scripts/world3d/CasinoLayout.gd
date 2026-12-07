@@ -44,7 +44,7 @@ const STATIONS := [
 	{"id": &"vault_cash_2", "loot": 3500, "model": "Interact_MoneyPile", "cell": Vector2(4, 1.5), "size": Vector2(1, 1), "rot": 0.0, "height": 0.7, "bubble": 1.5},
 	{"id": &"vault_cash_3", "loot": 3500, "model": "Interact_MoneyPile", "cell": Vector2(1.5, 8.5), "size": Vector2(1, 1), "rot": 0.0, "height": 0.7, "bubble": 1.5},
 	{"id": &"vault_cash_4", "loot": 3500, "model": "Interact_MoneyPile", "cell": Vector2(4, 5.0), "size": Vector2(1, 1), "rot": 0.0, "height": 0.7, "bubble": 1.5},
-	{"id": &"getaway_van", "model": "Interact_Van", "cell": Vector2(17.3, 4.3), "size": Vector2(1.4, 2.8), "rot": 0.0, "height": 1.4, "bubble": 2.3, "zone_margin": 1.1},
+	{"id": &"getaway_car", "model": "Interact_Car", "cell": Vector2(17.4, 4.6), "size": Vector2(1.2, 2.2), "rot": -90.0, "height": 1.3, "bubble": 2.1, "zone_margin": 1.1},
 ]
 ## Roulette tables and benches are cover.
 const PROPS := [

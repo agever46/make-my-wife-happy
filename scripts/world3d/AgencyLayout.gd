@@ -43,7 +43,7 @@ const STATIONS := [
 	{"id": &"server_7", "intel": &"photos", "model": "Interact_ServerRack", "cell": Vector2(0.6, 4.5), "size": Vector2(1, 1), "rot": 90.0, "height": 2.0, "bubble": 2.8},
 	{"id": &"server_8", "intel": &"blackfile", "model": "Interact_ServerRack", "cell": Vector2(1.8, 0.4), "size": Vector2(1, 1), "rot": 0.0, "height": 2.0, "bubble": 2.8},
 	{"id": &"server_9", "intel": &"blackfile", "model": "Interact_ServerRack", "cell": Vector2(1.0, 7.0), "size": Vector2(1, 1), "rot": 90.0, "height": 2.0, "bubble": 2.8},
-	{"id": &"getaway_van", "model": "Interact_Van", "cell": Vector2(17.3, 4.3), "size": Vector2(1.4, 2.8), "rot": 0.0, "height": 1.4, "bubble": 2.3, "zone_margin": 1.1},
+	{"id": &"getaway_car", "model": "Interact_Car", "cell": Vector2(17.4, 4.6), "size": Vector2(1.2, 2.2), "rot": -90.0, "height": 1.3, "bubble": 2.1, "zone_margin": 1.1},
 ]
 const PROPS := [
 	{"model": "Prop_Counter", "cell": Vector2(9, 4.2), "size": Vector2(1, 1), "rot": 0.0, "height": 1.0},
