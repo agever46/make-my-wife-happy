@@ -64,3 +64,5 @@ Round 1b (2026-12-07): the car engine was replaced by two candidates (the first 
 Round 1c (2026-12-07), owner's verdict on the engine candidates: **B = "engine about to break" -> KEPT as `audio/engine_worn.ogg`** (use when the car condition is low, before it dies); **A rejected** (file removed). Two new candidates for the HEALTHY car engine, not wired yet (the chosen one becomes `audio/engine_idle.ogg`):
 - `car_engine_c`: "A normal healthy family sedan car engine idling smoothly and steadily, soft low even hum, calm and consistent, no sputtering, no rattling, no misfires, heard from outside the car, casual game loop"
 - `car_engine_d`: "A reliable small gasoline car engine running at idle, steady warm purr with a gentle low rumble, perfectly regular rhythm, clean and quiet, no coughing, no clunks, casual game loop"
+
+Round 1d (2026-12-07), owner's verdict: **C = healthy car engine -> `audio/engine_idle.ogg`** (chosen; not wired yet). **D kept for boats -> `audio/boat_engine_idle.ogg`** (for the yacht / marina later; not wired). Prompts: see Round 1c.
