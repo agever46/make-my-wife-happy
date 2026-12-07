@@ -46,3 +46,13 @@ Owner asked for a "classic cat-and-mouse cartoon" look. The prompt describes the
 
 Template (replace CAR): "A single CAR in the style of a classic 1940s-50s hand-painted Hollywood slapstick cartoon: flat, warm saturated colors with soft painted shading, thick dark ink outlines of uneven weight, exaggerated chunky rounded shapes, big bulging round headlights like eyes, a wide goofy grille like a grin, bent and patched like it survived a hundred crashes, squash-and-stretch proportions, simple shapes, no realistic details, no photographic texture. Three-quarter front view from slightly above, the whole car visible and centred, car about twice as long as wide. Pure plain white background, even lighting, no cast shadow, no ground, no text, no logos, no people. Single object only."
 Old Beater: CAR = "tired old beater car, faded tan-brown with orange rust patches, one mismatched light-blue door, dented grey bumper, bent exhaust pipe, one antenna".
+
+## Sound samples, round 1 (2026-12-07)
+ElevenLabs sound-generation API (model `eleven_text_to_sound_v2`, key stored as an environment secret, not in the repo), mp3 -> mono ogg (ffmpeg, vorbis q4). Originals: `docs/sound-originals/<id>_elevenlabs_2026-12-07.mp3`. NOT wired into the game yet: waiting for the owner's OK on the samples.
+| id | length | loop | prompt |
+|---|---|---|---|
+| `audio/engine_idle.ogg` | 4 s | yes | "A small rattly old car engine idling, steady low putter with a slight wobble, cartoony casual game loop" |
+| `audio/siren_near.ogg` | 4 s | yes | "A police car siren wailing up and down, close and loud, classic two-tone, cartoony casual game loop" |
+| `audio/shot_pistol.ogg` | 1 s | no | "A single punchy pistol shot with a short echo, cartoony casual game sound effect, not too violent" |
+| `audio/alarm_loop.ogg` | 4 s | yes | "A bank burglar alarm bell ringing loudly and continuously, urgent, cartoony casual game loop" |
+| `audio/cash_register.ogg` | 1.5 s | no | "A cheerful cash register cha-ching with a coin ring, cartoony casual game sound effect" |
