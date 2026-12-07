@@ -66,3 +66,16 @@ Round 1c (2026-12-07), owner's verdict on the engine candidates: **B = "engine a
 - `car_engine_d`: "A reliable small gasoline car engine running at idle, steady warm purr with a gentle low rumble, perfectly regular rhythm, clean and quiet, no coughing, no clunks, casual game loop"
 
 Round 1d (2026-12-07), owner's verdict: **C = healthy car engine -> `audio/engine_idle.ogg`** (chosen; not wired yet). **D kept for boats -> `audio/boat_engine_idle.ogg`** (for the yacht / marina later; not wired). Prompts: see Round 1c.
+
+## Sound samples, round 2: driving and chase (2026-12-07)
+Same tool and process as round 1 (ElevenLabs sound-generation, `eleven_text_to_sound_v2`, mp3 -> mono ogg). Waiting for the owner's verdict, NOT wired yet. Note: the API allows only 6 parallel requests; two were retried.
+| id | length | loop | prompt |
+|---|---|---|---|
+| `engine_die` | 2.5 s | no | "A tired old car engine coughs, sputters and dies with a final clunk and a small metallic rattle, cartoony casual game sound effect" |
+| `car_scrape` | 1.2 s | no | "A car scraping sideways along a concrete wall, metal screech with a dull thud, short, cartoony casual game sound effect" |
+| `police_arrive` | 2 s | no | "A short tense police alert sting: two quick siren whoops followed by a low dramatic brass hit, cartoony casual game sound effect" |
+| `busted` | 2.5 s | no | "Handcuffs clicking shut with a metal clack, followed by a sad descending trombone wah-wah-wah, cartoony casual game sound effect" |
+| `escaped` | 2 s | no | "A short triumphant relief sting: a quick upward whoosh and a cheerful bright jingle, cartoony casual game sound effect" |
+| `police_car_ram` | 1 s | no | "A heavy car bump: a dull crunch of metal and a rattle of plastic, short, cartoony casual game sound effect" |
+| `helicopter_loop` | 4 s | yes | "A police helicopter hovering overhead, steady thumping rotor blades with a turbine whine, seamless loop, cartoony casual game loop" |
+| `dog_bark` | 1.5 s | no | "A police dog barking twice, sharp and angry, cartoony casual game sound effect" |
