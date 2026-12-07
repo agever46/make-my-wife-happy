@@ -1,0 +1,98 @@
+# Sound list (everything the game needs)
+
+Status: HAVE = file exists in `audio/` and is wired; MISSING = nothing yet. Priority: **P1** = the game feels dead without it, **P2** = clearly better with it, **P3** = polish.
+Type: one-shot (OS), loop (LP), dynamic (DY: pitch/volume follows the game, e.g. engine speed), music (MU).
+Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is silent, so we can add them one at a time. Mono ogg, short fade-out, peak around -3 dB.
+
+## 1. Driving (the car)
+| id | what | type | prio | status |
+|---|---|---|---|---|
+| engine_idle | engine ticking over (starter car: rattly) | LP | P1 | MISSING |
+| engine_drive | engine under load; pitch + volume follow the speed | DY | P1 | MISSING |
+| engine_die | engine coughs and dies ("ENGINE DIED") | OS | P1 | MISSING |
+| engine_fix_loop | tinkering/wrench while you hold E on the engine | LP | P2 | MISSING |
+| engine_start | key turn + engine starts (getting in the car) | OS | P2 | MISSING |
+| car_door | door open/close (get in / out) | OS | P2 | MISSING |
+| tire_screech | sharp turns at speed | OS/DY | P2 | MISSING |
+| car_scrape | scraping a wall / hitting a building | OS | P1 | MISSING |
+| car_crash_big | hard impact | OS | P2 | MISSING |
+| car_horn | horn (also for the taxi arriving) | OS | P3 | MISSING |
+| smoke_hiss | damaged car smoking | LP | P3 | MISSING |
+
+## 2. Police and the chase
+| id | what | type | prio | status |
+|---|---|---|---|---|
+| siren_far / siren_near | police siren; louder and faster as the nearest car gets closer | DY | P1 | MISSING |
+| police_arrive | "they are coming" sting when the chase starts | OS | P1 | MISSING |
+| radio_chatter | police radio crackle for the scanner app | LP/OS | P2 | MISSING |
+| busted | handcuffs click + sad sting | OS | P1 | MISSING |
+| escaped | relief sting when you lose them | OS | P1 | MISSING |
+| police_car_ram | thud when a police car bumps you | OS | P1 | MISSING |
+| helicopter_loop | rotor, louder when close (3+ handcuffs) | DY | P1 | MISSING |
+| riot_truck_engine + water_cannon | heavy engine; water spray burst when it slows you | LP + OS | P2 | MISSING |
+| tank_engine + tank_rumble | tracks clanking, deep rumble | LP | P2 | MISSING |
+| dog_bark / dog_growl | dog unit spots you | OS | P1 | MISSING |
+| cop_shout | "Stop right there!" mumble (no real words needed) | OS | P2 | MISSING |
+| whistle | patrol-call whistle | OS | P3 | MISSING |
+| heat_up | handcuff count goes up | OS | P2 | MISSING |
+
+## 3. Guns and the heist (the bank)
+| id | what | type | prio | status |
+|---|---|---|---|---|
+| shot_pistol / shot_shotgun / shot_smg / shot_rifle | one per weapon | OS | P1 | MISSING |
+| shot_enemy | guard / cop shooting at you (a bit duller, distant) | OS | P1 | MISSING |
+| reload / dry_fire / weapon_switch | gun handling | OS | P2 | MISSING |
+| bullet_hit_wall | impact on cover | OS | P2 | MISSING |
+| hit_player | you are hit (cartoon "oof") | OS | P1 | MISSING |
+| enemy_knocked_out | cartoon bonk + stars | OS | P1 | MISSING |
+| alarm_loop | bank alarm bell (starts when you fire or open the vault) | LP | P1 | MISSING |
+| vault_open | heavy vault door | OS | P2 | MISSING |
+| loot_pickup | cash grab / rustle | OS | P1 | MISSING |
+| bag_full / van_escape | getaway van door + tyres | OS | P2 | MISSING |
+| glass_break | window / display case | OS | P3 | MISSING |
+
+## 4. Walking, the city, people
+| id | what | type | prio | status |
+|---|---|---|---|---|
+| step_wood | footstep indoors | OS | - | HAVE |
+| step_pavement / step_grass | outdoor steps | OS | P2 | MISSING |
+| city_ambience | distant traffic, birds (loop under everything) | LP | P1 | MISSING |
+| door_enter / door_locked | going into a building; the "closed" thud | OS | P1 | MISSING |
+| pedestrian_oof | you hit a pedestrian ("OOF!") | OS | P2 | MISSING |
+| hide_rustle / dumpster_lid | bush and dumpster hiding | OS | P1 | MISSING |
+| found_in_hiding | cop finds you | OS | P2 | MISSING |
+| costume_change / clothes_change | costume shop, Fashion House | OS | P2 | MISSING |
+| phone_open / phone_tap / taxi_arrive | phone and taxi | OS | P3 | MISSING |
+| helicopter_ride_home | your own helicopter taking off | OS | P3 | MISSING |
+| goons_appear | Vermillion goons sting (family level 3+) | OS | P2 | MISSING |
+
+## 5. Money, shops, home
+| id | what | type | prio | status |
+|---|---|---|---|---|
+| coin | money received | OS | - | HAVE |
+| buy / cant_afford | purchase ok; "not enough money" | OS | P1 | MISSING |
+| cash_register | shops, tills, property income | OS | P2 | MISSING |
+| property_bought / rank_up | big sting: new property, new reputation rank | OS | P1 | MISSING |
+| upgrade_bought | home upgrade built (hammer + chime) | OS | P2 | MISSING |
+| thief_raid_success / thief_raid_fail | thieves rob your home / are stopped (alarm, dog bark) | OS | P1 | MISSING |
+| tribute_paid / tax_taken | family collects | OS | P3 | MISSING |
+| pickup, drop, work_loop, step_done, ui_click | home chores | OS/LP | - | HAVE |
+| quest_new, quest_complete, quest_failed, wife_happy, wife_angry, meter_warning | home quests and wife | OS | - | HAVE |
+| wife_gift | she receives the gift (big happy) | OS | P1 | MISSING |
+| dog_bark_home | the yard dog | OS | P3 | MISSING |
+
+## 6. Menus and music
+| id | what | type | prio | status |
+|---|---|---|---|---|
+| music_day | home music | MU | - | HAVE |
+| music_city | driving music (light, jazzy) | MU | P1 | MISSING |
+| music_heist | tense heist loop | MU | P1 | MISSING |
+| music_chase | fast chase loop (swaps in when the chase starts) | MU | P1 | MISSING |
+| music_garage / music_shop | calm shop loops | MU | P3 | MISSING |
+| menu_open / menu_close / menu_hover | home menu, car menu, phone | OS | P3 | MISSING |
+| day_win, game_over | results | OS | - | HAVE |
+
+## Totals
+About 70 sounds are missing. Suggested order: P1 of sections 1, 2, 3 (driving, chase, guns, alarm) + city_ambience + music_city/chase/heist, then the rest.
+Implementation notes: the engine and the siren are *dynamic* (they need code that sets pitch/volume every frame), the rest are plain `Sfx.play(id)` calls to add at the right place. Music should crossfade between city / chase / heist.
+Record every file in `docs/ASSETS.md` (tool, date, prompt) like the first sounds.
