@@ -19,6 +19,7 @@ var _workers := {}              # player instance id -> true while that player w
 var _warn_clock := 0.0
 var _loops := {}                # dynamic loops: channel -> {"player": AudioStreamPlayer, "id": String, "ttl": float}
 var _loop_cache := {}           # id -> a looping copy of the stream
+var _last_variant := {}         # first id of a variant group -> the variant played last (see play_random)
 
 
 func _ready() -> void:
@@ -68,11 +69,17 @@ func play(id: String, volume_db: float = 0.0, pitch_jitter: float = 0.0) -> void
 	voice.play()
 
 
-## One of several variants at random (car_scrape_a / car_scrape_b, vault_open_a / vault_open_b).
+## One of several variants at random, never the same one twice in a row (car_scrape_a / b, vault_open_a / b, enemy_hurt_1..4).
 func play_random(ids: Array, volume_db: float = 0.0, pitch_jitter: float = 0.0) -> void:
 	if ids.is_empty():
 		return
-	play(String(ids.pick_random()), volume_db, pitch_jitter)
+	var key := String(ids[0]) # the group is told apart by its first id
+	var pool := ids.duplicate()
+	if pool.size() > 1 and _last_variant.has(key):
+		pool.erase(_last_variant[key])
+	var pick: Variant = pool.pick_random()
+	_last_variant[key] = pick
+	play(String(pick), volume_db, pitch_jitter)
 
 
 ## A dynamic loop (engine, siren, helicopter, alarm). The owner calls this EVERY frame while the sound should be heard, with the
