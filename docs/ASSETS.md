@@ -105,3 +105,10 @@ Same tool and process (ElevenLabs sound-generation, `eleven_text_to_sound_v2`, m
 | `bullet_hit_wall` | 0.8 s | "A bullet hitting a concrete wall with a dry crack and a small ricochet whine, cartoony casual game sound effect" |
 | `vault_open` | 3 s | "A heavy bank vault door unlocking: tumbler clicks then a deep metallic clunk and a slow creaking swing, cartoony casual game sound effect" |
 | `van_escape` | 2.5 s | "A getaway van door sliding shut with a bang then the engine revving and tyres screeching away, cartoony casual game sound effect" |
+
+Round 3b (2026-12-07), owner's verdict: `vault_open` sounded like a wooden safe and `van_escape` was not good: both removed. New candidates (not wired yet), with the leading silence trimmed:
+- `vault_open_a` (3.5 s): "A massive steel bank vault door: heavy metal bolts retracting one after another with deep mechanical clanks, then a slow ponderous grinding swing of a multi-ton steel door with a deep resonant boom at the end, large reverberant metal room, no wood, no creaking"
+- `vault_open_b` (3.5 s): "A big round bank vault wheel spinning with a ratcheting metallic whirr, then thick steel locking bolts sliding back with loud clunks and a heavy hydraulic hiss as the vault door opens, deep, metallic and echoing, no wood"
+- `van_escape_a` (2.5 s): "A cargo van accelerating away fast: engine revving up hard with loud tyre screech and a short skid, then the engine sound fading into the distance, no door sounds, cartoony casual game sound effect"
+- `van_escape_b` (2.5 s): "A big boxy delivery van tearing off from standstill: squealing wheelspin burnout, loud revving diesel engine climbing in pitch, then driving away and fading out, cartoony casual game sound effect, no voices"
+Round 3 sounds the owner did not comment on (shotgun, smg, rifle, enemy shot, hit, knockout, loot pickup, reload, weapon switch, bullet hit wall) are assumed OK until said otherwise.
