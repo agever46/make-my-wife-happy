@@ -134,3 +134,8 @@ Stand at the Police Station door and press E (not with 2+ handcuffs of heat). A 
 - While painted and you sit in the car: police do NOT see you if you stand still or creep (under 2.5 m/s) and no police car is closer than 8 m and no officer on foot sees you. After 6 s unseen they give up (like the disguise).
 - Limits: a police helicopter within 24 m still sees you (3+ handcuffs); a hard hit cracks the paint ("The paint cracked!"); the paint stays until washed, and is saved.
 - The car at the exit of every place (home yard, garage...) is now the car you own (and painted if it is).
+
+## Heist HUD (health)
+- The husband has his own health bar above his head (wide, orange to green) and the top-left panel shows `HEALTH 76 / 100` with a bar that goes green > orange > red. The panel is small (scale 0.78, under the wife meter) so it does not hide the bank.
+- Measured on 2026-12-07 (headless, standing still, 2 cops + 2 guards shooting): about 30 of 100 health lost in 20 s with the 4 s regeneration running. Balance is a guess until the owner plays: if it still feels like god mode, raise `damage` in `Enemy3D.KIND_STATS`.
+

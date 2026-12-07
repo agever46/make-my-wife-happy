@@ -10,6 +10,7 @@ var manager: HeistManager
 var hud: CrimeHUD
 var actors: Node3D
 var layout: GDScript = BankLayout
+var rig: CameraRig
 
 
 func _ready() -> void:
@@ -29,6 +30,12 @@ func _ready() -> void:
 	player.name = "Player1"
 	player.position = Grid.center(layout.get_script_constant_map()["PLAYER_START"])
 	add_child(player)
+	player.show_health_bar()
+	rig = get_node_or_null("CameraRig") as CameraRig
+	if rig != null:
+		rig.rotatable = true # Q / R or dragging with the right mouse button turn the view
+		var map: Array = layout.get_script_constant_map()["MAP"]
+		rig.map_size = Vector2(String(map[0]).length(), map.size())
 	if Campaign.has_vest:
 		player.max_health += Weapons.VEST_BONUS
 		player.health = player.max_health
@@ -112,6 +119,11 @@ func popup(text: String, pos: Vector3, color: Color) -> void:
 	tw.tween_property(label, "global_position:y", pos.y + 1.0, 1.1)
 	tw.tween_property(label, "modulate:a", 0.0, 1.1).set_delay(0.5)
 	tw.chain().tween_callback(label.queue_free)
+
+
+func _process(_delta: float) -> void:
+	if rig != null and player != null:
+		player.input_yaw = rig.yaw # WASD follow the turned camera
 
 
 func _unhandled_input(event: InputEvent) -> void:

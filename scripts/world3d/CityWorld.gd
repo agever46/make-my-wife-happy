@@ -171,7 +171,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rig = get_node("CameraRig") as CameraRig
 	rig.map_size = SIZE
-	rig.rotatable = true # Q / R or the middle mouse button turn the view, to see the doors
+	rig.rotatable = true # Q / R or dragging with the right / middle mouse button turn the view, to see the doors
 	_build_ground()
 	for id in BUILDINGS:
 		_build_building(id)

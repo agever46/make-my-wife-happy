@@ -25,7 +25,7 @@ var map_size := Vector2(-1, -1)
 ## Added to the zoom distance, e.g. while driving fast.
 var extra_distance := 0.0
 
-## Turning the view (only where `rotatable` is on, i.e. in the city): Q / R, or hold the middle mouse button and drag.
+## Turning the view (only where `rotatable` is on: the city and the heists): Q / R, or hold the RIGHT (or middle) mouse button and drag.
 ## Lets you walk round a building to see its door. `yaw` is in radians, 0 = the normal view.
 var rotatable := false
 var yaw := 0.0
@@ -53,7 +53,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if rotatable:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+		if event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE or event.button_index == MOUSE_BUTTON_RIGHT):
 			_dragging = event.pressed
 		elif event is InputEventMouseMotion and _dragging:
 			_yaw_goal -= event.relative.x * 0.008

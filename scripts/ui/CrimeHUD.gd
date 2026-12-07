@@ -26,6 +26,8 @@ var _honest_bar: ProgressBar
 # heist
 var _heist_box: Control
 var _health_bar: ProgressBar
+var _health_label: Label
+var _health_fill: StyleBoxFlat
 var _loot_label: Label
 var _intel_label: Label
 var _risk_label: Label
@@ -254,20 +256,23 @@ func _build_heist_hud() -> void:
 
 	var left := PanelContainer.new()
 	left.add_theme_stylebox_override("panel", _style(CREAM, BAD, 22))
-	left.position = Vector2(18, 118)
+	left.position = Vector2(14, 84) # under the wife meter, small: the heist is what you look at
+	left.scale = Vector2(0.78, 0.78)
 	_heist_box.add_child(left)
 	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(230, 0)
-	col.add_theme_constant_override("separation", 4)
+	col.custom_minimum_size = Vector2(190, 0)
+	col.add_theme_constant_override("separation", 2)
 	left.add_child(col)
-	_risk_label = _label("", 13, BAD.darkened(0.2))
+	_risk_label = _label("", 12, BAD.darkened(0.2))
 	col.add_child(_risk_label)
-	col.add_child(_label("HEALTH", 12, BAD.darkened(0.2)))
-	_health_bar = _bar(18.0, BAD)
+	_health_label = _label("HEALTH  100 / 100", 13, BAD.darkened(0.2))
+	col.add_child(_health_label)
+	_health_bar = _bar(16.0, Color(0.35, 0.8, 0.4))
 	_health_bar.max_value = 100.0
 	_health_bar.value = 100.0
+	_health_fill = _health_bar.get_theme_stylebox("fill") as StyleBoxFlat
 	col.add_child(_health_bar)
-	_loot_label = _label("LOOT  $ 0", 22)
+	_loot_label = _label("LOOT  $ 0", 20)
 	col.add_child(_loot_label)
 	_intel_label = _label("", 16, Color(0.2, 0.45, 0.65))
 	_intel_label.visible = false
@@ -276,15 +281,15 @@ func _build_heist_hud() -> void:
 	gun_row.add_theme_constant_override("separation", 8)
 	col.add_child(gun_row)
 	_weapon_icon = TextureRect.new()
-	_weapon_icon.custom_minimum_size = Vector2(54, 40)
+	_weapon_icon.custom_minimum_size = Vector2(44, 32)
 	_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	gun_row.add_child(_weapon_icon)
 	var gun_col := VBoxContainer.new()
 	gun_row.add_child(gun_col)
-	_weapon_name = _label("", 18)
+	_weapon_name = _label("", 16)
 	gun_col.add_child(_weapon_name)
-	gun_col.add_child(_label("1-4 or mouse wheel", 11, BROWN.lightened(0.3)))
+	gun_col.add_child(_label("1-4 / wheel", 10, BROWN.lightened(0.3)))
 	Campaign.inventory_changed.connect(_refresh_weapon)
 	_refresh_weapon()
 
@@ -320,6 +325,10 @@ func _refresh_weapon() -> void:
 func set_health(value: float, max_value: float) -> void:
 	_health_bar.max_value = max_value
 	_health_bar.value = value
+	_health_label.text = "HEALTH  %d / %d" % [ceili(value), int(max_value)]
+	var ratio := value / maxf(max_value, 1.0)
+	# green when healthy, orange, then red
+	_health_fill.bg_color = Color(0.35, 0.8, 0.4) if ratio > 0.6 else (Color(0.95, 0.65, 0.2) if ratio > 0.3 else BAD)
 
 
 ## A red flash at the screen edges when the player is hit.

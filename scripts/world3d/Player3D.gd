@@ -34,6 +34,8 @@ var max_health := 100.0
 var dead := false
 ## Cartoon-style recovery: after a few quiet seconds the health slowly comes back.
 var _since_hit := 99.0
+var _hp_bar: MeshInstance3D
+var _hp_mat: ShaderMaterial
 var carry_point: Marker3D
 
 var _prefix := "p1_"
@@ -537,6 +539,27 @@ func take_damage(amount: float, _from_dir: Vector3 = Vector3.ZERO) -> void:
 		var tw := create_tween()
 		tw.tween_property(_visual, "rotation:x", -1.45, 0.35)
 		tw.parallel().tween_property(_visual, "position:y", -0.1, 0.35)
+
+
+## A health bar above the husband's head (the heists switch it on), like the one the guards have but wider.
+func show_health_bar() -> void:
+	if _hp_bar != null:
+		return
+	_hp_mat = ShaderMaterial.new()
+	_hp_mat.shader = preload("res://shaders/billboard_bar.gdshader")
+	_hp_mat.set_shader_parameter("bar_size", Vector2(1.0, 0.16))
+	_hp_mat.set_shader_parameter("progress", clampf(health / max_health, 0.0, 1.0))
+	_hp_mat.render_priority = 3
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.0, 0.16)
+	_hp_bar = MeshInstance3D.new()
+	_hp_bar.mesh = quad
+	_hp_bar.material_override = _hp_mat
+	_hp_bar.position = Vector3(0.0, 2.3, 0.0)
+	_hp_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_hp_bar)
+	health_changed.connect(func(value: float, max_value: float) -> void:
+		_hp_mat.set_shader_parameter("progress", clampf(value / maxf(max_value, 1.0), 0.0, 1.0)))
 
 
 func heal(amount: float) -> void:
