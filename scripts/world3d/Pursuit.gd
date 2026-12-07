@@ -44,6 +44,8 @@ var heli: Node3D # the helicopter (3+ handcuffs): flies over everything and show
 var _heli_life := 0.0
 var _specials: Array = [] # [seconds, kind] still to arrive: "heli", "riot", "tank"
 
+const CAMO_RANGE := 8.0 # a painted car is only seen by police closer than this ...
+const CAMO_MAX_SPEED := 2.5 # ... or when it moves faster than this (m/s)
 const HELI_SPEED := 11.0
 const HELI_SEE_RANGE := 24.0
 const HELI_STAYS := 60.0
@@ -109,6 +111,8 @@ func _physics_process(delta: float) -> void:
 		seen = false
 	elif Campaign.disguised and not city.driving and _nearest_car_distance(target) > DISGUISE_RANGE and not foot_sees:
 		seen = false
+	elif _camo_hides(target, player_speed, foot_sees):
+		seen = false
 	if heli != null and not hiding and _flat_dist(heli.global_position, target) < HELI_SEE_RANGE:
 		seen = true # the spotlight finds you, even in a disguise
 	if seen:
@@ -138,7 +142,7 @@ func _physics_process(delta: float) -> void:
 			_done = true
 			lost_them.emit()
 		return
-	if Campaign.disguised and not seen and unseen_time >= DISGUISE_LOST_TIME:
+	if (Campaign.disguised or Campaign.camo_on) and not seen and unseen_time >= DISGUISE_LOST_TIME:
 		_done = true
 		lost_them.emit()
 		return
@@ -246,6 +250,12 @@ func _spawn_special(kind: String) -> void:
 
 
 ## What the HUD says about how the police see you right now.
+## The camouflaged car, standing or creeping, with no police close by.
+func _camo_hides(target: Vector3, player_speed: float, foot_sees: bool) -> bool:
+	return Campaign.camo_on and city.driving and player_speed < CAMO_MAX_SPEED and not foot_sees \
+		and _nearest_car_distance(target) > CAMO_RANGE
+
+
 func status() -> String:
 	if hiding:
 		for u in foot:
@@ -253,7 +263,7 @@ func status() -> String:
 				return "A DOG is sniffing around!"
 		return "Hiding... keep quiet"
 	if not seen:
-		return "They lost sight of you..."
+		return "Camouflaged: stay still!" if Campaign.camo_on and city.driving else "They lost sight of you..."
 	if Campaign.disguised and not city.driving:
 		return "Disguised: get out of their sight"
 	return ""

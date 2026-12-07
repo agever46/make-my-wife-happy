@@ -30,6 +30,8 @@ const STATIONS := [
 	{"id": &"up_tires", "model": "Interact_UpgradeBench", "cell": Vector2(5.7, 1.0), "size": Vector2(1.4, 0.7), "rot": 0.0, "height": 0.9, "bubble": 1.9, "zone_margin": 1.0},
 	{"id": &"up_reliability", "model": "Interact_UpgradeBench", "cell": Vector2(8.7, 1.0), "size": Vector2(1.4, 0.7), "rot": 0.0, "height": 0.9, "bubble": 1.9, "zone_margin": 1.0},
 	{"id": &"repair", "model": "Interact_ToolChest", "cell": Vector2(11.7, 1.0), "size": Vector2(1.0, 0.6), "rot": 0.0, "height": 1.1, "bubble": 2.0, "zone_margin": 1.0},
+	{"id": &"camo_spray", "model": "Interact_SprayRack", "cell": Vector2(4.4, 8.3), "size": Vector2(1.2, 0.6), "rot": 0.0, "height": 0.9, "bubble": 1.9, "zone_margin": 1.0},
+	{"id": &"car_wash", "model": "Interact_WashStand", "cell": Vector2(8.0, 8.3), "size": Vector2(1.2, 0.8), "rot": 0.0, "height": 1.0, "bubble": 1.9, "zone_margin": 1.0},
 	{"id": &"garage_car", "model": "Interact_Car", "cell": Vector2(17, 8.5), "size": Vector2(2.0, 1.0), "rot": 90.0, "height": 1.0, "bubble": 1.8, "zone_margin": 1.2},
 	{"id": &"mechanic", "model": "Char_Shopkeeper", "cell": Vector2(1.0, 8.0), "size": Vector2(0.8, 0.8), "rot": 90.0, "height": 1.6, "bubble": 2.3, "solid": false, "shadow": true, "zone_margin": 1.2},
 ]

@@ -117,6 +117,12 @@ var home_upgrades: Array[StringName] = []
 var outfits_owned: Array[StringName] = [&"default"]
 ## The police-scanner app on the phone (bought once).
 var scanner_installed := false
+## Camouflage spray cans (bought at the garage) and whether the car is painted right now. A wash at the garage removes the paint.
+var camo_cans := 0
+var camo_on := false
+const CAMO_PRICE := 400
+const CAMO_MAX_CANS := 3
+const WASH_PRICE := 50
 var pursuit_active := false
 var pursuit_level: StringName = &"medium"
 var pending_loot := 0
@@ -177,6 +183,8 @@ func _reset_meta() -> void:
 	outfit = &"default"
 	outfits_owned = [&"default"]
 	scanner_installed = false
+	camo_cans = 0
+	camo_on = false
 	intel = {}
 	car_model = &"starter"
 	cars_owned = [&"starter"]
@@ -321,6 +329,40 @@ func heated_level(level: StringName) -> Dictionary:
 		d["police_delay"] = float(d["police_delay"]) * 0.6 # the family tipped them off
 		d["wave_base"] = int(d["wave_base"]) + 1
 	return d
+
+
+# --- camouflage paint ------------------------------------------------------------------------------
+
+func buy_camo() -> String:
+	if camo_cans >= CAMO_MAX_CANS:
+		return "You cannot carry more than %d cans" % CAMO_MAX_CANS
+	if GameManager.money < CAMO_PRICE:
+		return "Need $ %d more" % (CAMO_PRICE - GameManager.money)
+	GameManager.add_money(-CAMO_PRICE)
+	camo_cans += 1
+	save_game()
+	return "Camo spray bought (%d)" % camo_cans
+
+
+## Spray your car (called by the city). Returns false when there is no can or the car is already painted.
+func use_camo() -> bool:
+	if camo_cans <= 0 or camo_on:
+		return false
+	camo_cans -= 1
+	camo_on = true
+	return true
+
+
+## The garage wash: the car gets its own colours back.
+func wash_car() -> String:
+	if not camo_on:
+		return "Your car is clean"
+	if GameManager.money < WASH_PRICE:
+		return "Need $ %d more" % (WASH_PRICE - GameManager.money)
+	GameManager.add_money(-WASH_PRICE)
+	camo_on = false
+	save_game()
+	return "Washed: the original paint is back"
 
 
 # --- thieves ---------------------------------------------------------------------------------------
@@ -504,7 +546,7 @@ func save_game() -> void:
 	var data := {
 		"version": SAVE_VERSION, "index": index, "heists_done": heists_done, "successful_heists": successful_heists,
 		"owned": owned, "equipped": equipped, "has_vest": has_vest, "gifts": gifts,
-		"outfit": outfit, "outfits_owned": outfits_owned, "scanner_installed": scanner_installed,
+		"outfit": outfit, "outfits_owned": outfits_owned, "scanner_installed": scanner_installed, "camo_cans": camo_cans, "camo_on": camo_on,
 		"intel": intel, "car_model": car_model, "cars_owned": cars_owned, "car_upgrades": car_upgrades,
 		"car_condition": car_condition, "home_upgrades": home_upgrades,
 		"rep": rep, "raid_log": raid_log, "heat": heat, "family_seen": family_seen, "tribute_left": tribute_left,
@@ -552,6 +594,8 @@ func load_save() -> bool:
 	outfit = StringName(str(d.get("outfit", "default")))
 	outfits_owned = _names(d.get("outfits_owned", ["default"]))
 	scanner_installed = bool(d.get("scanner_installed", false))
+	camo_cans = int(d.get("camo_cans", 0))
+	camo_on = bool(d.get("camo_on", false))
 	intel = {}
 	for k in d.get("intel", {}):
 		intel[StringName(k)] = int(d["intel"][k])

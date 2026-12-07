@@ -22,6 +22,8 @@ static func make(model_name: String) -> Node3D:
 		"Prop_AlarmBox": _alarm_box(root)
 		"Prop_Camera": _camera_prop(root)
 		"Car_heli": _heli(root)
+		"Interact_SprayRack": _spray_rack(root)
+		"Interact_WashStand": _wash_stand(root)
 		"Car_police_heli": _heli(root, true)
 		"Car_riot": _riot_truck(root)
 		"Car_tank": _tank(root)
@@ -745,6 +747,20 @@ static func _camera_prop(r: Node3D) -> void:
 	box(r, "Pole", Vector3(0.1, 1.9, 0.1), Vector3.ZERO, Color(0.35, 0.37, 0.42), 0.02)
 	box(r, "Cam", Vector3(0.25, 0.2, 0.45), Vector3(0, 1.9, 0.1), Color(0.2, 0.2, 0.25), 0.04)
 	box(r, "Lens", Vector3(0.1, 0.1, 0.05), Vector3(0, 1.95, 0.35), Color(0.9, 0.2, 0.2), 0.01, 2.0)
+
+
+static func _spray_rack(r: Node3D) -> void:
+	box(r, "Shelf", Vector3(1.2, 0.9, 0.5), Vector3.ZERO, Color(0.4, 0.42, 0.48), 0.05)
+	for i in 3:
+		box(r, "Can", Vector3(0.18, 0.4, 0.18), Vector3(-0.4 + i * 0.4, 0.9, 0.0), Color(0.35, 0.36, 0.42), 0.04)
+		box(r, "Cap", Vector3(0.12, 0.1, 0.12), Vector3(-0.4 + i * 0.4, 1.3, 0.0), Color(0.9, 0.5, 0.15), 0.02)
+
+
+static func _wash_stand(r: Node3D) -> void:
+	box(r, "Base", Vector3(1.2, 0.2, 0.8), Vector3.ZERO, Color(0.35, 0.55, 0.8), 0.05)
+	box(r, "Pole", Vector3(0.12, 1.5, 0.12), Vector3(0.4, 0.2, 0.0), Color(0.6, 0.62, 0.68), 0.02)
+	box(r, "Nozzle", Vector3(0.5, 0.12, 0.12), Vector3(0.15, 1.6, 0.0), Color(0.6, 0.62, 0.68), 0.02)
+	box(r, "Bucket", Vector3(0.4, 0.4, 0.4), Vector3(-0.3, 0.2, 0.0), Color(0.2, 0.5, 0.9), 0.06)
 
 
 static func _riot_truck(r: Node3D) -> void:

@@ -127,3 +127,10 @@ All are cartoon placeholders (`Car_police_heli`, `Car_riot`, `Car_tank`). Not te
 
 ## Police career (first piece): patrol call
 Stand at the Police Station door and press E (not with 2+ handcuffs of heat). A thief runs out of a house and flees on foot (4.6 m/s, you walk 5.4). Stay within 1.6 m for 0.7 s to arrest him within 80 s: +$300 honest money, +30 reputation (`PatrolCall.gd`). Not built yet: defending houses before a robbery, bank robbers, police weapons/cars, minimap marker for the thief, a real "job" with ranks.
+
+## Camouflage paint (escape trick)
+- Garage: **Camo spray** rack ($400 a can, carry max 3) and **Car wash** ($50). The wash gives the car its own colours back.
+- City: stand next to your car with a can, police at least 25 m away, **hold C for 3 s**: the whole car gets a speckled asphalt look (`Camo.gd`).
+- While painted and you sit in the car: police do NOT see you if you stand still or creep (under 2.5 m/s) and no police car is closer than 8 m and no officer on foot sees you. After 6 s unseen they give up (like the disguise).
+- Limits: a police helicopter within 24 m still sees you (3+ handcuffs); a hard hit cracks the paint ("The paint cracked!"); the paint stays until washed, and is saved.
+- The car at the exit of every place (home yard, garage...) is now the car you own (and painted if it is).

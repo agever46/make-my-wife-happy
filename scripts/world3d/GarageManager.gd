@@ -40,10 +40,14 @@ func try_work(station_id: StringName, delta: float) -> Dictionary:
 
 
 func can_work(station_id: StringName) -> bool:
-	return stations.has(station_id) and (_kind(station_id) != &"" or station_id == &"garage_car" or station_id == &"repair")
+	return stations.has(station_id) and (_kind(station_id) != &"" or station_id == &"garage_car" or station_id == &"repair" or station_id in [&"camo_spray", &"car_wash"])
 
 
 func is_needed(station_id: StringName) -> bool:
+	if station_id == &"camo_spray":
+		return Campaign.camo_cans < Campaign.CAMO_MAX_CANS
+	if station_id == &"car_wash":
+		return Campaign.camo_on
 	if station_id == &"repair":
 		return Campaign.repair_cost() > 0
 	if _kind(station_id) != &"":
@@ -72,6 +76,12 @@ func _complete(station_id: StringName) -> void:
 	var at := station.global_position + Vector3(0, 2.3, 0.4)
 	if station_id == &"garage_car":
 		Campaign.to_city(&"garage", false)
+		return
+	if station_id == &"camo_spray" or station_id == &"car_wash":
+		var msg := Campaign.buy_camo() if station_id == &"camo_spray" else Campaign.wash_car()
+		var ok := msg.begins_with("Camo") or msg.begins_with("Washed")
+		world.popup(msg, at, Color(0.5, 1.0, 0.6) if ok else Color(1.0, 0.5, 0.45))
+		world.refresh()
 		return
 	if station_id == &"repair":
 		var cost := Campaign.repair_cost()

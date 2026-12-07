@@ -34,7 +34,7 @@ func _ready() -> void:
 		var station := node as Station3D
 		if station.station_id != &"":
 			manager.stations[station.station_id] = station
-			if manager._kind(station.station_id) != &"" or station.station_id == &"repair":
+			if manager._kind(station.station_id) != &"" or station.station_id in [&"repair", &"camo_spray", &"car_wash"]:
 				_add_tag(station)
 
 	_build_lift()
@@ -89,6 +89,10 @@ func _add_tag(station: Station3D) -> void:
 	_tags[station.station_id] = tag
 
 
+func refresh() -> void:
+	_refresh()
+
+
 func _refresh() -> void:
 	# the car on the lift
 	if _lift.has_node("Car"):
@@ -97,12 +101,21 @@ func _refresh() -> void:
 	car.name = "Car"
 	car.position = Vector3(0.0, 0.22, 0.0)
 	_lift.add_child(car)
+	Camo.apply(car, Campaign.camo_on)
 	var stats := Campaign.car_stats()
 	_stats_label.text = "%s\nSPEED %.1f   ACCEL %.1f\nHANDLING %.1f   RELIABILITY %d%%\nCONDITION %d%%" % [
 		String(stats["name"]).to_upper(), stats["max_speed"], stats["accel"], stats["turn"], int(stats["reliability"] * 100.0), int(Campaign.car_cond())]
 	# the price tags
 	for id in _tags:
 		var tag: Label3D = _tags[id]
+		if id == &"camo_spray":
+			tag.text = "CAMO SPRAY\n$ %d   (you have %d)" % [Campaign.CAMO_PRICE, Campaign.camo_cans]
+			tag.modulate = Color(1.0, 0.9, 0.5) if GameManager.money >= Campaign.CAMO_PRICE else Color(1.0, 0.6, 0.55)
+			continue
+		if id == &"car_wash":
+			tag.text = "CAR WASH\n$ %d" % Campaign.WASH_PRICE if Campaign.camo_on else "CAR WASH\n(car is clean)"
+			tag.modulate = Color(0.6, 0.85, 1.0) if Campaign.camo_on else Color(0.7, 0.7, 0.75)
+			continue
 		if id == &"repair":
 			var cost := Campaign.repair_cost()
 			tag.text = "REPAIR\n$ %d" % cost if cost > 0 else "NO REPAIR\nNEEDED"

@@ -7,6 +7,8 @@ extends CharacterBody3D
 
 signal engine_died
 signal engine_fixed
+## A hard hit (a wall, a car): the camouflage paint cracks.
+signal hard_hit
 
 const MAX_REVERSE := 6.0
 const BRAKE := 24.0
@@ -62,6 +64,11 @@ func apply_stats(stats: Dictionary) -> void:
 	reliability = stats["reliability"]
 
 
+## Camouflage paint on / off (see Camo.gd).
+func set_camo(on: bool) -> void:
+	Camo.apply(_model, on)
+
+
 func forward() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 
@@ -100,6 +107,7 @@ func _physics_process(delta: float) -> void:
 	var impact := before - speed
 	if impact > 3.0 and not ai_controlled:
 		_wear(impact * 0.9)
+		hard_hit.emit()
 	if driven and not ai_controlled and absf(speed) > 0.5:
 		_wear(absf(speed) * delta * 0.012 * (1.6 - reliability))
 		_maybe_break(delta)

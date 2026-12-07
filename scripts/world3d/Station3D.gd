@@ -43,11 +43,13 @@ func setup(def: Dictionary) -> void:
 	visual_root = Node3D.new()
 	visual_root.name = "Visual"
 	add_child(visual_root)
-	if station_id == &"car" and def["model"] == "Interact_Car":
-		# the family car in the yard is the car you really own, parked nose to the east (the way HomeDrive drives off)
+	if def["model"] == "Interact_Car":
+		# the car at the exit of a place is the car you really own (the placeholder is long along x, the real car along z)
 		model = ModelLoader.spawn("Car_%s" % Campaign.car_model)
-		model.rotation.y = PI * 0.5
-		model.position = Vector3(0.0, 0.0, 0.4)
+		model.rotation.y = deg_to_rad(def.get("rot", 0.0)) + PI * 0.5
+		if station_id == &"car":
+			model.position = Vector3(0.0, 0.0, 0.4) # parked where HomeDrive starts
+		Camo.apply(model, Campaign.camo_on)
 	else:
 		model = ModelLoader.spawn(def["model"])
 		model.rotation.y = deg_to_rad(def.get("rot", 0.0))

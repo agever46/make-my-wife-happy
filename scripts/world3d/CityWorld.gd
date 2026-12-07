@@ -186,6 +186,7 @@ func _ready() -> void:
 	car.name = "Car"
 	add_child(car)
 	car.engine_died.connect(func() -> void: EventManager.announcement.emit("ENGINE DIED!  Hold E next to the car to fix it"))
+	car.hard_hit.connect(_on_car_hit)
 	car.engine_fixed.connect(func() -> void: EventManager.announcement.emit("The engine is running again"))
 	if Campaign.car_pos == Vector3.INF:
 		car.position = b["curb"]
@@ -194,6 +195,7 @@ func _ready() -> void:
 		car.position = Campaign.car_pos
 		car.rotation.y = Campaign.car_yaw
 
+	car.set_camo(Campaign.camo_on)
 	player = PLAYER_SCENE.instantiate() as Player3D
 	player.name = "Player1"
 	player.mouse_control = false
@@ -244,6 +246,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		rig.extra_distance = lerpf(rig.extra_distance, 0.0, 1.0 - exp(-4.0 * delta))
 		_hint.text = "SPACE  get in the car" if _near_car() else ""
+	_update_spray(delta)
 	if car.broken and (driving or _near_car()):
 		_hint.text = "ENGINE DEAD  -  hold E to fix  (%d%%)" % int(car.fix_ratio() * 100.0)
 	_car_label.text = "%s  %d%%" % [String(Campaign.car_stats()["name"]).to_upper(), int(car.condition)]
@@ -304,6 +307,41 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # --- car and doors ---------------------------------------------------------------------------
+
+const SPRAY_TIME := 3.0
+const SPRAY_SAFE_DISTANCE := 25.0
+var _spray_t := 0.0
+
+
+## Hold C next to your car, with a spray can and the police far away: the car gets the colours of the street.
+func _update_spray(delta: float) -> void:
+	if driving or not _near_car() or Campaign.camo_on or Campaign.camo_cans <= 0:
+		_spray_t = 0.0
+		return
+	var safe := pursuit == null or not pursuit.is_active() or pursuit.nearest_distance() > SPRAY_SAFE_DISTANCE
+	if not safe:
+		_spray_t = 0.0
+		_hint.text = "The police are too close to spray!"
+		return
+	if Input.is_physical_key_pressed(KEY_C):
+		_spray_t += delta
+		_hint.text = "SPRAYING...  %d%%" % int(_spray_t / SPRAY_TIME * 100.0)
+		if _spray_t >= SPRAY_TIME:
+			_spray_t = 0.0
+			if Campaign.use_camo():
+				car.set_camo(true)
+				EventManager.announcement.emit("CAMOUFLAGED!  Stay still and the police will not see you. A wash at the garage removes it")
+	else:
+		_spray_t = 0.0
+		_hint.text = "HOLD C  spray the car (camo, %d left)" % Campaign.camo_cans
+
+
+func _on_car_hit() -> void:
+	if Campaign.camo_on:
+		Campaign.camo_on = false
+		car.set_camo(false)
+		EventManager.announcement.emit("The paint cracked!  Your car looks like itself again")
+
 
 func _near_car() -> bool:
 	return player.global_position.distance_to(car.global_position) < 3.6
