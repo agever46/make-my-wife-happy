@@ -136,5 +136,13 @@ Round 4 (2026-12-07, ElevenLabs `eleven_text_to_sound_v2`, prompt_influence 0.5,
 Round 5 (2026-12-07): the owner supplied 4 mp3 files of a man shouting in pain (file names `a_man_shouting_in_pa_1..4`, made outside this repo with a sound tool the owner did not name). Each is 1.03 s, stereo 48 kHz. Converted to mono ogg, leading silence trimmed, level matched to a mean of about -15 dB with a -3 dB peak limiter: `audio/enemy_hurt_1..4.ogg`. Originals: `docs/sound-originals/enemy_hurt_N_owner-provided_2026-12-07.mp3`. Wired: see round 5b below.
 Round 5b (2026-12-07), owner's verdict: no cry on every hit. The cry plays only when the officer or guard falls down (knocked out), and it replaces the old `enemy_knocked_out` bonk, which did not fit: that sound (ElevenLabs, round 3) was deleted.
 
-Weapons (2026-12-08): prompts for the 4 guns prepared (Gemini image -> Meshy), see `docs/ART.md` "Weapons". Nothing generated yet; add each file, tool and date here when the owner sends the models.
+Weapons (2026-12-08): the 4 guns, pipeline Gemini image -> Meshy image-to-3D (see `docs/ART.md` "Weapons").
+Step 1 done (2026-12-08): the owner generated 4 concept images in Gemini (image tool of the owner's Gemini account, from the prompts in `docs/ART.md` "Weapons"; the owner did not say which Gemini model). Kept as source/reference in `docs/art-source/weapons/` (a `.gdignore` keeps Godot from importing them):
+| File | Size | Notes |
+|---|---|---|
+| `pistol_gemini_2026-12-08.jpg` | 1024x1024 | pistol, barrel to the right, 3/4 view; rusty slide, wooden grip, brass sights |
+| `shotgun_gemini_2026-12-08.jpg` | 1344x756 | pump-action, taped wooden stock, ribbed pump handle |
+| `smg_gemini_2026-12-08.jpg` | 1152x864 | boxy body, long curved magazine, front grip, green patch |
+| `rifle_gemini_2026-12-08.jpg` | 1344x756 | hunting rifle with scope, taped wooden stock, brass scope rings |
+Step 2 (open): Meshy image-to-3D from these images -> `assets/models/Weapon_<id>.glb`; record the Meshy settings and date here when the owner sends the GLBs.
 
