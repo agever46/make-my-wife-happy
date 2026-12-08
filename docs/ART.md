@@ -24,3 +24,13 @@ Characters: add "full body, standing, arms slightly away from the body, neutral 
 ## Rules
 - No brand, show or character names in prompts (describe the look in words).
 - Same style for every car (sedan, sports, supercar, police, taxi, truck...), props and buildings; keep the proportions toy-like (cars ~1 x 2 m).
+
+## Weapons (planned 2026-12-08: Gemini image -> Meshy)
+Four models, replacing the box guns of `PlaceholderFactory.attach_gun` (the husband, guards and cops) and the display gun in the gun shop:
+`Weapon_pistol`, `Weapon_shotgun`, `Weapon_smg`, `Weapon_rifle` (`assets/models/Weapon_<id>.glb`, ids from `Weapons.gd`).
+- Target size in the game (barrel length): pistol ~0.35 m, SMG ~0.5 m, shotgun ~0.85 m, rifle ~0.95 m. Meshy exports are usually bigger or smaller: the scale goes into `ModelLoader.FIXES`, not into the file.
+- Orientation: the barrel must point to +Z after the fix (the arm is turned forward when aiming); origin near the grip. Fix with `yaw` in `ModelLoader.FIXES`, as for `Car_starter`.
+- Gemini prompt = the template above, with THING replaced and the camera line changed to "three-quarter SIDE view from slightly above, the barrel pointing to the right" (a long thin object is foreshortened from the front). If Meshy struggles, add an exact side view as a second image.
+- THING texts (toy-like, no real brands or markings): pistol = "a chunky toy-like cartoon pistol: rounded oversized slide, big friendly grip, scuffed dull-metal body, a worn wooden grip, a small dent and a bit of rust, stubby barrel"; shotgun = "a chunky toy-like cartoon pump-action shotgun: fat barrel, big sliding pump handle, worn wooden stock with a crack held together by a strip of tape, dull dark metal with rust spots"; SMG = "a chunky toy-like cartoon submachine gun: boxy rounded body, stubby barrel, a long curved magazine hanging below, a short stock, scratched dull metal with one mismatched painted patch"; rifle = "a chunky toy-like cartoon hunting rifle with a scope: long barrel, big worn wooden stock, a round chunky scope, dull metal with rust and a strip of tape".
+- Optional: the same white-background images can become the 2D weapon icons of the HUD and the gun shop (`Item3D.ICONS`) after cutting out the background.
+
