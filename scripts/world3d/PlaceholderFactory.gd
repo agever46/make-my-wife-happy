@@ -522,6 +522,21 @@ static func _armed_person(r: Node3D, shirt: Color, pants: Color, cap: Color, is_
 		attach_gun(r)
 
 
+## The Meshy model of a weapon (assets/models/Weapon_<id>.glb: barrel to +Z, origin at the grip, real size),
+## or null when the file is missing (callers then fall back to the box gun).
+static func weapon_model(weapon: StringName) -> Node3D:
+	var path := "res://assets/models/Weapon_%s.glb" % weapon
+	if not ResourceLoader.exists(path):
+		return null
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return null
+	var model := packed.instantiate() as Node3D
+	if model != null:
+		model.name = "Model"
+	return model
+
+
 ## A chunky cartoon gun in the right hand (ArmR pivot). Replaces the gun it already holds.
 static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 	var arm := model.find_child("ArmR", true, false) as Node3D
@@ -534,6 +549,14 @@ static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 	var gun := Node3D.new()
 	gun.name = "Gun"
 	arm.add_child(gun)
+	var held := weapon_model(weapon)
+	if held != null:
+		# The model's origin is the grip and its barrel points to +Z. The arm points along its own -Y and is raised
+		# forward when aiming (rotation.x = -1.45), so turn the gun by 90 degrees: the barrel then follows the arm.
+		held.rotation.x = PI * 0.5
+		held.position = Vector3(0, -0.62, 0)
+		gun.add_child(held)
+		return
 	var dark := Color(0.2, 0.2, 0.25)
 	var wood := Color(0.45, 0.28, 0.16)
 	match weapon:

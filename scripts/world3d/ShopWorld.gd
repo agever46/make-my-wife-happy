@@ -34,6 +34,8 @@ func _ready() -> void:
 			manager.stations[station.station_id] = station
 			if station.def.has("weapon") or station.station_id == &"vest_stand":
 				_add_tag(station)
+			if station.def.has("weapon"):
+				_show_weapon_on_rack(station, station.def["weapon"])
 
 	hud = CrimeHUD.new()
 	hud.name = "CrimeHUD"
@@ -47,6 +49,26 @@ func _ready() -> void:
 	var keeper := manager.stations.get(&"shopkeeper") as Station3D
 	if keeper != null:
 		SpeechBubble.say(keeper, "Welcome! Guns, vests and fair prices!", Item3D.ICONS.get(&"gun_shop"), Color(0.9, 0.6, 0.25), Vector3(0.6, 2.0, 0.0), 1.0)
+
+
+## Lays the real weapon model on the rack's shelf instead of the placeholder box gun.
+func _show_weapon_on_rack(station: Station3D, weapon: StringName) -> void:
+	var model := PlaceholderFactory.weapon_model(weapon)
+	if model == null:
+		return
+	for part_name in ["Gun", "Grip"]:
+		var box := station.find_child(part_name, true, false) as Node3D
+		if box != null:
+			box.visible = false
+	var mesh := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var aabb := mesh.get_aabb()
+	var c := aabb.get_center()
+	const SHELF_TOP := 0.48
+	const DISPLAY_SCALE := 1.4
+	model.scale = Vector3.ONE * DISPLAY_SCALE
+	model.rotation.y = deg_to_rad(90.0) # the barrel points along the rack (+X); local (x,y,z) -> (z,y,-x)
+	model.position = Vector3(-c.z, SHELF_TOP - aabb.position.y, c.x) * DISPLAY_SCALE
+	station.add_child(model)
 
 
 # --- price tags -----------------------------------------------------------------------------

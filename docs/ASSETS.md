@@ -144,5 +144,14 @@ Step 1 done (2026-12-08): the owner generated 4 concept images in Gemini (image 
 | `shotgun_gemini_2026-12-08.jpg` | 1344x756 | pump-action, taped wooden stock, ribbed pump handle |
 | `smg_gemini_2026-12-08.jpg` | 1152x864 | boxy body, long curved magazine, front grip, green patch |
 | `rifle_gemini_2026-12-08.jpg` | 1344x756 | hunting rifle with scope, taped wooden stock, brass scope rings |
-Step 2 (open): Meshy image-to-3D from these images -> `assets/models/Weapon_<id>.glb`; record the Meshy settings and date here when the owner sends the GLBs.
+Step 2 done (2026-12-09): the owner ran Meshy image-to-3D (textured) on each image and uploaded the exports: `Meshy_AI_Stylized_Pistol / Shotgun / Submachine_Gun / Sniper_Rifle_20261209_image-to-3d-texture.glb` (Meshy settings: not reported; the files were NOT low-poly: 450k-860k triangles, 4096 px textures, 45-54 MB each, so they are not in the repo). Barrel pointed to -X in the exports, models normalised to 1.9 units long.
+Step 3 done (2026-12-09), by me with `tools/meshy_decimate.py` (pymeshlab quadric edge collapse with texture coordinates, then textures downscaled; deterministic, re-running gives the same bytes):
+| File | Triangles | Length | Textures | Notes |
+|---|---|---|---|---|
+| `assets/models/Weapon_pistol.glb` | 8000 | 0.38 m | base 1024 jpg, metal/rough 512, normal 1024 | barrel +Z, origin at the grip, 1.7 MB |
+| `assets/models/Weapon_shotgun.glb` | 8000 | 0.90 m | same | 1.7 MB |
+| `assets/models/Weapon_smg.glb` | 10000 | 0.55 m | same | 1.9 MB |
+| `assets/models/Weapon_rifle.glb` | 8000 | 1.00 m | same | 1.8 MB |
+Command used (grip = grip position in the original file, read off a side render): `python3 tools/meshy_decimate.py IN.glb assets/models/Weapon_<id>.glb FACES LENGTH GRIP_X GRIP_Y`; pistol `8000 0.38 0.62 -0.20`, shotgun `8000 0.90 0.40 -0.05`, SMG `10000 0.55 0.36 -0.05`, rifle `8000 1.00 0.50 -0.05`. Orientation, size and grip origin are baked into these files (no `ModelLoader.FIXES` entry). The tool needs `pymeshlab`, numpy, Pillow (and `libopengl0` on a bare Linux box). Godot extracted the textures next to each GLB (`Weapon_<id>_0.jpg`, `_1.png`, `_2.png`), like for `Car_starter`.
+Tool: pymeshlab 2025.7 (MeshLab filter `meshing_decimation_quadric_edge_collapse_with_texture`).
 

@@ -64,4 +64,4 @@ Where each one stands is set in `scripts/world3d/HouseLayout.gd` (cell, size, ro
 - `Car_police_heli` (blue helicopter with spotlight, `Rotor` pivot), `Car_riot` (water cannon truck, `LightRed`/`LightBlue`), `Car_tank` (army tank). Generated placeholders.
 
 - `Car_starter.glb` is a real model (Meshy). Its export is not in the usual orientation; `ModelLoader.FIXES` rotates and scales it. Add an entry there for other Meshy cars instead of editing the file.
-| `Weapon_pistol` / `Weapon_shotgun` / `Weapon_smg` / `Weapon_rifle` | barrel ~0.35 / 0.85 / 0.5 / 0.95 m | held weapons (husband, guards, cops) and the gun shop display; barrel to +Z, origin near the grip (see `docs/ART.md`) |
+| `Weapon_pistol` / `Weapon_shotgun` / `Weapon_smg` / `Weapon_rifle` | barrel ~0.35 / 0.85 / 0.5 / 0.95 m | held weapons (husband, guards, cops) and the gun shop display; DONE 2026-12-09: Meshy models shrunk by `tools/meshy_decimate.py`, barrel to +Z, origin at the grip, real size baked in (see `docs/ART.md`, `docs/ASSETS.md`) |

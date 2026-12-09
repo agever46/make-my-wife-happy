@@ -6,6 +6,7 @@ Owner speaks **Hebrew**: answer in Hebrew, short and plain: done / not done / ne
 ## Working rules (decided by the owner)
 - After every change: commit and push to the designated branch (currently `main`). Never open a PR unless asked, never rewrite history.
 - Test headless with `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tmp_x.tscn` (throw-away test scene + runner node added under `get_tree().root`, or set `get_tree().current_scene = null` in the runner's `_ready` so `change_scene_to_file` does not free it, logs/screenshots to /tmp/claude-0/), check for `SCRIPT ERROR` / `Parse Error`, delete the temp files before committing. Run `godot --headless --path . --import` twice after script changes.
+- If `godot` is missing in a fresh container: `curl -sL -o g.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip && unzip g.zip` (works through the proxy), link the binary to `/usr/local/bin/godot`. Weapon/Meshy models: shrink with `tools/meshy_decimate.py` first (see `docs/ASSETS.md`).
 - Be honest: say what was verified (headless, screenshot) vs only compiled; never claim feel, sound or balance that was not measured. Balance numbers are guesses until the owner plays.
 - One short design doc per feature in `docs/`. Record EVERY asset, prompt and tool in `docs/ASSETS.md`.
 - No secrets, tokens or keys in the repo or chat. No real brand/show/character names in prompts or in the game (invented ones: "Bureau of Nosy Affairs", "Vermillion family").
