@@ -9,6 +9,7 @@
 - The camera follows the husband and stays inside the map. **Mouse wheel** or **+ / -** zooms (distance 8 to 25, default 15); the level is remembered in `user://settings.cfg`.
 - **In the city and in the heists the view can be turned**: **Q** / **R** turn it 45 degrees, or hold the **right (or middle) mouse button** and drag (about 46 degrees per 100 px). Walking keys follow the turned view. Use it to see the door of a building that is hidden behind it.
 - **At home** hold E at the car in the yard: you get in and DRIVE it out onto the road (east edge); the city opens when you reach the road. SPACE gets you out again.
+- **City: chase camera** (third person, behind the husband or the car; default on). Mouse = look around (the mouse is captured while playing; it is released in the pause menu, the phone and the debug console), W walks where the camera looks, the wheel or + / - zooms, **V** switches to the top view and back (remembered). In the car the view swings behind the car by itself; move the mouse to look around, it re-centres after 1 s without mouse movement. See `docs/CAMERA.md`.
 - Debug console: `zoom <8-25>`. Settings are in `scripts/world3d/CameraRig.gd` (`default_distance`, `follow_speed`, `look_ahead_north`).
 
 ## Mouse (player 1, works together with the keyboard)

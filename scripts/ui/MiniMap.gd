@@ -73,3 +73,8 @@ func _draw() -> void:
 		var pp := _p(Vector2(world.player.global_position.x, world.player.global_position.z))
 		draw_circle(pp, 5.0, Color(0.15, 0.1, 0.1))
 		draw_circle(pp, 3.5, Color.WHITE)
+		if world.rig.chase:
+			# where the chase camera looks (the view turns with the mouse, the map stays north-up)
+			var look := Vector2(-sin(world.rig.yaw), -cos(world.rig.yaw))
+			var across := Vector2(-look.y, look.x)
+			draw_colored_polygon(PackedVector2Array([pp + look * 13.0, pp + look * 6.0 + across * 4.0, pp + look * 6.0 - across * 4.0]), Color(1.0, 0.85, 0.2))

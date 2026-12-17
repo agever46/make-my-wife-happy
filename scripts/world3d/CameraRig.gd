@@ -32,6 +32,32 @@ var yaw := 0.0
 var _yaw_goal := 0.0
 var _dragging := false
 
+## Chase camera (third person, behind the character, like a shooter): only where `chase_available` is on (the city, see `enable_chase`).
+## The mouse looks around (captured while playing), V switches back to the top view; the choice is remembered.
+## On foot the keys walk relative to the view (`yaw`, the city copies it to `Player3D.input_yaw`); in the car the view swings behind the car
+## (`follow_yaw`) unless the mouse was moved in the last second. Wheel / + / - zoom.
+var chase_available := false
+var chase := false
+## Set by the city while driving: the yaw that puts the camera behind the car. null on foot.
+var follow_yaw: Variant = null
+## The city turns this off while a menu (phone, console) needs the mouse.
+var capture_allowed := true
+
+const CHASE_FOV := 68.0
+const CHASE_SENS := 0.003
+const CHASE_DIST_FOOT := 4.2
+const CHASE_DIST_CAR := 7.0
+const CHASE_PITCH_FOOT := 0.2 # radians the camera sits above the look-at point
+const CHASE_PITCH_CAR := 0.3
+const CHASE_SHOULDER := 0.7 # metres to the right, so the character is left of the centre
+const CHASE_SKIN := 0.25 # keep this far from a wall the camera would go through
+
+var _pitch_adjust := 0.0
+var _chase_zoom := 1.0
+var _idle := 99.0 # seconds since the last mouse movement
+var _captured := false
+var _chase_focus := Vector3.ZERO
+
 var camera: Camera3D
 var distance: float = 15.0
 var _distance_goal: float = 15.0
@@ -52,7 +78,18 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if rotatable:
+	if chase_available:
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
+			set_chase(not chase)
+			return
+		if chase and event is InputEventMouseMotion and _captured:
+			var motion := event as InputEventMouseMotion
+			yaw -= motion.relative.x * CHASE_SENS
+			_yaw_goal = yaw
+			_pitch_adjust = clampf(_pitch_adjust + motion.relative.y * CHASE_SENS, -0.35, 0.9)
+			_idle = 0.0
+			return
+	if rotatable and not chase:
 		if event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE or event.button_index == MOUSE_BUTTON_RIGHT):
 			_dragging = event.pressed
 		elif event is InputEventMouseMotion and _dragging:
@@ -80,15 +117,88 @@ func set_distance(value: float) -> void:
 
 
 func _zoom(amount: float) -> void:
+	if chase:
+		_chase_zoom = clampf(_chase_zoom + amount * 0.08, 0.6, 2.2)
+		return
 	set_distance(_distance_goal + amount)
 
 
+## Turns the chase camera on for this scene (the city). The saved choice decides whether it starts on (default: on).
+func enable_chase() -> void:
+	chase_available = true
+	var cfg := ConfigFile.new()
+	var on := true
+	if cfg.load(SETTINGS_PATH) == OK:
+		on = bool(cfg.get_value("camera", "chase", true))
+	set_chase(on, false)
+
+
+func set_chase(on: bool, save: bool = true) -> void:
+	if on and not chase:
+		# start behind the character
+		var player := get_tree().get_first_node_in_group("players") as Node3D
+		var visual := player.get_node_or_null("Visual") as Node3D if player != null else null
+		if follow_yaw != null:
+			yaw = float(follow_yaw)
+		elif visual != null:
+			yaw = visual.rotation.y + PI
+		_yaw_goal = yaw
+		_idle = 99.0
+	elif not on and chase:
+		_yaw_goal = 0.0 # back to the normal top view
+	chase = on
+	if save:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS_PATH)
+		cfg.set_value("camera", "chase", on)
+		cfg.save(SETTINGS_PATH)
+
+
+func _exit_tree() -> void:
+	if _captured:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
 func _process(delta: float) -> void:
+	if chase_available:
+		var want := chase and capture_allowed and GameManager.is_playing() and not get_tree().paused
+		if want != _captured:
+			_captured = want
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
+		camera.fov = lerpf(camera.fov, CHASE_FOV if chase else fov, 1.0 - exp(-6.0 * delta))
+		if chase:
+			_process_chase(delta)
+			return
 	distance = lerpf(distance, _distance_goal, 1.0 - exp(-10.0 * delta))
 	yaw = lerp_angle(yaw, _yaw_goal, 1.0 - exp(-8.0 * delta))
 	var wanted := _clamped_focus(_player_position() - Vector3(0.0, 0.0, look_ahead_north).rotated(Vector3.UP, yaw), distance)
 	_focus = _focus.lerp(wanted, 1.0 - exp(-follow_speed * delta))
 	_apply()
+
+
+func _process_chase(delta: float) -> void:
+	_idle += delta
+	var driving := follow_yaw != null
+	if driving and _idle > 1.0:
+		yaw = lerp_angle(yaw, float(follow_yaw), 1.0 - exp(-3.0 * delta))
+		_pitch_adjust = lerpf(_pitch_adjust, 0.0, 1.0 - exp(-2.0 * delta))
+	_yaw_goal = yaw
+	var pitch := clampf((CHASE_PITCH_CAR if driving else CHASE_PITCH_FOOT) + _pitch_adjust, -0.15, 1.2)
+	var dist := ((CHASE_DIST_CAR + extra_distance * 0.5) if driving else CHASE_DIST_FOOT) * _chase_zoom
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var wanted := _player_position() + Vector3(0.0, 1.2 if driving else 1.55, 0.0) + (Vector3.ZERO if driving else right * CHASE_SHOULDER)
+	_chase_focus = wanted if _chase_focus == Vector3.ZERO else _chase_focus.lerp(wanted, 1.0 - exp(-16.0 * delta))
+	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	var pos := _chase_focus + dir * dist
+	# do not let a wall come between the character and the camera
+	var query := PhysicsRayQueryParameters3D.create(_chase_focus, pos, Station3D.LAYER_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		pos = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * CHASE_SKIN
+		if pos.distance_to(_chase_focus) > dist:
+			pos = _chase_focus + dir * dist
+	camera.position = pos
+	camera.rotation = Vector3(-pitch, yaw, 0.0)
 
 
 func _apply() -> void:

@@ -172,6 +172,7 @@ func _ready() -> void:
 	rig = get_node("CameraRig") as CameraRig
 	rig.map_size = SIZE
 	rig.rotatable = true # Q / R or dragging with the right / middle mouse button turn the view, to see the doors
+	rig.enable_chase() # third-person camera behind the character / the car (V switches to the top view)
 	_build_ground()
 	for id in BUILDINGS:
 		_build_building(id)
@@ -260,6 +261,8 @@ func _physics_process(delta: float) -> void:
 	_update_chase_hud()
 	_update_job(delta)
 	player.input_yaw = rig.yaw
+	rig.follow_yaw = (car.rotation.y + PI) if driving else null
+	rig.capture_allowed = not phone.is_open() and not DebugConsole.is_open()
 	if patrol != null:
 		_job_label.text = patrol.hud_text()
 		_job_label.visible = true
