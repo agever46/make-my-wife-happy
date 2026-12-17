@@ -76,11 +76,16 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	if _heist_mode:
-		_crosshair.position = get_viewport().get_mouse_position()
 		_update_alarm()
-		# The system cursor comes back when the game is not running (pause, results).
 		var playing := GameManager.is_playing() and not get_tree().paused
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if playing else Input.MOUSE_MODE_VISIBLE
+		var rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+		if rig != null and rig.chase:
+			# chase camera: the crosshair is the middle of the screen, the camera rig captures / frees the mouse
+			_crosshair.position = get_viewport().get_visible_rect().size * 0.5
+		else:
+			_crosshair.position = get_viewport().get_mouse_position()
+			# The system cursor comes back when the game is not running (pause, results).
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if playing else Input.MOUSE_MODE_VISIBLE
 		_crosshair.visible = playing
 
 

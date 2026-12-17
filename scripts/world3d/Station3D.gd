@@ -9,6 +9,8 @@ const RIM_SHADER := preload("res://shaders/rim_glow.gdshader")
 ## Physics layers: 1 = players, 2 = world (walls, furniture), 3 = interact zones.
 const LAYER_WORLD := 2
 const LAYER_ZONE := 4
+## Only the chase camera sees this layer (door frames it may hide); people and bullets ignore it.
+const LAYER_CAMERA := 16
 
 var station_id: StringName = &""
 var players_in_zone: Array[Node3D] = []

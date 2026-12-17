@@ -2,8 +2,8 @@
 
 Two modes in `scripts/world3d/CameraRig.gd`:
 
-1. **Top view** (default in the house, the shops and the heists): angled diorama camera, see `docs/CONTROLS.md`.
-2. **Chase camera** (city only, `CameraRig.enable_chase()` called by `CityWorld`; V toggles, the choice is saved in `user://settings.cfg`, key `camera/chase`, default on):
+1. **Top view** (default in the house and the shops; the second choice in the city and the heists): angled diorama camera, see `docs/CONTROLS.md`.
+2. **Chase camera** (city and heists, `CameraRig.enable_chase()` called by `CityWorld` and `HeistWorld`; V toggles, the choice is saved in `user://settings.cfg`, key `camera/chase`, default on):
    third person behind the husband (over the right shoulder) or the car, like a shooter.
    - Mouse look: yaw and pitch, sensitivity `CHASE_SENS` (0.003 rad/px). The mouse is captured only while `GameManager.is_playing()`, the game is not paused and `capture_allowed` is true (`CityWorld` turns it off while the phone or the debug console is open).
    - On foot: `yaw` is copied to `Player3D.input_yaw`, so W walks away from the camera, A/D strafe. The character turns to face where it walks.
@@ -12,4 +12,11 @@ Two modes in `scripts/world3d/CameraRig.gd`:
    - A ray from the character to the camera (world layer) pulls the camera in front of walls.
    - The minimap stays north-up; a yellow wedge shows where the camera looks.
 
-Not done / open: heists and the house stay in top view (the cut-away interiors do not suit a camera behind the character); no aiming in the city (no guns there); values (distance, pitch, sensitivity, shoulder offset) are first guesses, not tuned by feel; gamepad not handled; the sky is a flat colour, visible now at the horizon.
+## Heists (2026-12-17)
+- Same camera and the same saved V choice as in the city. Distance 3.8 m, look-at height 1.75 m (the husband is full size there).
+- **Aiming:** the crosshair is the middle of the screen (the mouse is captured, so there is no cursor). `CameraRig.aim_point()` takes the point where the middle ray meets the bullet height (0.8 m), and `GunController` shoots from the husband at that point, so the shot lands where the crosshair is although the camera is over the shoulder. Looking at the sky or at a spot closer than 1.5 m falls back to "straight ahead".
+- **Walls:** the rooms are small and the walls 2.4 m high, so the camera is not pulled in (that put it on the husband's back). Instead every wall, half wall and door-frame part between the camera and the husband, or within 1.2 m of the camera, is hidden (its shadow stays). They are in the group `cut_away`; the door frame only has a collider on `Station3D.LAYER_CAMERA` (16), so people and bullets ignore it.
+- The wheel switches weapons (it does not zoom); + / - zoom. Station highlights under the mouse are off while the mouse is captured.
+- Verified headless/xvfb: the walls vanish and come back (V back to the top view), W walks where the camera looks, a shot flies to the crosshair point. Not verified: how it feels, tight corners (the camera can still end up inside a corner room), gamepad.
+
+Not done / open: the house stays in top view; no aiming in the city (no guns there); values (distance, pitch, sensitivity, shoulder offset) are first guesses, not tuned by feel; gamepad not handled; the sky is a flat colour, visible now at the horizon.

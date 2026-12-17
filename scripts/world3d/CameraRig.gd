@@ -43,9 +43,18 @@ var follow_yaw: Variant = null
 ## The city turns this off while a menu (phone, console) needs the mouse.
 var capture_allowed := true
 
+## Per-scene values (the heist rooms are small and the husband there is full size, so it sets its own).
+var chase_distance_foot := 4.2
+var chase_height_foot := 1.55
+## true in the heist: a wall between the camera and the character is cut away (hidden, shadow kept) instead of pulling the camera in
+## (the rooms are small and the walls tall, the camera would sit on the character's back). Walls join the group "cut_away".
+var chase_fade_walls := false
+var _faded: Array[MeshInstance3D] = []
+## false where the wheel does something else (the heist: it switches weapons).
+var chase_wheel_zoom := true
+
 const CHASE_FOV := 68.0
 const CHASE_SENS := 0.003
-const CHASE_DIST_FOOT := 4.2
 const CHASE_DIST_CAR := 7.0
 const CHASE_PITCH_FOOT := 0.2 # radians the camera sits above the look-at point
 const CHASE_PITCH_CAR := 0.3
@@ -66,6 +75,7 @@ var _focus := Vector3(11.0, 0.0, 5.0)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # keep following / zooming while the console or pause is open
+	add_to_group("camera_rig")
 	distance = _load_distance()
 	_distance_goal = distance
 	camera = Camera3D.new()
@@ -100,7 +110,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.physical_keycode == KEY_R:
 				_yaw_goal -= PI / 4.0
 	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if chase and not chase_wheel_zoom:
+			pass
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom(-zoom_step)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom(zoom_step)
@@ -109,6 +121,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom(-zoom_step)
 		elif event.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
 			_zoom(zoom_step)
+
+
+## Where the middle of the screen points at on the plane `height` metres above the ground (the chase camera aims with it,
+## so the shot goes where the crosshair is although the camera sits over the shoulder). Falls back to a point far ahead when the view
+## looks at the sky or at a spot right next to `from`.
+func aim_point(height: float, from: Vector3) -> Vector3:
+	var origin := camera.global_position
+	var dir := -camera.global_transform.basis.z
+	if dir.y < -0.01:
+		var p := origin + dir * ((height - origin.y) / dir.y)
+		var flat := Vector2(p.x - from.x, p.z - from.z).length()
+		if flat > 1.5 and flat < 40.0:
+			return p
+	var ahead := Vector3(dir.x, 0.0, dir.z).normalized()
+	return from + ahead * 30.0
 
 
 func set_distance(value: float) -> void:
@@ -146,6 +173,7 @@ func set_chase(on: bool, save: bool = true) -> void:
 		_idle = 99.0
 	elif not on and chase:
 		_yaw_goal = 0.0 # back to the normal top view
+		_fade_walls_between(Vector3.ZERO, Vector3.ZERO, true)
 	chase = on
 	if save:
 		var cfg := ConfigFile.new()
@@ -184,21 +212,60 @@ func _process_chase(delta: float) -> void:
 		_pitch_adjust = lerpf(_pitch_adjust, 0.0, 1.0 - exp(-2.0 * delta))
 	_yaw_goal = yaw
 	var pitch := clampf((CHASE_PITCH_CAR if driving else CHASE_PITCH_FOOT) + _pitch_adjust, -0.15, 1.2)
-	var dist := ((CHASE_DIST_CAR + extra_distance * 0.5) if driving else CHASE_DIST_FOOT) * _chase_zoom
+	var dist := ((CHASE_DIST_CAR + extra_distance * 0.5) if driving else chase_distance_foot) * _chase_zoom
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var wanted := _player_position() + Vector3(0.0, 1.2 if driving else 1.55, 0.0) + (Vector3.ZERO if driving else right * CHASE_SHOULDER)
+	var wanted := _player_position() + Vector3(0.0, 1.2 if driving else chase_height_foot, 0.0) + (Vector3.ZERO if driving else right * CHASE_SHOULDER)
 	_chase_focus = wanted if _chase_focus == Vector3.ZERO else _chase_focus.lerp(wanted, 1.0 - exp(-16.0 * delta))
 	var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	var pos := _chase_focus + dir * dist
-	# do not let a wall come between the character and the camera
-	var query := PhysicsRayQueryParameters3D.create(_chase_focus, pos, Station3D.LAYER_WORLD)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		pos = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * CHASE_SKIN
-		if pos.distance_to(_chase_focus) > dist:
-			pos = _chase_focus + dir * dist
+	if chase_fade_walls:
+		_fade_walls_between(_chase_focus, pos)
+	else:
+		# do not let a wall come between the character and the camera
+		var query := PhysicsRayQueryParameters3D.create(_chase_focus, pos, Station3D.LAYER_WORLD)
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			pos = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * CHASE_SKIN
+			if pos.distance_to(_chase_focus) > dist:
+				pos = _chase_focus + dir * dist
 	camera.position = pos
 	camera.rotation = Vector3(-pitch, yaw, 0.0)
+
+
+## Hides every "cut_away" wall on the line from the camera to the character, and shows the ones that are clear again.
+func _fade_walls_between(from: Vector3, to: Vector3, show_all := false) -> void:
+	var now: Array[MeshInstance3D] = []
+	if show_all:
+		for mesh in _faded:
+			if is_instance_valid(mesh):
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_faded.clear()
+		return
+	var space := get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	for i in 8:
+		var query := PhysicsRayQueryParameters3D.create(from, to, Station3D.LAYER_WORLD | Station3D.LAYER_CAMERA)
+		query.exclude = skip
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			break
+		var body := hit["collider"] as CollisionObject3D
+		skip.append(body.get_rid())
+		if body.is_in_group("cut_away"):
+			var mesh := body.get_node_or_null("Mesh") as MeshInstance3D
+			if mesh != null:
+				now.append(mesh)
+	# anything the camera is right next to (a door post it stands beside) goes too
+	for body in get_tree().get_nodes_in_group("cut_away"):
+		var mesh := body.get_node_or_null("Mesh") as MeshInstance3D
+		if mesh != null and not now.has(mesh) and (mesh.global_transform * mesh.get_aabb()).grow(1.2).has_point(to):
+			now.append(mesh)
+	for mesh in _faded:
+		if is_instance_valid(mesh) and not now.has(mesh):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for mesh in now:
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_faded = now
 
 
 func _apply() -> void:

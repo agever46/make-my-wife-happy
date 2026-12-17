@@ -164,6 +164,7 @@ func _solid_box(parent: Node3D, box_name: String, size: Vector3, center: Vector3
 	holder.collision_layer = Station3D.LAYER_WORLD
 	holder.collision_mask = 0
 	holder.position = Vector3(center.x, 0.0, center.z)
+	holder.add_to_group("cut_away") # the chase camera of the heist hides it when it is in the way
 	parent.add_child(holder)
 	PlaceholderFactory.box(holder, "Mesh", size, Vector3.ZERO, color, bevel)
 	var shape := CollisionShape3D.new()
@@ -206,10 +207,29 @@ func _build_door_frame() -> void:
 	var depth := T + 0.14
 	var post := 0.2
 	var h := _wall_height
-	PlaceholderFactory.box(frame, "PostA", Vector3(depth, h + 0.04, post), Vector3(x_center, 0.0, z0 - post * 0.25), FRAME, 0.04)
-	PlaceholderFactory.box(frame, "PostB", Vector3(depth, h + 0.04, post), Vector3(x_center, 0.0, z1 + post * 0.25), FRAME, 0.04)
-	PlaceholderFactory.box(frame, "Lintel", Vector3(depth, 0.4, z1 - z0 + post * 1.5), Vector3(x_center, h - 0.4, (z0 + z1) * 0.5), FRAME, 0.04)
+	_frame_box(frame, "PostA", Vector3(depth, h + 0.04, post), Vector3(x_center, 0.0, z0 - post * 0.25), FRAME, 0.04)
+	_frame_box(frame, "PostB", Vector3(depth, h + 0.04, post), Vector3(x_center, 0.0, z1 + post * 0.25), FRAME, 0.04)
+	_frame_box(frame, "Lintel", Vector3(depth, 0.4, z1 - z0 + post * 1.5), Vector3(x_center, h - 0.4, (z0 + z1) * 0.5), FRAME, 0.04)
 	PlaceholderFactory.box(frame, "Threshold", Vector3(T + 0.1, 0.05, z1 - z0), Vector3(x_center, 0.0, (z0 + z1) * 0.5), Color(0.55, 0.52, 0.5), 0.02)
+
+
+## A door frame part. It has no collision for people and bullets (you walk through the door); it only exists on the camera layer,
+## so that the heist's chase camera can hide it when it is in the way (see CameraRig.chase_fade_walls).
+func _frame_box(parent: Node3D, box_name: String, size: Vector3, base: Vector3, color: Color, bevel: float) -> void:
+	var holder := StaticBody3D.new()
+	holder.name = box_name
+	holder.collision_layer = Station3D.LAYER_CAMERA
+	holder.collision_mask = 0
+	holder.position = Vector3(base.x, 0.0, base.z)
+	holder.add_to_group("cut_away")
+	parent.add_child(holder)
+	PlaceholderFactory.box(holder, "Mesh", size, Vector3(0.0, base.y, 0.0), color, bevel)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = Vector3(0.0, base.y + size.y * 0.5, 0.0)
+	holder.add_child(shape)
 
 
 # --- furniture ---------------------------------------------------------------

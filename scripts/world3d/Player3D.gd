@@ -478,7 +478,9 @@ func _pick_item(screen_pos: Vector2) -> Item3D:
 func _update_hover() -> void:
 	var hovered: Station3D = null
 	var over_item := false
-	if GameManager.is_playing() and not get_tree().paused:
+	var rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	var mouse_free := rig == null or not rig.chase # the chase camera captures the mouse: nothing to hover
+	if mouse_free and GameManager.is_playing() and not get_tree().paused:
 		var mouse := get_viewport().get_mouse_position()
 		hovered = _pick_station(mouse)
 		if hovered == null:

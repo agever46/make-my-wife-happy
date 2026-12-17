@@ -33,7 +33,12 @@ func _ready() -> void:
 	player.show_health_bar()
 	rig = get_node_or_null("CameraRig") as CameraRig
 	if rig != null:
-		rig.rotatable = true # Q / R or dragging with the right mouse button turn the view
+		rig.rotatable = true # Q / R or dragging with the right mouse button turn the view (top view)
+		rig.chase_distance_foot = 3.8 # the rooms are small and the husband is full size here
+		rig.chase_height_foot = 1.75
+		rig.chase_fade_walls = true
+		rig.chase_wheel_zoom = false # the wheel switches weapons in the heist
+		rig.enable_chase() # third person: the mouse aims, the crosshair is in the middle (V = top view)
 		var map: Array = layout.get_script_constant_map()["MAP"]
 		rig.map_size = Vector2(String(map[0]).length(), map.size())
 	if Campaign.has_vest:
@@ -124,6 +129,7 @@ func popup(text: String, pos: Vector3, color: Color) -> void:
 func _process(_delta: float) -> void:
 	if rig != null and player != null:
 		player.input_yaw = rig.yaw # WASD follow the turned camera
+		rig.capture_allowed = not DebugConsole.is_open()
 
 
 func _unhandled_input(event: InputEvent) -> void:

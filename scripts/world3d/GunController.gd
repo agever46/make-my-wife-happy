@@ -1,6 +1,6 @@
 class_name GunController
 extends Node
-## Gives the husband a gun for the heist: aims at the mouse cursor on the floor, shoots while the left mouse button is held.
+## Gives the husband a gun for the heist: aims at the mouse cursor on the floor (top view) or at the crosshair in the middle of the screen (chase camera), shoots while the left mouse button is held.
 ## Child of the Player3D. Bullets fly at 0.8 m, so cover works.
 
 var player: Player3D
@@ -51,7 +51,8 @@ func _physics_process(delta: float) -> void:
 	if player.dead or not GameManager.is_playing():
 		player.look_override = null
 		return
-	var point = _floor_point()
+	var rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	var point = rig.aim_point(Bullet3D.HEIGHT, player.global_position) if rig != null and rig.chase else _floor_point()
 	if point != null:
 		var to: Vector3 = point - player.global_position
 		to.y = 0.0
