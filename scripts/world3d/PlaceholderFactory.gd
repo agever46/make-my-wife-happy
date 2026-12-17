@@ -689,6 +689,35 @@ static func _car_variant(r: Node3D, model_name: String) -> void:
 			_wheels(r, 0.48, 0.8, wheel)
 
 
+## Ordinary traffic in the city (3 shapes, any body colour): 0 = small hatchback, 1 = sedan, 2 = van. Front = +Z, like the other cars.
+## A file res://assets/models/Car_traffic_<kind>.glb would replace it (see Traffic.gd).
+static func traffic_car(kind: int, color: Color) -> Node3D:
+	var r := Node3D.new()
+	r.name = "Car_traffic_%d" % kind
+	var glass := Color(0.6, 0.8, 0.92)
+	var dark := Color(0.1, 0.1, 0.12)
+	match kind:
+		0:
+			box(r, "Body", Vector3(0.96, 0.4, 1.8), Vector3(0, 0.2, 0), color, 0.07)
+			box(r, "Cabin", Vector3(0.84, 0.36, 1.05), Vector3(0, 0.6, -0.15), color.lightened(0.08), 0.07)
+			box(r, "Window", Vector3(0.86, 0.22, 0.9), Vector3(0, 0.66, -0.15), glass, 0.04, 0.15)
+			box(r, "Light", Vector3(0.6, 0.07, 0.04), Vector3(0, 0.36, 0.92), Color(1.0, 0.95, 0.7), 0.01, 0.7)
+			_wheels(r, 0.42, 0.6, dark)
+		1:
+			box(r, "Body", Vector3(1.0, 0.42, 2.1), Vector3(0, 0.2, 0), color, 0.08)
+			box(r, "Cabin", Vector3(0.88, 0.38, 1.1), Vector3(0, 0.6, -0.1), color.lightened(0.08), 0.08)
+			box(r, "Window", Vector3(0.9, 0.24, 0.95), Vector3(0, 0.66, -0.1), glass, 0.04, 0.15)
+			box(r, "Light", Vector3(0.7, 0.08, 0.04), Vector3(0, 0.38, 1.06), Color(1.0, 0.95, 0.7), 0.01, 0.7)
+			_wheels(r, 0.44, 0.7, dark)
+		_:
+			box(r, "Body", Vector3(1.1, 0.7, 2.4), Vector3(0, 0.18, 0), color, 0.08)
+			box(r, "Windscreen", Vector3(0.92, 0.28, 0.06), Vector3(0, 0.62, 0.88), glass, 0.03, 0.15)
+			box(r, "Stripe", Vector3(1.12, 0.1, 2.0), Vector3(0, 0.45, -0.1), color.darkened(0.25), 0.02)
+			box(r, "Light", Vector3(0.8, 0.08, 0.04), Vector3(0, 0.38, 1.2), Color(1.0, 0.95, 0.7), 0.01, 0.7)
+			_wheels(r, 0.48, 0.75, dark)
+	return r
+
+
 static func _wheels(r: Node3D, x: float, z: float, color: Color) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:

@@ -215,6 +215,10 @@ func _ready() -> void:
 	_build_hint()
 	_build_minimap()
 	_spawn_pedestrians()
+	var traffic := Traffic.new() # ordinary cars on the roads
+	traffic.name = "Traffic"
+	traffic.city = self
+	add_child(traffic)
 	_build_chase_hud()
 	_build_job_hud()
 	_refresh_signs()

@@ -14,7 +14,10 @@ Everything (roads, the police chase, pedestrians, trees, the minimap) is derived
 About 30 walkers on the sidewalks and crossings, generated from the street lists.
 
 ## Not yet
-- Opening hours (clubs "open at night"), traffic, more than one heist target per type.
+- Opening hours (clubs "open at night"), more than one heist target per type.
+
+## Traffic
+About 18 ordinary cars drive on the streets (2026-12-17): see `docs/TRAFFIC.md`.
 
 ## Signs, people, HUD (2026-12-06)
 - Building names are on **signs planted on a post in front of the property**, beside the door (FOR SALE / YOURS / difficulty / locked text is on the same sign).
