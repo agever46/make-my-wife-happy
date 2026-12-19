@@ -179,6 +179,7 @@ func _ready() -> void:
 	_build_filler()
 	_build_hide_spots()
 	_build_trees()
+	_build_street_life()
 	_build_boundary()
 
 	var arrival: Dictionary = Campaign.city_arrival
@@ -1009,6 +1010,114 @@ func _box(parent: Node3D, box_name: String, size: Vector3, base: Vector3, color:
 	return body
 
 
+# --- facade / street dressing helpers (graphics round 2: code-only, no colliders on decoration) ---
+
+const WIN_GLASS := Color(0.55, 0.78, 0.94)
+const WIN_LIT := Color(1.0, 0.82, 0.45)
+const TRIM_WHITE := Color(0.98, 0.96, 0.9)
+const LAMP_TEAL := Color(0.16, 0.34, 0.36)
+const SHOP_IDS := [&"mall", &"supermarket", &"clothes", &"restaurant_main", &"pub_duck", &"pub_anchor",
+	&"pizza", &"sushi", &"burger", &"diner", &"corner_store", &"market_south", &"coffee_house",
+	&"pharmacy", &"costume", &"broker", &"gun_shop", &"car_dealer"]
+const FORMAL_IDS := [&"city_bank", &"downtown_bank", &"agency", &"police", &"hospital", &"hotel", &"casino"]
+const GARAGE_IDS := [&"garage", &"quick_lube", &"speedy_garage", &"fire_station"]
+
+
+## A decorative box on a wall. `wall` is a point on the wall surface, `dir` the outward normal (axis aligned),
+## `along` the offset along the wall, `off` how far the box centre sits out from the wall. Never casts a shadow:
+## the building behind it already does, and hundreds of tiny casters would slow the shadow pass.
+func _wall_box(parent: Node3D, part_name: String, wall: Vector3, dir: Vector2, along: float, base_y: float,
+		off: float, tangent_len: float, height: float, depth: float, color: Color, bevel: float = 0.03,
+		emission: float = 0.0) -> MeshInstance3D:
+	var tangent := Vector2(-dir.y, dir.x)
+	var centre := Vector2(wall.x, wall.z) + tangent * along + dir * off
+	var size := Vector3(tangent_len, height, depth) if dir.y != 0.0 else Vector3(depth, height, tangent_len)
+	var mi := PlaceholderFactory.box(parent, part_name, size, Vector3(centre.x, base_y, centre.y), color, bevel, emission)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 90.0
+	mi.visibility_range_end_margin = 8.0
+	return mi
+
+
+## One framed window on a wall: white frame, glass (some warm-lit), sill in the accent colour.
+## detail 0 = plain (filler), 1 = cross mullions (named buildings), 2 = shutters + flower box (houses).
+func _facade_window(parent: Node3D, wall: Vector3, dir: Vector2, base_y: float, accent: Color, lit: bool, detail: int) -> void:
+	_wall_box(parent, "WinFrame", wall, dir, 0.0, base_y, 0.05, 1.24, 1.14, 0.1, TRIM_WHITE, 0.04)
+	_wall_box(parent, "WinGlass", wall, dir, 0.0, base_y + 0.1, 0.07, 1.04, 0.94, 0.12,
+		WIN_LIT if lit else WIN_GLASS, 0.03, 0.85 if lit else 0.18)
+	if detail >= 1:
+		_wall_box(parent, "WinMullionV", wall, dir, 0.0, base_y + 0.1, 0.09, 0.07, 0.94, 0.14, TRIM_WHITE, 0.01)
+	_wall_box(parent, "WinSill", wall, dir, 0.0, base_y - 0.1, 0.13, 1.42, 0.1, 0.26, accent, 0.03)
+	if detail >= 2:
+		for side in [-1.0, 1.0]:
+			_wall_box(parent, "Shutter", wall, dir, side * 0.84, base_y + 0.02, 0.04, 0.3, 1.1, 0.07, accent, 0.02)
+		if base_y < 1.6:
+			_wall_box(parent, "FlowerBox", wall, dir, 0.0, base_y - 0.38, 0.2, 1.2, 0.24, 0.3, accent.darkened(0.3), 0.04)
+			_wall_box(parent, "FlowerBush", wall, dir, 0.0, base_y - 0.16, 0.2, 1.1, 0.2, 0.26, Color(0.3, 0.66, 0.34), 0.08)
+			_wall_box(parent, "Flowers", wall, dir, 0.0, base_y + 0.02, 0.24, 0.95, 0.09, 0.16,
+				Color(0.96, 0.45, 0.6) if lit else Color(0.98, 0.8, 0.3), 0.03)
+
+
+## A wide shopfront pane with a warm interior and little shelf silhouettes.
+func _shop_window(parent: Node3D, wall: Vector3, dir: Vector2, width: float, accent: Color) -> void:
+	_wall_box(parent, "ShopFrame", wall, dir, 0.0, 0.5, 0.05, width + 0.22, 1.56, 0.1, TRIM_WHITE, 0.04)
+	_wall_box(parent, "ShopGlass", wall, dir, 0.0, 0.6, 0.07, width, 1.36, 0.12, Color(1.0, 0.9, 0.66), 0.03, 0.4)
+	for frac in [-0.25, 0.25]:
+		_wall_box(parent, "ShopMullion", wall, dir, frac * width, 0.6, 0.09, 0.08, 1.36, 0.14, TRIM_WHITE, 0.01)
+	_wall_box(parent, "ShopSill", wall, dir, 0.0, 0.38, 0.14, width + 0.34, 0.12, 0.28, accent, 0.03)
+
+
+## A sloped toy awning with a white valance, centred on the wall point.
+func _awning(parent: Node3D, wall: Vector3, dir: Vector2, width: float, color: Color, y: float = 2.52) -> void:
+	var slab := _wall_box(parent, "Awning", wall, dir, 0.0, y, 0.55, width, 0.08, 1.15, color, 0.03)
+	slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if dir.y != 0.0:
+		slab.rotation.x = dir.y * 0.38
+	else:
+		slab.rotation.z = -dir.x * 0.38
+	_wall_box(parent, "AwningValance", wall, dir, 0.0, y - 0.44, 1.04, width, 0.3, 0.06, TRIM_WHITE, 0.02)
+
+
+## Door with frame, lit door-window, knob and steps. Formal buildings get pillars and a pediment instead of an awning.
+func _door_detail(parent: Node3D, wall: Vector3, dir: Vector2, accent: Color, door_color: Color, formal: bool,
+		with_awning: bool = true) -> void:
+	_wall_box(parent, "DoorFrame", wall, dir, 0.0, 0.0, 0.06, 1.94, 2.62, 0.12, TRIM_WHITE, 0.04)
+	_wall_box(parent, "Door", wall, dir, 0.0, 0.0, 0.1, 1.5, 2.34, 0.16, door_color, 0.04)
+	_wall_box(parent, "DoorGlass", wall, dir, 0.0, 1.42, 0.14, 0.72, 0.68, 0.1, WIN_LIT, 0.03, 0.55)
+	_wall_box(parent, "DoorKnob", wall, dir, 0.55, 1.02, 0.2, 0.13, 0.13, 0.1, Color(0.98, 0.82, 0.3), 0.04, 0.3)
+	_wall_box(parent, "Step", wall, dir, 0.0, 0.07, 0.52, 2.05, 0.09, 0.85, Color(0.86, 0.84, 0.8), 0.02)
+	if formal:
+		for side in [-1.0, 1.0]:
+			_wall_box(parent, "Pillar", wall, dir, side * 1.38, 0.0, 0.38, 0.34, 2.9, 0.34, TRIM_WHITE, 0.05)
+			_wall_box(parent, "PillarCap", wall, dir, side * 1.38, 2.9, 0.38, 0.48, 0.18, 0.48, accent, 0.03)
+		_wall_box(parent, "Pediment", wall, dir, 0.0, 3.08, 0.42, 3.5, 0.28, 0.95, accent, 0.05)
+	elif with_awning:
+		_awning(parent, wall, dir, 2.6, accent)
+
+
+## A planter with a round bush and a strip of flowers. No collider: it sits against a wall or on the curb edge.
+func _planter(parent: Node3D, pos: Vector3, _accent: Color, variant: int, wide: float = 0.95) -> void:
+	var pot := PlaceholderFactory.box(parent, "Planter", Vector3(wide, 0.42, 0.6), pos, Color(0.78, 0.45, 0.32), 0.05)
+	pot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bush := PlaceholderFactory.box(parent, "PlanterBush", Vector3(wide - 0.08, 0.48, 0.52),
+		pos + Vector3(0, 0.36, 0), Color(0.28, 0.64, 0.32) if variant % 2 == 0 else Color(0.36, 0.72, 0.36), 0.2)
+	bush.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var blooms := PlaceholderFactory.box(parent, "PlanterFlowers", Vector3(wide - 0.3, 0.12, 0.34),
+		pos + Vector3(0, 0.78, 0), [Color(0.96, 0.45, 0.6), Color(0.98, 0.8, 0.3), Color(0.95, 0.5, 0.35)][variant % 3], 0.05)
+	blooms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## True when p is inside a building or a filler lot (so a wall face looking at p is hidden).
+func _point_in_solid(p: Vector2, for_facade: bool = false) -> bool:
+	for id in BUILDINGS:
+		if (BUILDINGS[id]["rect"] as Rect2).has_point(p):
+			return true
+	for lot: Rect2 in FILLER_LOTS:
+		if for_facade and minf(lot.size.x, lot.size.y) < 3.5:
+			continue # too thin to hold a filler block: the wall facing it is really exposed
+		if lot.has_point(p):
+			return true
+	return false
 func _build_ground() -> void:
 	var ground := Node3D.new()
 	ground.name = "Ground"
@@ -1043,7 +1152,49 @@ func _build_ground() -> void:
 			if not _on_h_road(z, 1.0):
 				_box(ground, "Lane", Vector3(0.18, 0.1, 2.0), Vector3(vx, 0.0, z), Color(0.95, 0.82, 0.3), 0.01)
 			z += 4.0
-
+	# white edge lines along both kerbs, broken at the crossings
+	var edge := Color(0.92, 0.92, 0.88)
+	for hz: float in ROADS_H:
+		var bounds := [0.0]
+		for vx: float in ROADS_V:
+			bounds.append(vx - ROAD_WIDTH * 0.5 - 0.4)
+			bounds.append(vx + ROAD_WIDTH * 0.5 + 0.4)
+		bounds.append(SIZE.x)
+		for i in range(0, bounds.size() - 1, 2):
+			var seg_len: float = bounds[i + 1] - bounds[i]
+			if seg_len < 2.0:
+				continue
+			for side in [-1.0, 1.0]:
+				_box(ground, "EdgeLine", Vector3(seg_len, 0.105, 0.14),
+					Vector3((bounds[i] + bounds[i + 1]) * 0.5, 0.0, hz + side * 2.72), edge, 0.01)
+	for vx: float in ROADS_V:
+		var bounds := [0.0]
+		for hz: float in ROADS_H:
+			bounds.append(hz - ROAD_WIDTH * 0.5 - 0.4)
+			bounds.append(hz + ROAD_WIDTH * 0.5 + 0.4)
+		bounds.append(SIZE.y)
+		for i in range(0, bounds.size() - 1, 2):
+			var seg_len: float = bounds[i + 1] - bounds[i]
+			if seg_len < 2.0:
+				continue
+			for side in [-1.0, 1.0]:
+				_box(ground, "EdgeLine", Vector3(0.14, 0.1, seg_len),
+					Vector3(vx + side * 2.72, 0.0, (bounds[i] + bounds[i + 1]) * 0.5), edge, 0.01)
+	# zebra crossings on all four arms of every intersection
+	for vx: float in ROADS_V:
+		for hz: float in ROADS_H:
+			for arm_x in [vx - 5.0, vx + 5.0]:
+				if arm_x < 2.0 or arm_x > SIZE.x - 2.0:
+					continue
+				for i in 3:
+					_box(ground, "Crosswalk", Vector3(0.52, 0.115, 5.0),
+						Vector3(arm_x - 0.85 + i * 0.85, 0.0, hz), edge, 0.01)
+			for arm_z in [hz - 5.0, hz + 5.0]:
+				if arm_z < 2.0 or arm_z > SIZE.y - 2.0:
+					continue
+				for i in 3:
+					_box(ground, "Crosswalk", Vector3(5.0, 0.11, 0.52),
+						Vector3(vx, 0.0, arm_z - 0.85 + i * 0.85), edge, 0.01)
 
 ## Rectangles you cannot walk through or see through: the buildings and the filler lots.
 func _solid_rects() -> Array[Rect2]:
@@ -1141,28 +1292,113 @@ func _build_building(id: StringName) -> void:
 	var b: Dictionary = BUILDINGS[id]
 	var rect: Rect2 = b["rect"]
 	var h: float = b["height"]
+	var accent: Color = b["roof"]
+	var wall_color: Color = b["color"]
+	var variant := absi(String(id).hash())
+	var is_shop := id in SHOP_IDS
+	var is_formal := id in FORMAL_IDS
+	var is_house := String(b["title"]) == "HOUSE" or String(id).begins_with("villa")
 	var root := Node3D.new()
 	root.name = String(id)
 	add_child(root)
 	var c := rect.get_center()
-	_box(root, "Walls", Vector3(rect.size.x, h, rect.size.y), Vector3(c.x, 0.0, c.y), b["color"], 0.08, true)
-	_box(root, "Roof", Vector3(rect.size.x + 0.5, 0.4, rect.size.y + 0.5), Vector3(c.x, h, c.y), b["roof"], 0.1)
-	# door, step and a row of windows on the street side
+	# plinth at the foot, walls, white cornice under the roof, layered roof slab
+	var plinth := PlaceholderFactory.box(root, "Plinth", Vector3(rect.size.x + 0.26, 0.55, rect.size.y + 0.26),
+		Vector3(c.x, 0.0, c.y), wall_color.darkened(0.3), 0.04)
+	plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_box(root, "Walls", Vector3(rect.size.x, h, rect.size.y), Vector3(c.x, 0.0, c.y), wall_color, 0.08, true)
+	var cornice := PlaceholderFactory.box(root, "Cornice", Vector3(rect.size.x + 0.36, 0.3, rect.size.y + 0.36),
+		Vector3(c.x, h - 0.32, c.y), TRIM_WHITE, 0.05)
+	cornice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_box(root, "Roof", Vector3(rect.size.x + 0.5, 0.4, rect.size.y + 0.5), Vector3(c.x, h, c.y), accent, 0.1)
+	_roof_prop(root, rect, h + 0.4, float(b["face"]), variant, is_house)
+	# door, step and windows on the street side
 	var face := float(b["face"])
 	var wall_z: float = rect.end.y if face > 0.0 else rect.position.y
 	var dx: float = b["door_x"]
-	_box(root, "Door", Vector3(1.5, 2.3, 0.18), Vector3(dx, 0.0, wall_z + face * 0.09), Color(0.45, 0.28, 0.18), 0.04)
-	_box(root, "Mat", Vector3(2.2, 0.08, 1.4), Vector3(dx, 0.0, wall_z + face * 0.9), Color(0.85, 0.35, 0.3), 0.02)
-	var wx := rect.position.x + 1.4
-	while wx < rect.end.x - 1.0:
-		if absf(wx - dx) > 1.6:
-			_box(root, "Window", Vector3(1.1, 1.0, 0.1), Vector3(wx, 1.2, wall_z + face * 0.05), Color(0.62, 0.8, 0.92), 0.03)
-			if h > 4.5:
-				_box(root, "Window", Vector3(1.1, 1.0, 0.1), Vector3(wx, 3.0, wall_z + face * 0.05), Color(0.62, 0.8, 0.92), 0.03)
-		wx += 2.4
+	var dir := Vector2(0.0, face)
+	var door_wall := Vector3(dx, 0.0, wall_z)
+	var door_color := Color(0.45, 0.28, 0.18) if is_house else accent.darkened(0.3)
+	_door_detail(root, door_wall, dir, accent, door_color, is_formal, not (is_shop and rect.size.x >= 7.5))
+	_box(root, "Mat", Vector3(2.2, 0.08, 0.9), Vector3(dx, 0.0, wall_z + face * 1.55), Color(0.85, 0.35, 0.3), 0.02)
+	# a roll-up door for the garages and the fire station, on whichever side of the entrance has room
+	var rollup_x := -999.0
+	if id in GARAGE_IDS:
+		rollup_x = rect.position.x + 2.3 if dx - rect.position.x > rect.end.x - dx else rect.end.x - 2.3
+		if absf(rollup_x - dx) > 2.6:
+			var panel_color := Color(0.85, 0.25, 0.22) if id == &"fire_station" else Color(0.62, 0.66, 0.72)
+			_wall_box(root, "RollupFrame", Vector3(rollup_x, 0.0, wall_z), dir, 0.0, 0.0, 0.05, 3.3, 2.6, 0.1, TRIM_WHITE, 0.04)
+			_wall_box(root, "Rollup", Vector3(rollup_x, 0.0, wall_z), dir, 0.0, 0.05, 0.08, 3.0, 2.4, 0.12, panel_color, 0.03)
+			for i in 3:
+				_wall_box(root, "RollupSlat", Vector3(rollup_x, 0.0, wall_z), dir, 0.0, 0.62 + i * 0.58, 0.12,
+					3.0, 0.09, 0.08, panel_color.darkened(0.3), 0.01)
+		else:
+			rollup_x = -999.0
+	var rows: Array[float] = [1.25]
+	if h > 4.4:
+		rows.append(3.05)
+	if h > 6.1:
+		rows.append(4.85)
+	var detail := 2 if is_house else 1
+	# ground floor: wide warm shopfronts for shops, framed windows for the rest
+	var shopfront := false
+	if is_shop and rect.size.x >= 7.5:
+		for side in [-1.0, 1.0]:
+			var room: float = (dx - rect.position.x) if side < 0.0 else (rect.end.x - dx)
+			if room > 3.4:
+				var panel_w := minf(2.9, room - 1.9)
+				var panel_x: float = dx + side * (1.25 + panel_w * 0.5)
+				_shop_window(root, Vector3(panel_x, 0.0, wall_z), dir, panel_w, accent)
+				shopfront = true
+		if shopfront:
+			_awning(root, Vector3(c.x, 0.0, wall_z), dir, rect.size.x - 0.9, accent, 2.62)
+	var step := 2.7 if rect.size.x <= 11.0 else 3.2
+	for row_i in rows.size():
+		if row_i == 0 and shopfront:
+			continue
+		var wx := rect.position.x + 1.4
+		var col_i := 0
+		while wx < rect.end.x - 1.0:
+			var blocked := absf(wx - dx) <= 1.7 or (row_i == 0 and absf(wx - rollup_x) <= 2.0)
+			if not blocked:
+				var lit := (variant + col_i * 3 + row_i * 5) % 4 == 0
+				_facade_window(root, Vector3(wx, 0.0, wall_z), dir, rows[row_i], accent, lit, detail)
+			wx += step
+			col_i += 1
+	# windows on the side walls too, where the side is not hidden against a neighbour
+	for side in [-1.0, 1.0]:
+		var wall_x: float = rect.position.x if side < 0.0 else rect.end.x
+		var probe: Vector2 = Vector2(wall_x + side * 1.9, c.y)
+		if probe.x < 0.6 or probe.x > SIZE.x - 0.6 or _point_in_solid(probe, true):
+			continue
+		var side_dir := Vector2(side, 0.0)
+		for row_i in rows.size():
+			var wz := rect.position.y + 1.7
+			var col_i := 0
+			while wz < rect.end.y - 1.05:
+				if absf(wz - wall_z) > 1.35:
+					var lit := (variant + col_i * 7 + row_i * 3 + (1 if side > 0.0 else 0)) % 4 == 1
+					_facade_window(root, Vector3(wall_x, 0.0, wz), side_dir, rows[row_i], accent, lit, 0)
+				wz += 3.4
+				col_i += 1
+	# identity touches that read from down the street (the sign post stays untouched and readable)
+	if id == &"hospital":
+		_wall_box(root, "CrossV", door_wall, dir, 0.0, 3.62, 0.1, 0.36, 1.05, 0.12, Color(0.9, 0.22, 0.25), 0.03, 0.5)
+		_wall_box(root, "CrossH", door_wall, dir, 0.0, 3.97, 0.1, 1.05, 0.36, 0.12, Color(0.9, 0.22, 0.25), 0.03, 0.5)
+	elif id == &"police":
+		_wall_box(root, "PoliceBand", Vector3(c.x, 0.0, wall_z), dir, 0.0, h - 0.85, 0.08,
+			rect.size.x - 0.5, 0.42, 0.1, Color(0.18, 0.32, 0.85), 0.02, 0.35)
+	elif id == &"casino" or id == &"club_neon" or id == &"club_jazz":
+		var neon := Color(0.98, 0.35, 0.75) if id != &"club_jazz" else Color(0.35, 0.75, 0.98)
+		_wall_box(root, "NeonBand", Vector3(c.x, 0.0, wall_z), dir, 0.0, h - 0.82, 0.1,
+			rect.size.x - 0.5, 0.2, 0.12, neon, 0.03, 1.6)
+	# planters at the front corners, clear of the door and the sign post
+	var post_x := dx + 2.6 if dx + 2.6 < rect.end.x - 0.4 else dx - 2.6
+	for planter_x in [rect.position.x + 0.9, rect.end.x - 0.9]:
+		if absf(planter_x - dx) > 2.1 and absf(planter_x - post_x) > 1.5 and absf(planter_x - rollup_x) > 2.1:
+			_planter(root, Vector3(planter_x, 0.0, wall_z + face * 0.78), accent, variant + int(planter_x))
 	# sign above the door, readable from the street, and an icon bubble that bobs
 	# The name is on a sign planted in the ground on a post in front of the property, beside the door.
-	var post_x := dx + 2.6 if dx + 2.6 < rect.end.x - 0.4 else dx - 2.6
 	var post_z := wall_z + face * 1.9
 	var post := Node3D.new()
 	post.name = "SignPost"
@@ -1216,12 +1452,90 @@ func _build_building(id: StringName) -> void:
 		sign_label.text = "%s\n(%s)" % [b["title"], locked]
 		sign_label.modulate = Color(1.0, 0.6, 0.55)
 	_doors[id] = Vector3(dx, 0.0, wall_z + face * 0.8)
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.name != "Walls" and mi.name != "Roof" and mi.name != "Mesh":
+			mi.visibility_range_end = 90.0
+			mi.visibility_range_end_margin = 8.0
+	sign_label.visibility_range_end = 90.0
+	sign_label.visibility_range_end_margin = 8.0
+
+
+## One small rooftop extra so the roofs are not bare slabs: AC unit, chimney, water tank, vent or skylight.
+## Sits at the back of the roof (away from the street face) and stays low.
+func _roof_prop(parent: Node3D, rect: Rect2, roof_y: float, face: float, variant: int, is_house: bool) -> void:
+	var back_z: float = rect.position.y + 1.25 if face > 0.0 else rect.end.y - 1.25
+	var px := rect.position.x + rect.size.x * (0.24 if variant % 2 == 0 else 0.76)
+	var kind := variant % 5
+	if is_house:
+		kind = 1 # houses get a chimney
+	match kind:
+		0: # AC unit with a dark fan on top
+			_box(parent, "RoofAC", Vector3(1.15, 0.62, 0.95), Vector3(px, roof_y, back_z), Color(0.72, 0.75, 0.8), 0.05)
+			var fan := PlaceholderFactory.box(parent, "RoofACFan", Vector3(0.85, 0.08, 0.65),
+				Vector3(px, roof_y + 0.62, back_z), Color(0.35, 0.38, 0.44), 0.02)
+			fan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		1: # chimney
+			_box(parent, "Chimney", Vector3(0.52, 0.95, 0.52), Vector3(px, roof_y, back_z), Color(0.72, 0.38, 0.3), 0.04)
+			var cap := PlaceholderFactory.box(parent, "ChimneyCap", Vector3(0.66, 0.14, 0.66),
+				Vector3(px, roof_y + 0.95, back_z), Color(0.5, 0.28, 0.22), 0.03)
+			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		2: # water tank on little legs, only where the roof is big enough
+			if rect.size.x > 5.0 and rect.size.y > 5.0:
+				for leg_x in [-0.38, 0.38]:
+					_box(parent, "TankLeg", Vector3(0.12, 0.55, 0.12), Vector3(px + leg_x, roof_y, back_z), Color(0.45, 0.34, 0.24), 0.02)
+				var tank := MeshInstance3D.new()
+				tank.name = "WaterTank"
+				var cyl := CylinderMesh.new()
+				cyl.top_radius = 0.58
+				cyl.bottom_radius = 0.58
+				cyl.height = 0.95
+				cyl.radial_segments = 12
+				tank.mesh = cyl
+				tank.material_override = PlaceholderFactory.mat(Color(0.62, 0.46, 0.32))
+				tank.position = Vector3(px, roof_y + 0.55 + 0.475, back_z)
+				parent.add_child(tank)
+				var lid := MeshInstance3D.new()
+				lid.name = "WaterTankLid"
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.06
+				cone.bottom_radius = 0.68
+				cone.height = 0.42
+				cone.radial_segments = 12
+				lid.mesh = cone
+				lid.material_override = PlaceholderFactory.mat(Color(0.5, 0.3, 0.24))
+				lid.position = Vector3(px, roof_y + 1.5 + 0.21, back_z)
+				parent.add_child(lid)
+			else:
+				_box(parent, "RoofAC", Vector3(1.0, 0.55, 0.85), Vector3(px, roof_y, back_z), Color(0.72, 0.75, 0.8), 0.05)
+		3: # vent pipe
+			var vent := MeshInstance3D.new()
+			vent.name = "RoofVent"
+			var pipe := CylinderMesh.new()
+			pipe.top_radius = 0.16
+			pipe.bottom_radius = 0.19
+			pipe.height = 0.8
+			pipe.radial_segments = 10
+			vent.mesh = pipe
+			vent.material_override = PlaceholderFactory.mat(Color(0.66, 0.69, 0.74))
+			vent.position = Vector3(px, roof_y + 0.4, back_z)
+			parent.add_child(vent)
+			var vent_cap := PlaceholderFactory.box(parent, "RoofVentCap", Vector3(0.46, 0.1, 0.46),
+				Vector3(px, roof_y + 0.8, back_z), Color(0.45, 0.48, 0.54), 0.03)
+			vent_cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_: # skylight
+			var sky := PlaceholderFactory.box(parent, "Skylight", Vector3(1.3, 0.3, 1.0),
+				Vector3(px, roof_y, back_z), WIN_GLASS, 0.06, 0.25)
+			sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_filler() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261204
+	var decor := RandomNumberGenerator.new() # separate, so decorating never reshuffles the block layout
+	decor.seed = 987654
 	var palette := [Color(0.82, 0.74, 0.7), Color(0.7, 0.78, 0.84), Color(0.88, 0.82, 0.62), Color(0.75, 0.82, 0.72), Color(0.84, 0.7, 0.76)]
+	var awning_colors := [Color(0.88, 0.35, 0.32), Color(0.25, 0.65, 0.68), Color(0.95, 0.6, 0.25), Color(0.55, 0.45, 0.85)]
 	var filler := Node3D.new()
 	filler.name = "Filler"
 	add_child(filler)
@@ -1234,10 +1548,78 @@ func _build_filler() -> void:
 				var d := minf(rng.randf_range(4.0, 8.0), lot.end.y - z - 0.5)
 				var h := rng.randf_range(2.6, 5.2) # low enough that the car is rarely hidden behind them
 				var color: Color = palette[rng.randi() % palette.size()]
-				_box(filler, "Block", Vector3(w - 0.4, h, d - 0.4), Vector3(x + w * 0.5, 0.0, z + d * 0.5), color, 0.08, true)
-				_box(filler, "Roof", Vector3(w, 0.3, d), Vector3(x + w * 0.5, h, z + d * 0.5), color.darkened(0.25), 0.06)
+				var rect := Rect2(x + 0.2, z + 0.2, w - 0.4, d - 0.4)
+				var c := rect.get_center()
+				var accent := color.darkened(0.38)
+				var plinth := PlaceholderFactory.box(filler, "Plinth", Vector3(w - 0.14, 0.5, d - 0.14),
+					Vector3(c.x, 0.0, c.y), color.darkened(0.3), 0.04)
+				plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_box(filler, "Block", Vector3(w - 0.4, h, d - 0.4), Vector3(c.x, 0.0, c.y), color, 0.08, true)
+				var trim := PlaceholderFactory.box(filler, "Cornice", Vector3(w + 0.06, 0.24, d + 0.06),
+					Vector3(c.x, h - 0.26, c.y), color.lightened(0.14), 0.04)
+				trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_box(filler, "Roof", Vector3(w, 0.3, d), Vector3(c.x, h, c.y), color.darkened(0.25), 0.06)
+				var variant := decor.randi()
+				if decor.randf() < 0.8:
+					_roof_prop(filler, rect, h + 0.3, 1.0 if decor.randf() < 0.5 else -1.0, variant, false)
+				# windows (and one door) on every face that is not hidden against a neighbour or the map edge
+				var faces: Array = []
+				for dir in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:
+					var face_centre: Vector2 = c + dir * (Vector2(rect.size.x, rect.size.y) * 0.5)
+					var probe: Vector2 = face_centre + dir * 1.9
+					if probe.x < 0.6 or probe.y < 0.6 or probe.x > SIZE.x - 0.6 or probe.y > SIZE.y - 0.6:
+						continue
+					if _point_in_solid(probe, true):
+						continue
+					faces.append(dir)
+				if not faces.is_empty():
+					# dress only the two faces closest to a road; the door goes on the closest one
+					var scored: Array = []
+					for dir in faces:
+						var probe: Vector2 = c + dir * (Vector2(rect.size.x, rect.size.y) * 0.5 + Vector2(1.9, 1.9))
+						var nearest := 1.0e9
+						for road in road_rects():
+							var clamped := Vector2(clampf(probe.x, road.position.x, road.end.x),
+								clampf(probe.y, road.position.y, road.end.y))
+							nearest = minf(nearest, probe.distance_to(clamped))
+						scored.append([nearest, dir])
+					scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+					faces = []
+					for entry in scored.slice(0, 2):
+						faces.append(entry[1])
+					var door_dir: Vector2 = faces[0]
+					var door_face_len: float = rect.size.x if door_dir.y != 0.0 else rect.size.y
+					var door_along := clampf(decor.randf_range(-1.1, 1.1), -door_face_len * 0.5 + 1.3, door_face_len * 0.5 - 1.3)
+					var rows: Array[float] = [minf(1.25, h - 1.55)]
+					if h > 4.7:
+						rows.append(3.0)
+					for dir in faces:
+						var face_len: float = rect.size.x if dir.y != 0.0 else rect.size.y
+						var wall_centre: Vector2 = c + dir * (Vector2(rect.size.x, rect.size.y) * 0.5)
+						var tangent := Vector2(-dir.y, dir.x)
+						for row_i in rows.size():
+							var along := -face_len * 0.5 + 1.35
+							while along <= face_len * 0.5 - 1.05:
+								var is_door_spot: bool = dir == door_dir and row_i == 0 and absf(along - door_along) < 1.55
+								if not is_door_spot:
+									var p: Vector2 = wall_centre + tangent * along
+									var lit := decor.randf() < 0.28
+									_facade_window(filler, Vector3(p.x, 0.0, p.y), dir, rows[row_i], accent, lit, 0)
+									if dir == door_dir and row_i == 0 and decor.randf() < 0.22:
+										_awning(filler, Vector3(p.x, 0.0, p.y), dir, 1.7,
+											awning_colors[decor.randi() % awning_colors.size()], 2.58)
+								along += 3.1
+					var door_p: Vector2 = c + door_dir * (Vector2(rect.size.x, rect.size.y) * 0.5) \
+						+ Vector2(-door_dir.y, door_dir.x) * door_along
+					_door_detail(filler, Vector3(door_p.x, 0.0, door_p.y), door_dir,
+						awning_colors[decor.randi() % awning_colors.size()], accent.darkened(0.15), false)
 				z += d + 0.8
 			x += w + 0.8
+	for node in filler.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.name != "Block" and mi.name != "Roof" and mi.name != "Mesh":
+			mi.visibility_range_end = 90.0
+			mi.visibility_range_end_margin = 8.0
 
 
 func _build_trees() -> void:
@@ -1248,29 +1630,65 @@ func _build_trees() -> void:
 	add_child(trees)
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.12
-	trunk.bottom_radius = 0.16
-	trunk.height = 1.2
-	trunk.radial_segments = 6
+	trunk.bottom_radius = 0.17
+	trunk.height = 1.3
+	trunk.radial_segments = 7
 	var crown := SphereMesh.new()
-	crown.radius = 0.8
-	crown.height = 1.4
-	crown.radial_segments = 8
-	crown.rings = 4
+	crown.radius = 0.82
+	crown.height = 1.5
+	crown.radial_segments = 12
+	crown.rings = 6
 	var trunk_mat := PlaceholderFactory.mat(Color(0.5, 0.35, 0.22))
-	var crown_mat := PlaceholderFactory.mat(Color(0.3, 0.7, 0.35))
-	# along the sidewalks of the main street
+	var crown_mats := [PlaceholderFactory.mat(Color(0.3, 0.7, 0.35)), PlaceholderFactory.mat(Color(0.38, 0.78, 0.38)),
+		PlaceholderFactory.mat(Color(0.24, 0.62, 0.34)), PlaceholderFactory.mat(Color(0.45, 0.8, 0.4))]
+	# along the sidewalks of both main streets, in front of the buildings but clear of doors, signs and crossings
 	var x := 3.0
 	while x < SIZE.x:
 		for hz: float in ROADS_H:
 			for z in [hz - 5.8, hz + 5.8]:
-				if not _in_building(Vector2(x, z)) and rng.randf() < 0.55:
-					_tree(trees, trunk, crown, trunk_mat, crown_mat, Vector3(x, 0.0, z), rng.randf_range(0.8, 1.2))
-		x += 5.0
+				if not _point_in_solid(Vector2(x, z), true) and rng.randf() < 0.42:
+					var s := rng.randf_range(0.8, 1.15)
+					if not _near_doorway(x, z) and not _on_crosswalk(x, z):
+						_tree(trees, trunk, crown, trunk_mat, crown_mats, Vector3(x, 0.0, z), s, true)
+		x += 6.5
 	# a park strip along the south edge
 	x = 2.0
 	while x < SIZE.x:
-		_tree(trees, trunk, crown, trunk_mat, crown_mat, Vector3(x, 0.0, rng.randf_range(79.0, 83.0)), rng.randf_range(1.0, 1.5))
-		x += rng.randf_range(2.5, 4.5)
+		_tree(trees, trunk, crown, trunk_mat, crown_mats, Vector3(x, 0.0, rng.randf_range(79.0, 83.0)),
+			rng.randf_range(1.0, 1.5), false)
+		x += rng.randf_range(4.0, 6.5)
+
+
+	for node in trees.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		mi.visibility_range_end = 90.0
+		mi.visibility_range_end_margin = 8.0
+
+
+## True when a tree or prop at (x, z) would stand in a doorway or in front of a sign post.
+func _near_doorway(x: float, z: float) -> bool:
+	for id in BUILDINGS:
+		var b: Dictionary = BUILDINGS[id]
+		var rect: Rect2 = b["rect"]
+		var face := float(b["face"])
+		var wall_z: float = rect.end.y if face > 0.0 else rect.position.y
+		var front_z := wall_z + face * 1.2
+		if absf(z - front_z) < 1.6 and absf(x - float(b["door_x"])) < 2.0:
+			return true
+		var dx := float(b["door_x"])
+		var post_x := dx + 2.6 if dx + 2.6 < rect.end.x - 0.4 else dx - 2.6
+		if absf(z - front_z) < 1.8 and absf(x - post_x) < 1.7:
+			return true
+	return false
+
+
+## True when (x, z) sits on a zebra crossing arm.
+func _on_crosswalk(x: float, z: float) -> bool:
+	for vx: float in ROADS_V:
+		for hz: float in ROADS_H:
+			if absf(x - vx) < 3.4 and (absf(z - (hz - 5.0)) < 1.7 or absf(z - (hz + 5.0)) < 1.7):
+				return true
+	return false
 
 
 func _in_building(p: Vector2) -> bool:
@@ -1283,20 +1701,141 @@ func _in_building(p: Vector2) -> bool:
 	return false
 
 
-func _tree(parent: Node3D, trunk: CylinderMesh, crown: SphereMesh, trunk_mat: Material, crown_mat: Material, pos: Vector3, s: float) -> void:
+## A fuller toy tree: three overlapping crowns in varied greens on a tapered trunk.
+func _tree(parent: Node3D, trunk: CylinderMesh, crown: SphereMesh, trunk_mat: Material, crown_mats: Array,
+		pos: Vector3, s: float, mulch: bool) -> void:
+	var variant := absi(int(pos.x * 7.0 + pos.z * 13.0))
+	if mulch:
+		var disc := MeshInstance3D.new()
+		disc.name = "Mulch"
+		disc.mesh = trunk
+		disc.material_override = PlaceholderFactory.mat(Color(0.42, 0.3, 0.2))
+		disc.position = pos + Vector3(0.0, 0.04, 0.0)
+		disc.scale = Vector3(2.6 * s, 0.07, 2.6 * s)
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(disc)
 	var t := MeshInstance3D.new()
+	t.name = "Trunk"
 	t.mesh = trunk
 	t.material_override = trunk_mat
-	t.position = pos + Vector3(0.0, 0.6 * s, 0.0)
+	t.position = pos + Vector3(0.0, 0.65 * s, 0.0)
 	t.scale = Vector3.ONE * s
 	parent.add_child(t)
-	var c := MeshInstance3D.new()
-	c.mesh = crown
-	c.material_override = crown_mat
-	c.position = pos + Vector3(0.0, 1.9 * s, 0.0)
-	c.scale = Vector3.ONE * s
-	parent.add_child(c)
+	var crowns := [[Vector3(0.0, 2.05, 0.0), 1.08], [Vector3(-0.58, 1.68, 0.16), 0.74], [Vector3(0.58, 1.8, -0.12), 0.8]]
+	for i in crowns.size():
+		var c := MeshInstance3D.new()
+		c.name = "Crown"
+		c.mesh = crown
+		c.material_override = crown_mats[(variant + i) % crown_mats.size()]
+		c.position = pos + crowns[i][0] * s
+		c.scale = Vector3.ONE * s * float(crowns[i][1])
+		parent.add_child(c)
 
+
+# --- street life: lamps, benches, hydrants, planters (all decorative, no colliders) ---
+
+func _lamp(parent: Node3D, pos: Vector3, toward_road: float) -> void:
+	var base := PlaceholderFactory.box(parent, "LampBase", Vector3(0.36, 0.5, 0.36), pos, LAMP_TEAL, 0.06)
+	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	PlaceholderFactory.box(parent, "LampPole", Vector3(0.14, 3.4, 0.14), pos + Vector3(0, 0.3, 0), LAMP_TEAL, 0.03)
+	var arm := PlaceholderFactory.box(parent, "LampArm", Vector3(0.12, 0.12, 1.35),
+		pos + Vector3(0, 3.62, toward_road * 0.6), LAMP_TEAL, 0.03)
+	arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var head := PlaceholderFactory.box(parent, "LampHead", Vector3(0.36, 0.18, 0.66),
+		pos + Vector3(0, 3.56, toward_road * 1.28), LAMP_TEAL.darkened(0.25), 0.05)
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var glow := PlaceholderFactory.box(parent, "LampGlow", Vector3(0.27, 0.09, 0.52),
+		pos + Vector3(0, 3.5, toward_road * 1.28), Color(1.0, 0.85, 0.5), 0.03, 1.7)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _bench(parent: Node3D, pos: Vector3, facing: float) -> void:
+	var wood := Color(0.62, 0.42, 0.26)
+	var seat := PlaceholderFactory.box(parent, "BenchSeat", Vector3(1.9, 0.12, 0.56), pos + Vector3(0, 0.44, 0), wood, 0.03)
+	seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var back := PlaceholderFactory.box(parent, "BenchBack", Vector3(1.9, 0.55, 0.1),
+		pos + Vector3(0, 0.6, -facing * 0.27), wood.darkened(0.12), 0.03)
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for leg_x in [-0.78, 0.78]:
+		var leg := PlaceholderFactory.box(parent, "BenchLeg", Vector3(0.12, 0.44, 0.5),
+			pos + Vector3(leg_x, 0.0, 0), Color(0.3, 0.32, 0.36), 0.02)
+		leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _hydrant(parent: Node3D, pos: Vector3) -> void:
+	var red := Color(0.88, 0.25, 0.22)
+	var body := PlaceholderFactory.box(parent, "Hydrant", Vector3(0.36, 0.58, 0.36), pos + Vector3(0, 0.1, 0), red, 0.12)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var top := PlaceholderFactory.box(parent, "HydrantTop", Vector3(0.27, 0.24, 0.27), pos + Vector3(0, 0.66, 0), red.lightened(0.12), 0.1)
+	top.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side in [-1.0, 1.0]:
+		var cap := PlaceholderFactory.box(parent, "HydrantCap", Vector3(0.14, 0.16, 0.16),
+			pos + Vector3(side * 0.24, 0.42, 0), Color(0.98, 0.82, 0.3), 0.04)
+		cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var foot := PlaceholderFactory.box(parent, "HydrantBase", Vector3(0.48, 0.12, 0.48), pos, red.darkened(0.25), 0.03)
+	foot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _trash_can(parent: Node3D, pos: Vector3) -> void:
+	var body := PlaceholderFactory.box(parent, "TrashCan", Vector3(0.46, 0.72, 0.46), pos, Color(0.25, 0.55, 0.5), 0.09)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lid := PlaceholderFactory.box(parent, "TrashLid", Vector3(0.54, 0.12, 0.54), pos + Vector3(0, 0.72, 0),
+		Color(0.18, 0.4, 0.38), 0.04)
+	lid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_street_life() -> void:
+	var life := Node3D.new()
+	life.name = "StreetLife"
+	add_child(life)
+	# lamps along both main streets, staggered, arms over the road; glowing heads, no real lights
+	for hz: float in ROADS_H:
+		for side in [-1.0, 1.0]:
+			var x := 6.0 + (9.5 if side > 0.0 else 0.0) + (6.0 if hz > 30.0 else 0.0)
+			while x < SIZE.x - 4.0:
+				if not _on_v_road(x, 2.4):
+					_lamp(life, Vector3(x, 0.0, hz + side * 3.7), -side)
+				x += 19.0
+	# benches, planters, hydrants and bins on the kerb edge, alternating sides, clear of doors and crossings
+	var kinds := ["bench", "planter", "hydrant", "bench", "trash", "planter"]
+	for hz: float in ROADS_H:
+		var x := 10.5 + (5.5 if hz > 30.0 else 0.0)
+		var i := 0
+		while x < SIZE.x - 5.0:
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var z := hz + side * 3.9
+			if not _on_v_road(x, 3.0) and not _prop_blocks_door(x, hz, side) and not _point_in_solid(Vector2(x, z)):
+				var pos := Vector3(x, 0.0, z)
+				match kinds[i % kinds.size()]:
+					"bench":
+						_bench(life, Vector3(x, 0.0, hz + side * 4.1), -side)
+					"planter":
+						_planter(life, pos, Color(0.85, 0.5, 0.3), i, 1.35)
+					"hydrant":
+						_hydrant(life, pos)
+					_:
+						_trash_can(life, pos)
+			x += 11.0
+			i += 1
+
+
+	for node in life.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		mi.visibility_range_end = 90.0
+		mi.visibility_range_end_margin = 8.0
+
+
+## True when a kerbside prop at x on this street would sit in the path from the road to a door.
+func _prop_blocks_door(x: float, hz: float, side: float) -> bool:
+	for id in BUILDINGS:
+		var b: Dictionary = BUILDINGS[id]
+		var rect: Rect2 = b["rect"]
+		var face := float(b["face"])
+		var wall_z: float = rect.end.y if face > 0.0 else rect.position.y
+		var street_z := wall_z + face * 7.0
+		if absf(street_z - hz) < 1.5 and signf(face) == -side and absf(x - float(b["door_x"])) < 1.9:
+			return true
+	return false
 
 func _build_boundary() -> void:
 	var body := StaticBody3D.new()

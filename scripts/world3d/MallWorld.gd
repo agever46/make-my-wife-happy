@@ -34,6 +34,7 @@ func _ready() -> void:
 			if station.def.has("gift"):
 				_add_gift(station)
 
+	_dress_mall()
 	hud = CrimeHUD.new()
 	hud.name = "CrimeHUD"
 	add_child(hud)
@@ -64,14 +65,14 @@ func _add_gift(station: Station3D) -> void:
 	tw.tween_property(icon, "position:y", 1.62, 0.9).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(icon, "position:y", 1.5, 0.9).set_trans(Tween.TRANS_SINE)
 	var tag := Label3D.new()
-	tag.font_size = 44
-	tag.pixel_size = 0.0055
-	tag.outline_size = 14
+	tag.font_size = 58
+	tag.pixel_size = 0.0062
+	tag.outline_size = 18
 	tag.outline_modulate = Color(0.15, 0.1, 0.1)
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
 	tag.render_priority = 5
-	tag.position = Vector3(0.0, 0.5, 0.9)
+	tag.position = Vector3(0.0, 0.42, 1.05)
 	station.add_child(tag)
 	_tags[station.station_id] = tag
 
@@ -86,14 +87,14 @@ func _refresh_tags() -> void:
 				demand = d
 		var name_text := String(demand["short"]).to_upper()
 		if Campaign.gifts.has(gift):
-			tag.text = "%s  BOUGHT" % name_text
+			tag.text = "%s\nBOUGHT" % name_text
 			tag.modulate = Color(0.6, 1.0, 0.7)
 		elif gift == Campaign.current()["id"]:
-			tag.text = "%s  $ %d" % [name_text, int(demand["price"])]
+			tag.text = "%s\n$ %d  SHE WANTS THIS" % [name_text, int(demand["price"])]
 			tag.modulate = Color(1.0, 0.95, 0.5) if GameManager.money >= int(demand["price"]) else Color(1.0, 0.6, 0.55)
 		else:
-			tag.text = "%s  $ %d" % [name_text, int(demand["price"])]
-			tag.modulate = Color(0.75, 0.75, 0.8)
+			tag.text = "%s\n$ %d" % [name_text, int(demand["price"])]
+			tag.modulate = Color(0.85, 0.85, 0.9)
 
 
 ## Floating text that rises and fades.
@@ -131,3 +132,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _exit_tree() -> void:
 	GameManager.decay_per_second = GameManager.base_decay
+
+
+## Carpet runner, planters, posters and hanging lamps so the mall reads as a mall, not a tiled box.
+func _dress_mall() -> void:
+	var decor := Node3D.new()
+	decor.name = "MallDecor"
+	add_child(decor)
+	var carpet := Color(0.72, 0.2, 0.38)
+	for x in range(2, 14):
+		PlaceholderFactory.box(decor, "Carpet", Vector3(1.0, 0.03, 1.7), Vector3(x + 0.5, 0.0, 5.5), carpet if x % 2 == 0 else carpet.darkened(0.12), 0.01)
+		PlaceholderFactory.box(decor, "CarpetTrim", Vector3(1.0, 0.035, 0.12), Vector3(x + 0.5, 0.0, 4.72), Color(0.95, 0.8, 0.4), 0.01)
+		PlaceholderFactory.box(decor, "CarpetTrim", Vector3(1.0, 0.035, 0.12), Vector3(x + 0.5, 0.0, 6.28), Color(0.95, 0.8, 0.4), 0.01)
+	for pos in [Vector3(0.7, 0, 0.7), Vector3(13.3, 0, 0.7), Vector3(0.7, 0, 10.3), Vector3(13.3, 0, 10.3), Vector3(6.0, 0, 3.4), Vector3(10.5, 0, 8.2)]:
+		PlaceholderFactory.box(decor, "Planter", Vector3(0.62, 0.42, 0.62), pos, Color(0.6, 0.38, 0.28), 0.05)
+		PlaceholderFactory.ball(decor, "Foliage", 0.42, pos + Vector3(0, 0.78, 0), Color(0.3, 0.62, 0.34), Vector3(1, 0.85, 1))
+		PlaceholderFactory.ball(decor, "FoliageTop", 0.3, pos + Vector3(0.12, 1.08, 0.08), Color(0.38, 0.72, 0.4), Vector3(1, 0.85, 1))
+	var poster_colors := [Color(0.95, 0.45, 0.6), Color(0.35, 0.7, 0.85), Color(0.98, 0.75, 0.3), Color(0.6, 0.5, 0.9)]
+	for i in 4:
+		var px := 2.7 + i * 3.0
+		PlaceholderFactory.box(decor, "PosterFrame", Vector3(1.5, 1.7, 0.08), Vector3(px, 0.55, 0.24), Color(0.98, 0.95, 0.9), 0.02)
+		PlaceholderFactory.box(decor, "Poster", Vector3(1.3, 1.5, 0.09), Vector3(px, 0.65, 0.25), poster_colors[i], 0.02)
+		PlaceholderFactory.ball(decor, "PosterGift", 0.3, Vector3(px, 1.55, 0.34), Color(1, 1, 1), Vector3(1, 1, 0.35), 0.3)
+	for lx in [3.5, 7.0, 10.5]:
+		PlaceholderFactory.box(decor, "LampCord", Vector3(0.04, 0.7, 0.04), Vector3(lx, 2.5, 5.5), Color(0.25, 0.22, 0.2), 0.01)
+		PlaceholderFactory.ball(decor, "Lamp", 0.24, Vector3(lx, 2.42, 5.5), Color(1.0, 0.88, 0.6), Vector3(1, 0.8, 1), 1.6)

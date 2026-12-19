@@ -252,14 +252,15 @@ func _fade_walls_between(from: Vector3, to: Vector3, show_all := false) -> void:
 		var body := hit["collider"] as CollisionObject3D
 		skip.append(body.get_rid())
 		if body.is_in_group("cut_away"):
-			var mesh := body.get_node_or_null("Mesh") as MeshInstance3D
-			if mesh != null:
-				now.append(mesh)
+			for mesh in body.find_children("*", "MeshInstance3D", false, false):
+				now.append(mesh as MeshInstance3D)
 	# anything the camera is right next to (a door post it stands beside) goes too
 	for body in get_tree().get_nodes_in_group("cut_away"):
 		var mesh := body.get_node_or_null("Mesh") as MeshInstance3D
-		if mesh != null and not now.has(mesh) and (mesh.global_transform * mesh.get_aabb()).grow(1.2).has_point(to):
-			now.append(mesh)
+		if mesh != null and (mesh.global_transform * mesh.get_aabb()).grow(1.2).has_point(to):
+			for part in body.find_children("*", "MeshInstance3D", false, false):
+				if not now.has(part):
+					now.append(part as MeshInstance3D)
 	for mesh in _faded:
 		if is_instance_valid(mesh) and not now.has(mesh):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

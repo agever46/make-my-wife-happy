@@ -155,6 +155,14 @@ func _add_wall(parent: Node3D, along_x: bool, line: int, from: int, to: int, dx:
 		size = Vector3(T, height, run)
 		center = Vector3(x_center, 0.0, from + run * 0.5)
 	_solid_box(parent, "%s_%d_%d" % [label, line, from], size, center, color, 0.06)
+	# Interior trim: a darker skirting board and a warm cap rail so walls read as finished rooms.
+	var holder := parent.get_child(parent.get_child_count() - 1) as Node3D
+	if holder != null and height > 1.0:
+		var inward := Vector3(-dx, 0, -dz) * (T * 0.5 + 0.03)
+		var skirt_size := Vector3(size.x, 0.18, 0.06) if along_x else Vector3(0.06, 0.18, size.z)
+		PlaceholderFactory.box(holder, "Skirting", skirt_size, inward, FRAME, 0.02)
+		var rail_size := Vector3(size.x, 0.09, 0.06) if along_x else Vector3(0.06, 0.09, size.z)
+		PlaceholderFactory.box(holder, "CapRail", rail_size, inward + Vector3(0, height - 0.22, 0), Color(0.98, 0.9, 0.78), 0.02)
 
 
 ## A visible, collidable box standing on the floor (center.y is ignored: the bottom sits at y = 0).

@@ -61,8 +61,8 @@ func _add_car(station: Station3D) -> void:
 	station.add_child(car)
 	_cars.append(car)
 	var tag := Label3D.new()
-	tag.font_size = 32
-	tag.pixel_size = 0.0052
+	tag.font_size = 42
+	tag.pixel_size = 0.0058
 	tag.outline_size = 14
 	tag.outline_modulate = Color(0.15, 0.1, 0.1)
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

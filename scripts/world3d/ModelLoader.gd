@@ -10,7 +10,15 @@ extends RefCounted
 const DIR := "res://assets/models/"
 ## Per-file corrections for models whose export does not follow the conventions above (yaw in degrees, uniform scale).
 ## Car_starter.glb (Meshy): length along X with the nose at -X, 2.46 m long -> turned to the nose at +Z and scaled to ~1.9 m.
-const FIXES := {"Car_starter": {"yaw": 90.0, "scale": 0.78}}
+const FIXES := {
+	"Car_starter": {"yaw": 90.0, "scale": 0.78},
+	# Meshy cars (2026-12-19): length along X, nose at -X, origin at the centre, ~0.96 m long
+	# -> turned to nose at +Z, scaled to ~1.92 m and lifted so the wheels sit on the floor.
+	"Car_sedan": {"yaw": 90.0, "scale": 2.0, "lift": 0.52},
+	"Car_sports": {"yaw": 90.0, "scale": 2.0, "lift": 0.42},
+	"Car_police": {"yaw": 90.0, "scale": 2.0, "lift": 0.52},
+	"Car_taxi": {"yaw": 90.0, "scale": 2.0, "lift": 0.55},
+}
 
 
 static func spawn(model_name: String) -> Node3D:
@@ -26,6 +34,7 @@ static func spawn(model_name: String) -> Node3D:
 						wrapper.add_child(node)
 						node.rotation.y = deg_to_rad(float(FIXES[model_name]["yaw"]))
 						node.scale = Vector3.ONE * float(FIXES[model_name]["scale"])
+						node.position.y = float(FIXES[model_name].get("lift", 0.0))
 						node = wrapper
 					node.name = model_name
 					return node

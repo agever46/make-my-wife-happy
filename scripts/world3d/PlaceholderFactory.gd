@@ -97,7 +97,8 @@ static func mat(color: Color, emission: float = 0.0) -> StandardMaterial3D:
 		return _mats[key]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
-	m.roughness = 0.78
+	m.roughness = 0.62
+	m.metallic_specular = 0.4
 	if emission > 0.0:
 		m.emission_enabled = true
 		m.emission = color
@@ -115,6 +116,34 @@ static func box(parent: Node3D, part_name: String, size: Vector3, base: Vector3,
 	mi.position = base + Vector3(0.0, size.y * 0.5, 0.0)
 	parent.add_child(mi)
 	return mi
+
+
+## A soft sphere (heads, hands, hair, cheeks): chunky rounded forms like the Old Beater.
+static func ball(parent: Node3D, part_name: String, radius: float, pos: Vector3, color: Color, squash: Vector3 = Vector3.ONE, emission: float = 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	var sm := SphereMesh.new()
+	sm.radius = radius
+	sm.height = radius * 2.0
+	sm.radial_segments = 24
+	sm.rings = 16
+	mi.mesh = sm
+	mi.material_override = mat(color, emission)
+	mi.position = pos
+	mi.scale = squash
+	parent.add_child(mi)
+	return mi
+
+
+## Eyes with a highlight, nose and cheeks on a head pivot whose skull centre is near y=0.17.
+static func _face(head: Node3D, half_w: float, eye_y: float, front_z: float, mouth: Color) -> void:
+	for side in [-1.0, 1.0]:
+		ball(head, "EyeL" if side < 0.0 else "EyeR", 0.032, Vector3(side * half_w * 0.45, eye_y, front_z), Color(0.1, 0.09, 0.1), Vector3(1, 1.25, 0.55))
+		ball(head, "Glint", 0.011, Vector3(side * half_w * 0.45 + 0.012, eye_y + 0.016, front_z + 0.014), Color(1, 1, 1), Vector3.ONE, 0.6)
+		ball(head, "Cheek", 0.038, Vector3(side * half_w * 0.72, eye_y - 0.085, front_z - 0.012), Color(0.98, 0.62, 0.55), Vector3(1, 0.7, 0.4))
+		ball(head, "Ear", 0.045, Vector3(side * (half_w + 0.012), eye_y - 0.02, 0), SKIN, Vector3(0.45, 1, 0.8))
+	ball(head, "Nose", 0.032, Vector3(0, eye_y - 0.055, front_z + 0.012), SKIN.darkened(0.07), Vector3(0.85, 1.1, 0.8))
+	box(head, "Mouth", Vector3(0.085, 0.022, 0.02), Vector3(0, eye_y - 0.135, front_z - 0.004), mouth, 0.008)
 
 
 static func pivot(parent: Node3D, node_name: String, pos: Vector3) -> Node3D:
@@ -138,15 +167,17 @@ static func _husband(r: Node3D) -> void:
 		box(leg, "Slipper", Vector3(0.2, 0.12, 0.34), Vector3(0, -0.8, 0.06), Color(0.6, 0.45, 0.36), 0.05)
 		var arm := pivot(r, "ArmL" if side < 0.0 else "ArmR", Vector3(side * 0.34, 1.38, 0.0))
 		box(arm, "Sleeve", Vector3(0.16, 0.2, 0.18), Vector3(0, -0.2, 0), Color(0.25, 0.5, 0.9))
-		box(arm, "Forearm", Vector3(0.13, 0.34, 0.15), Vector3(0, -0.54, 0), SKIN)
-	box(r, "Torso", Vector3(0.52, 0.6, 0.3), Vector3(0, 0.8, 0), Color(0.25, 0.5, 0.9), 0.06)
+		box(arm, "Forearm", Vector3(0.13, 0.34, 0.15), Vector3(0, -0.54, 0), SKIN, 0.05)
+		ball(arm, "Hand", 0.075, Vector3(0, -0.58, 0), SKIN, Vector3(0.9, 1.1, 0.95))
+	box(r, "Torso", Vector3(0.52, 0.6, 0.3), Vector3(0, 0.8, 0), Color(0.25, 0.5, 0.9), 0.11)
+	box(r, "TorsoStripe", Vector3(0.53, 0.09, 0.31), Vector3(0, 0.92, 0), Color(0.95, 0.8, 0.35), 0.04)
+	box(r, "Collar", Vector3(0.3, 0.07, 0.2), Vector3(0, 1.38, 0.02), Color(0.16, 0.36, 0.72), 0.03)
 	var head := pivot(r, "Head", Vector3(0, 1.42, 0))
-	box(head, "Skull", Vector3(0.36, 0.34, 0.33), Vector3.ZERO, SKIN, 0.06)
-	box(head, "Hair", Vector3(0.38, 0.12, 0.35), Vector3(0, 0.3, 0), HAIR, 0.04)
-	box(head, "Fringe", Vector3(0.38, 0.07, 0.1), Vector3(0, 0.24, 0.13), HAIR, 0.03)
-	box(head, "EyeL", Vector3(0.05, 0.05, 0.02), Vector3(-0.08, 0.17, 0.165), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "EyeR", Vector3(0.05, 0.05, 0.02), Vector3(0.08, 0.17, 0.165), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "Stubble", Vector3(0.3, 0.09, 0.02), Vector3(0, 0.02, 0.165), Color(0.62, 0.5, 0.42), 0.01)
+	ball(head, "Skull", 0.19, Vector3(0, 0.17, 0), SKIN, Vector3(0.98, 0.96, 0.92))
+	ball(head, "Hair", 0.195, Vector3(0, 0.235, -0.025), HAIR, Vector3(1.0, 0.78, 0.96))
+	box(head, "Fringe", Vector3(0.34, 0.06, 0.09), Vector3(0, 0.27, 0.135), HAIR, 0.03)
+	_face(head, 0.185, 0.19, 0.16, Color(0.55, 0.3, 0.28))
+	box(head, "Stubble", Vector3(0.24, 0.07, 0.02), Vector3(0, 0.015, 0.15), Color(0.62, 0.5, 0.42), 0.01)
 
 
 ## The costume-shop look: the husband in a pink dress, a blond wig and sunglasses.
@@ -181,17 +212,18 @@ static func _wife(r: Node3D) -> void:
 		box(knee, "Shoe", Vector3(0.15, 0.1, 0.26), Vector3(0, -0.38, 0.04), Color(0.95, 0.95, 0.95), 0.04)
 		var arm := pivot(r, "ArmL" if side < 0.0 else "ArmR", Vector3(side * 0.29, 1.24, 0.0))
 		box(arm, "Sleeve", Vector3(0.13, 0.22, 0.15), Vector3(0, -0.22, 0), top, 0.04)
-		box(arm, "Forearm", Vector3(0.11, 0.28, 0.13), Vector3(0, -0.5, 0), SKIN, 0.03)
-	box(r, "Torso", Vector3(0.44, 0.5, 0.25), Vector3(0, 0.78, 0), top, 0.06)
+		box(arm, "Forearm", Vector3(0.11, 0.28, 0.13), Vector3(0, -0.5, 0), SKIN, 0.045)
+		ball(arm, "Hand", 0.065, Vector3(0, -0.54, 0), SKIN, Vector3(0.9, 1.1, 0.95))
+	box(r, "Torso", Vector3(0.44, 0.5, 0.25), Vector3(0, 0.78, 0), top, 0.1)
+	box(r, "TorsoStripe", Vector3(0.45, 0.07, 0.26), Vector3(0, 0.9, 0), Color(0.98, 0.85, 0.4), 0.03)
 	var head := pivot(r, "Head", Vector3(0, 1.3, 0))
-	box(head, "Skull", Vector3(0.32, 0.3, 0.29), Vector3.ZERO, SKIN, 0.06)
-	box(head, "Hair", Vector3(0.34, 0.12, 0.31), Vector3(0, 0.26, -0.01), HAIR, 0.04)
-	box(head, "Bun", Vector3(0.15, 0.15, 0.15), Vector3(0, 0.34, -0.1), HAIR, 0.05)
-	box(head, "EyeL", Vector3(0.045, 0.045, 0.02), Vector3(-0.075, 0.15, 0.147), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "EyeR", Vector3(0.045, 0.045, 0.02), Vector3(0.075, 0.15, 0.147), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "BrowL", Vector3(0.09, 0.025, 0.02), Vector3(-0.075, 0.21, 0.15), HAIR, 0.008)
-	box(head, "BrowR", Vector3(0.09, 0.025, 0.02), Vector3(0.075, 0.21, 0.15), HAIR, 0.008)
-	box(head, "Mouth", Vector3(0.09, 0.025, 0.02), Vector3(0, 0.05, 0.15), Color(0.7, 0.2, 0.25), 0.008)
+	ball(head, "Skull", 0.17, Vector3(0, 0.15, 0), SKIN, Vector3(0.98, 0.98, 0.92))
+	ball(head, "Hair", 0.175, Vector3(0, 0.21, -0.03), HAIR, Vector3(1.02, 0.85, 0.98))
+	ball(head, "HairBack", 0.16, Vector3(0, 0.02, -0.1), HAIR, Vector3(1.0, 1.25, 0.7))
+	ball(head, "Bun", 0.085, Vector3(0, 0.36, -0.1), HAIR)
+	_face(head, 0.165, 0.17, 0.143, Color(0.78, 0.22, 0.3))
+	box(head, "BrowL", Vector3(0.08, 0.02, 0.02), Vector3(-0.075, 0.235, 0.14), HAIR, 0.008)
+	box(head, "BrowR", Vector3(0.08, 0.02, 0.02), Vector3(0.075, 0.235, 0.14), HAIR, 0.008)
 
 
 # --- stations ----------------------------------------------------------------
@@ -401,17 +433,18 @@ static func _kid(r: Node3D, shirt: Color, hair: Color, pigtails: bool) -> void:
 		box(knee, "Shoe", Vector3(0.2, 0.12, 0.32), Vector3(0, -0.4, 0.06), Color(0.95, 0.95, 0.95), 0.05)
 		var arm := pivot(inner, "ArmL" if side < 0.0 else "ArmR", Vector3(side * 0.3, 1.34, 0.0))
 		box(arm, "Sleeve", Vector3(0.15, 0.2, 0.17), Vector3(0, -0.2, 0), shirt)
-		box(arm, "Forearm", Vector3(0.12, 0.32, 0.14), Vector3(0, -0.52, 0), SKIN)
-	box(inner, "Torso", Vector3(0.46, 0.58, 0.28), Vector3(0, 0.8, 0), shirt, 0.06)
+		box(arm, "Forearm", Vector3(0.12, 0.32, 0.14), Vector3(0, -0.52, 0), SKIN, 0.05)
+		ball(arm, "Hand", 0.07, Vector3(0, -0.56, 0), SKIN, Vector3(0.9, 1.1, 0.95))
+	box(inner, "Torso", Vector3(0.46, 0.58, 0.28), Vector3(0, 0.8, 0), shirt, 0.11)
 	var head := pivot(inner, "Head", Vector3(0, 1.4, 0))
-	box(head, "Skull", Vector3(0.42, 0.4, 0.38), Vector3.ZERO, SKIN, 0.07)
-	box(head, "Hair", Vector3(0.44, 0.14, 0.4), Vector3(0, 0.34, 0), hair, 0.04)
-	box(head, "EyeL", Vector3(0.06, 0.07, 0.02), Vector3(-0.1, 0.2, 0.195), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "EyeR", Vector3(0.06, 0.07, 0.02), Vector3(0.1, 0.2, 0.195), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "Mouth", Vector3(0.1, 0.03, 0.02), Vector3(0, 0.07, 0.195), Color(0.75, 0.25, 0.3), 0.01)
+	ball(head, "Skull", 0.22, Vector3(0, 0.2, 0), SKIN, Vector3(0.98, 0.96, 0.92))
+	ball(head, "Hair", 0.225, Vector3(0, 0.28, -0.03), hair, Vector3(1.0, 0.75, 0.96))
+	_face(head, 0.215, 0.22, 0.185, Color(0.75, 0.25, 0.3))
 	if pigtails:
-		box(head, "PigtailL", Vector3(0.12, 0.3, 0.12), Vector3(-0.27, 0.0, 0.0), hair, 0.04)
-		box(head, "PigtailR", Vector3(0.12, 0.3, 0.12), Vector3(0.27, 0.0, 0.0), hair, 0.04)
+		ball(head, "PigtailL", 0.09, Vector3(-0.26, 0.08, 0.0), hair, Vector3(0.8, 1.7, 0.8))
+		ball(head, "PigtailR", 0.09, Vector3(0.26, 0.08, 0.0), hair, Vector3(0.8, 1.7, 0.8))
+		ball(head, "BowL", 0.045, Vector3(-0.24, 0.3, 0.05), Color(0.95, 0.4, 0.62), Vector3(1.4, 0.7, 0.7))
+		ball(head, "BowR", 0.045, Vector3(0.24, 0.3, 0.05), Color(0.95, 0.4, 0.62), Vector3(1.4, 0.7, 0.7))
 
 
 static func _toy_box(r: Node3D) -> void:
@@ -506,18 +539,17 @@ static func _armed_person(r: Node3D, shirt: Color, pants: Color, cap: Color, is_
 		box(leg, "Boot", Vector3(0.2, 0.12, 0.34), Vector3(0, -0.8, 0.06), Color(0.1, 0.1, 0.12), 0.05)
 		var arm := pivot(r, "ArmL" if side < 0.0 else "ArmR", Vector3(side * 0.34, 1.38, 0.0))
 		box(arm, "Sleeve", Vector3(0.16, 0.5, 0.18), Vector3(0, -0.5, 0), shirt)
-		box(arm, "Hand", Vector3(0.13, 0.1, 0.15), Vector3(0, -0.6, 0), SKIN)
-	box(r, "Torso", Vector3(0.54, 0.6, 0.3), Vector3(0, 0.8, 0), shirt, 0.06)
+		ball(arm, "Hand", 0.075, Vector3(0, -0.56, 0), SKIN, Vector3(0.9, 1.1, 0.95))
+	box(r, "Torso", Vector3(0.54, 0.6, 0.3), Vector3(0, 0.8, 0), shirt, 0.11)
+	box(r, "Vest", Vector3(0.46, 0.42, 0.06), Vector3(0, 0.94, 0.14), shirt.darkened(0.35), 0.03)
 	box(r, "Belt", Vector3(0.56, 0.07, 0.32), Vector3(0, 0.82, 0), Color(0.12, 0.1, 0.1), 0.02)
 	if is_cop:
 		box(r, "Badge", Vector3(0.09, 0.09, 0.02), Vector3(0.14, 1.2, 0.16), Color(0.98, 0.84, 0.3), 0.02)
 	var head := pivot(r, "Head", Vector3(0, 1.42, 0))
-	box(head, "Skull", Vector3(0.36, 0.34, 0.33), Vector3.ZERO, SKIN, 0.06)
-	box(head, "Cap", Vector3(0.4, 0.14, 0.38), Vector3(0, 0.3, 0), cap, 0.04)
-	box(head, "Visor", Vector3(0.36, 0.04, 0.16), Vector3(0, 0.3, 0.2), cap, 0.02)
-	box(head, "EyeL", Vector3(0.05, 0.05, 0.02), Vector3(-0.08, 0.15, 0.165), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "EyeR", Vector3(0.05, 0.05, 0.02), Vector3(0.08, 0.15, 0.165), Color(0.12, 0.1, 0.1), 0.01)
-	box(head, "Mouth", Vector3(0.1, 0.03, 0.02), Vector3(0, 0.03, 0.165), Color(0.6, 0.2, 0.2), 0.01)
+	ball(head, "Skull", 0.19, Vector3(0, 0.17, 0), SKIN, Vector3(0.98, 0.96, 0.92))
+	ball(head, "Cap", 0.2, Vector3(0, 0.26, -0.01), cap, Vector3(1.02, 0.62, 0.98))
+	box(head, "Visor", Vector3(0.34, 0.035, 0.17), Vector3(0, 0.27, 0.19), cap.darkened(0.15), 0.015)
+	_face(head, 0.185, 0.18, 0.16, Color(0.6, 0.2, 0.2))
 	if with_gun:
 		attach_gun(r)
 
@@ -643,10 +675,15 @@ static func _vest_stand(r: Node3D) -> void:
 
 
 static func _gift_stand(r: Node3D) -> void:
-	box(r, "Base", Vector3(1.2, 0.8, 1.2), Vector3.ZERO, Color(0.95, 0.88, 0.9), 0.06)
-	box(r, "Trim", Vector3(1.26, 0.08, 1.26), Vector3(0, 0.72, 0), Color(0.85, 0.5, 0.65), 0.03)
-	box(r, "Glass", Vector3(1.0, 0.45, 1.0), Vector3(0, 0.8, 0), Color(0.75, 0.9, 0.98), 0.04, 0.15)
-	box(r, "Cushion", Vector3(0.7, 0.08, 0.7), Vector3(0, 0.8, 0), Color(0.75, 0.2, 0.35), 0.03)
+	box(r, "Plinth", Vector3(1.34, 0.1, 1.34), Vector3.ZERO, Color(0.55, 0.35, 0.45), 0.04)
+	box(r, "Base", Vector3(1.2, 0.72, 1.2), Vector3(0, 0.1, 0), Color(0.96, 0.9, 0.92), 0.06)
+	box(r, "FrontPanel", Vector3(0.9, 0.44, 0.05), Vector3(0, 0.24, 0.6), Color(0.9, 0.62, 0.72), 0.02)
+	box(r, "Trim", Vector3(1.3, 0.08, 1.3), Vector3(0, 0.82, 0), Color(0.95, 0.76, 0.3), 0.03, 0.25)
+	box(r, "Glass", Vector3(1.0, 0.42, 1.0), Vector3(0, 0.9, 0), Color(0.78, 0.92, 0.98), 0.05, 0.35)
+	box(r, "Cushion", Vector3(0.72, 0.09, 0.72), Vector3(0, 0.9, 0), Color(0.78, 0.18, 0.36), 0.04)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			ball(r, "CornerBall", 0.055, Vector3(sx * 0.6, 0.94, sz * 0.6), Color(0.98, 0.82, 0.35), Vector3.ONE, 0.4)
 
 
 # --- cars (nose towards +Z) and the garage ------------------------------------------------------------
@@ -721,7 +758,19 @@ static func traffic_car(kind: int, color: Color) -> Node3D:
 static func _wheels(r: Node3D, x: float, z: float, color: Color) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			box(r, "Wheel", Vector3(0.14, 0.34, 0.34), Vector3(sx * x, 0.0, sz * z), color, 0.05)
+			var mi := MeshInstance3D.new()
+			mi.name = "Wheel"
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.17
+			cyl.bottom_radius = 0.17
+			cyl.height = 0.15
+			cyl.radial_segments = 24
+			mi.mesh = cyl
+			mi.material_override = mat(color)
+			mi.position = Vector3(sx * x, 0.17, sz * z)
+			mi.rotation_degrees = Vector3(0, 0, 90)
+			r.add_child(mi)
+			ball(r, "Hubcap", 0.07, Vector3(sx * (x + 0.06), 0.17, sz * z), Color(0.82, 0.84, 0.88), Vector3(0.45, 1, 1))
 
 
 static func _upgrade_bench(r: Node3D) -> void:

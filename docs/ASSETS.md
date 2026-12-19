@@ -157,3 +157,14 @@ Step 3 done (2026-12-09), by me with `tools/meshy_decimate.py` (pymeshlab quadri
 Command used (grip = grip position in the original file, read off a side render): `python3 tools/meshy_decimate.py IN.glb assets/models/Weapon_<id>.glb FACES LENGTH GRIP_X GRIP_Y`; pistol `8000 0.38 0.62 -0.20`, shotgun `8000 0.90 0.40 -0.05`, SMG `10000 0.55 0.36 -0.05`, rifle `8000 1.00 0.50 -0.05`. Orientation, size and grip origin are baked into these files (no `ModelLoader.FIXES` entry). The tool needs `pymeshlab`, numpy, Pillow (and `libopengl0` on a bare Linux box). Godot extracted the textures next to each GLB (`Weapon_<id>_0.jpg`, `_1.png`, `_2.png`), like for `Car_starter`.
 Tool: pymeshlab 2025.7 (MeshLab filter `meshing_decimation_quadric_edge_collapse_with_texture`).
 
+
+Cars round 2 (2026-12-19, by Muse with the owner's approval of 60 Meshy credits): sedan, sports, police and taxi in the Old Beater style.
+Concept images generated with Muse's image model from the `docs/ART.md` prompt template (chunky toy-like car, painterly hand-painted texture, worn details, three-quarter front view, plain white background, no text/logos/people; police = white/blue with red-blue light bar and no lettering, taxi = yellow with checker stripe and blank roof sign). Kept in `docs/art-source/cars/<name>_concept_2026-12-19.webp`.
+Meshy image-to-3D via API (textured, PBR, target polycount 30000, texture 2k, texture model meshy-7), 15 credits each, 60 total (balance 783 -> 723):
+| File | Meshy task | Faces | Notes |
+|---|---|---|---|
+| `assets/models/Car_sedan.glb` | 01a29020-e603-7325-b1ed-0233863874fa | 31224 | teal family sedan, patched door, crooked antenna |
+| `assets/models/Car_sports.glb` | 01a29021-eae7-7235-b49a-ae280cdf0253 | 30525 | red sports car, cream stripe, rear spoiler |
+| `assets/models/Car_police.glb` | 01a29022-a1f3-73a3-ba65-8d7a7e9b353c | 31404 | white/blue police car, light bar, no lettering |
+| `assets/models/Car_taxi.glb` | 01a29023-53db-7307-9908-cba514099fe4 | 30861 | yellow taxi, checker stripe, blank roof sign |
+Exports: length along X, nose at -X, origin at the centre, ~0.96 m long. Orientation/scale/lift corrections live in `ModelLoader.FIXES` (yaw 90, scale 2.0 -> ~1.92 m, lift so wheels touch the floor); `ModelLoader` gained an optional `lift` fix. Verified 2026-12-19 in Godot 4.3: all five cars side by side (nose +Z, grounded, starter-sized), City and Dealer scenes load with the new sedan/sports on the dealer podiums, zero script errors. Godot extracted textures next to each GLB (`Car_<name>_0.jpg`, `_1.png`, `_2.png`).
