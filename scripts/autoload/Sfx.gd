@@ -20,6 +20,9 @@ var _warn_clock := 0.0
 var _loops := {}                # dynamic loops: channel -> {"player": AudioStreamPlayer, "id": String, "ttl": float}
 var _loop_cache := {}           # id -> a looping copy of the stream
 var _last_variant := {}         # first id of a variant group -> the variant played last (see play_random)
+var _music_id := ""             # which music loop is playing now (music_day / music_city / music_heist / music_chase)
+var _chase_music := false       # Pursuit turns this on while a chase is active
+var _music_clock := 0.0
 
 
 func _ready() -> void:
@@ -111,6 +114,10 @@ func stop_loop(channel: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_music_clock -= delta
+	if _music_clock <= 0.0:
+		_music_clock = 0.5
+		_update_music_state()
 	for channel in _loops:
 		var entry: Dictionary = _loops[channel]
 		if entry["ttl"] > 0.0:
@@ -129,22 +136,63 @@ func _loop_stream(id: String) -> AudioStream:
 	return _loop_cache[id]
 
 
-## The background music (audio/music_day.ogg), looped; it starts with the day and fades out when the day ends.
+## Background music, looped and crossfaded by place: home/shops = music_day, city = music_city,
+## heist = music_heist, active police chase = music_chase. Starts with the day, fades out when it ends.
 func start_music() -> void:
-	var stream := _stream("music_day")
+	_play_music(_desired_music(), true)
+
+
+func set_chase_music(active: bool) -> void:
+	_chase_music = active
+	_update_music_state()
+
+
+func _desired_music() -> String:
+	var scene := get_tree().current_scene
+	var path := scene.scene_file_path if scene != null else ""
+	if path.ends_with("Heist.tscn"):
+		return "music_heist"
+	if path.ends_with("City.tscn"):
+		return "music_chase" if _chase_music else "music_city"
+	return "music_day"
+
+
+func _update_music_state() -> void:
+	if _music_id == "" or not GameManager.is_playing():
+		return
+	var want := _desired_music()
+	if want != _music_id:
+		_play_music(want)
+
+
+func _play_music(id: String, immediate := false) -> void:
+	if id == _music_id and _music.playing:
+		return
+	var stream := _loop_stream(id)
+	if stream == null:
+		stream = _loop_stream("music_day")
+		id = "music_day"
 	if stream == null:
 		return
-	if "loop" in stream:
-		stream = stream.duplicate()
-		stream.loop = true
+	_music_id = id
 	if _music_tween != null and _music_tween.is_valid():
-		_music_tween.kill()      # a restart during the fade-out must not be stopped by it
-	_music.stream = stream
-	_music.volume_db = MUSIC_DB
-	_music.play()
+		_music_tween.kill()
+	if immediate or not _music.playing:
+		_music.stream = stream
+		_music.volume_db = MUSIC_DB
+		_music.play()
+		return
+	_music_tween = create_tween()
+	_music_tween.tween_property(_music, "volume_db", -40.0, 0.5)
+	_music_tween.tween_callback(func() -> void:
+		_music.stream = stream
+		_music.play())
+	_music_tween.tween_property(_music, "volume_db", MUSIC_DB, 0.8)
 
 
 func stop_music(fade := 1.5) -> void:
+	_music_id = ""
+	_chase_music = false
 	if not _music.playing:
 		return
 	_music_tween = create_tween()
@@ -161,7 +209,9 @@ func drop() -> void:
 
 
 func footstep() -> void:
-	play("step_wood", -12.0, 0.12)
+	var scene := get_tree().current_scene
+	var outdoor := scene != null and scene.scene_file_path.ends_with("City.tscn")
+	play("step_pavement" if outdoor else "step_wood", -12.0, 0.12)
 
 
 ## Called by a player every frame it works (or stops working) at a station; the loop plays while anyone works.

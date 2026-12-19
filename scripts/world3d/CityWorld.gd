@@ -1022,6 +1022,54 @@ const SHOP_IDS := [&"mall", &"supermarket", &"clothes", &"restaurant_main", &"pu
 const FORMAL_IDS := [&"city_bank", &"downtown_bank", &"agency", &"police", &"hospital", &"hotel", &"casino"]
 const GARAGE_IDS := [&"garage", &"quick_lube", &"speedy_garage", &"fire_station"]
 
+## Landmark buildings with Meshy models (Phase B, 2026-12-20): building id -> model file in assets/models.
+## The model replaces the code shell, scaled non-uniformly to the building rect/height; colliders, door
+## triggers and signs stay code. If the GLB is missing the old code building renders (fallback).
+const LANDMARK_MODELS := {&"home": "Bld_home", &"city_bank": "Bld_bank", &"mall": "Bld_mall",
+	&"casino": "Bld_casino", &"police": "Bld_police", &"hospital": "Bld_hospital", &"hotel": "Bld_hotel",
+	&"car_dealer": "Bld_dealer", &"garage": "Bld_garage", &"gun_shop": "Bld_gunshop"}
+## Yaw (degrees) that brings each model's front to +Z, checked in a lineup render: all face +Z already
+## except the dealer, whose glass front faces -X.
+const LANDMARK_YAW := {"Bld_dealer": 90.0}
+
+
+## Spawn the Meshy shell for a landmark building, fitted to its rect footprint and height, front facing
+## the street (face +1 = front to +Z, -1 = front to -Z). Returns false when there is no model file.
+func _add_landmark_model(root: Node3D, id: StringName, rect: Rect2, h: float, face: float) -> bool:
+	if not LANDMARK_MODELS.has(id):
+		return false
+	var model_name: String = LANDMARK_MODELS[id]
+	var path := "res://assets/models/%s.glb" % model_name
+	if not ResourceLoader.exists(path):
+		return false
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return false
+	var node := scene.instantiate() as Node3D
+	if node == null:
+		return false
+	var wrap := Node3D.new()
+	wrap.name = "LandmarkModel"
+	root.add_child(wrap)
+	node.rotation.y = deg_to_rad(float(LANDMARK_YAW.get(model_name, 0.0)) + (0.0 if face > 0.0 else 180.0))
+	wrap.add_child(node)
+	# Measure the rotated model, then scale/offset so it fills the rect exactly and sits on the ground.
+	var aabb := AABB()
+	var first := true
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var a: AABB = node.transform * (m.transform * m.get_aabb())
+		aabb = a if first else aabb.merge(a)
+		first = false
+	if first or aabb.size.x <= 0.0 or aabb.size.y <= 0.0 or aabb.size.z <= 0.0:
+		wrap.queue_free()
+		return false
+	var c := rect.get_center()
+	wrap.scale = Vector3(rect.size.x / aabb.size.x, h / aabb.size.y, rect.size.y / aabb.size.z)
+	wrap.position = Vector3(c.x - aabb.get_center().x * wrap.scale.x,
+		-aabb.position.y * wrap.scale.y, c.y - aabb.get_center().z * wrap.scale.z)
+	return true
+
 
 ## A decorative box on a wall. `wall` is a point on the wall surface, `dir` the outward normal (axis aligned),
 ## `along` the offset along the wall, `off` how far the box centre sits out from the wall. Never casts a shadow:
@@ -1366,42 +1414,46 @@ func _build_building(id: StringName) -> void:
 	root.name = String(id)
 	add_child(root)
 	var c := rect.get_center()
+	var landmark := _add_landmark_model(root, id, rect, h, float(b["face"]))
 	# plinth at the foot, walls, white cornice under the roof, layered roof slab
 	var plinth := PlaceholderFactory.box(root, "Plinth", Vector3(rect.size.x + 0.26, 0.55, rect.size.y + 0.26),
 		Vector3(c.x, 0.0, c.y), wall_color.darkened(0.3), 0.04)
 	plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_box(root, "Walls", Vector3(rect.size.x, h, rect.size.y), Vector3(c.x, 0.0, c.y), wall_color, 0.08, true)
-	var cornice := PlaceholderFactory.box(root, "Cornice", Vector3(rect.size.x + 0.36, 0.3, rect.size.y + 0.36),
-		Vector3(c.x, h - 0.32, c.y), TRIM_WHITE, 0.05)
-	cornice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_box(root, "Roof", Vector3(rect.size.x + 0.5, 0.4, rect.size.y + 0.5), Vector3(c.x, h, c.y), accent, 0.1)
-	if is_house:
-		# Pitched prism roof over the slab so houses read as houses from the street.
-		var prism := MeshInstance3D.new()
-		prism.name = "PitchedRoof"
-		var pm := PrismMesh.new()
-		pm.size = Vector3(rect.size.x + 0.7, 1.35, rect.size.y + 0.7)
-		pm.left_to_right = 0.5
-		prism.mesh = pm
-		prism.material_override = PlaceholderFactory.mat(accent)
-		prism.position = Vector3(c.x, h + 0.4 + 0.675, c.y)
-		prism.rotation.y = PI * 0.5
-		root.add_child(prism)
-		var ridge := PlaceholderFactory.box(root, "Ridge", Vector3(rect.size.x + 0.8, 0.16, 0.3),
-			Vector3(c.x, h + 1.72, c.y), accent.darkened(0.25), 0.05)
-		ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	else:
-		_roof_prop(root, rect, h + 0.4, float(b["face"]), variant, is_house)
-	# Floor band between storeys and corner pilasters: breaks up the flat box walls.
-	if h > 4.4:
-		var band := PlaceholderFactory.box(root, "FloorBand", Vector3(rect.size.x + 0.18, 0.22, rect.size.y + 0.18),
-			Vector3(c.x, 2.62, c.y), wall_color.darkened(0.18), 0.03)
-		band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for corner_x in [rect.position.x + 0.18, rect.end.x - 0.18]:
-		var pil := PlaceholderFactory.box(root, "Pilaster", Vector3(0.36, h - 0.3, 0.36),
-			Vector3(corner_x, 0.0, rect.end.y - 0.18 if float(b["face"]) > 0.0 else rect.position.y + 0.18),
-			wall_color.lightened(0.12), 0.04)
-		pil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var walls := _box(root, "Walls", Vector3(rect.size.x, h, rect.size.y), Vector3(c.x, 0.0, c.y), wall_color, 0.08, true)
+	if landmark:
+		(walls.get_node("Mesh") as MeshInstance3D).visible = false # collider stays, Meshy shell shows
+	if not landmark:
+		var cornice := PlaceholderFactory.box(root, "Cornice", Vector3(rect.size.x + 0.36, 0.3, rect.size.y + 0.36),
+			Vector3(c.x, h - 0.32, c.y), TRIM_WHITE, 0.05)
+		cornice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_box(root, "Roof", Vector3(rect.size.x + 0.5, 0.4, rect.size.y + 0.5), Vector3(c.x, h, c.y), accent, 0.1)
+		if is_house:
+			# Pitched prism roof over the slab so houses read as houses from the street.
+			var prism := MeshInstance3D.new()
+			prism.name = "PitchedRoof"
+			var pm := PrismMesh.new()
+			pm.size = Vector3(rect.size.x + 0.7, 1.35, rect.size.y + 0.7)
+			pm.left_to_right = 0.5
+			prism.mesh = pm
+			prism.material_override = PlaceholderFactory.mat(accent)
+			prism.position = Vector3(c.x, h + 0.4 + 0.675, c.y)
+			prism.rotation.y = PI * 0.5
+			root.add_child(prism)
+			var ridge := PlaceholderFactory.box(root, "Ridge", Vector3(rect.size.x + 0.8, 0.16, 0.3),
+				Vector3(c.x, h + 1.72, c.y), accent.darkened(0.25), 0.05)
+			ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			_roof_prop(root, rect, h + 0.4, float(b["face"]), variant, is_house)
+		# Floor band between storeys and corner pilasters: breaks up the flat box walls.
+		if h > 4.4:
+			var band := PlaceholderFactory.box(root, "FloorBand", Vector3(rect.size.x + 0.18, 0.22, rect.size.y + 0.18),
+				Vector3(c.x, 2.62, c.y), wall_color.darkened(0.18), 0.03)
+			band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for corner_x in [rect.position.x + 0.18, rect.end.x - 0.18]:
+			var pil := PlaceholderFactory.box(root, "Pilaster", Vector3(0.36, h - 0.3, 0.36),
+				Vector3(corner_x, 0.0, rect.end.y - 0.18 if float(b["face"]) > 0.0 else rect.position.y + 0.18),
+				wall_color.lightened(0.12), 0.04)
+			pil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# door, step and windows on the street side
 	var face := float(b["face"])
 	var wall_z: float = rect.end.y if face > 0.0 else rect.position.y
@@ -1409,11 +1461,12 @@ func _build_building(id: StringName) -> void:
 	var dir := Vector2(0.0, face)
 	var door_wall := Vector3(dx, 0.0, wall_z)
 	var door_color := Color(0.45, 0.28, 0.18) if is_house else accent.darkened(0.3)
-	_door_detail(root, door_wall, dir, accent, door_color, is_formal, not (is_shop and rect.size.x >= 7.5))
+	if not landmark:
+		_door_detail(root, door_wall, dir, accent, door_color, is_formal, not (is_shop and rect.size.x >= 7.5))
 	_box(root, "Mat", Vector3(2.2, 0.08, 0.9), Vector3(dx, 0.0, wall_z + face * 1.55), Color(0.85, 0.35, 0.3), 0.02)
 	# a roll-up door for the garages and the fire station, on whichever side of the entrance has room
 	var rollup_x := -999.0
-	if id in GARAGE_IDS:
+	if id in GARAGE_IDS and not landmark:
 		rollup_x = rect.position.x + 2.3 if dx - rect.position.x > rect.end.x - dx else rect.end.x - 2.3
 		if absf(rollup_x - dx) > 2.6:
 			var panel_color := Color(0.85, 0.25, 0.22) if id == &"fire_station" else Color(0.62, 0.66, 0.72)
@@ -1432,7 +1485,7 @@ func _build_building(id: StringName) -> void:
 	var detail := 2 if is_house else 1
 	# ground floor: wide warm shopfronts for shops, framed windows for the rest
 	var shopfront := false
-	if is_shop and rect.size.x >= 7.5:
+	if is_shop and rect.size.x >= 7.5 and not landmark:
 		for side in [-1.0, 1.0]:
 			var room: float = (dx - rect.position.x) if side < 0.0 else (rect.end.x - dx)
 			if room > 3.4:
@@ -1443,7 +1496,7 @@ func _build_building(id: StringName) -> void:
 		if shopfront:
 			_awning(root, Vector3(c.x, 0.0, wall_z), dir, rect.size.x - 0.9, accent, 2.62)
 	var step := 2.7 if rect.size.x <= 11.0 else 3.2
-	for row_i in rows.size():
+	for row_i in (0 if landmark else rows.size()):
 		if row_i == 0 and shopfront:
 			continue
 		var wx := rect.position.x + 1.4
@@ -1456,7 +1509,7 @@ func _build_building(id: StringName) -> void:
 			wx += step
 			col_i += 1
 	# windows on the side walls too, where the side is not hidden against a neighbour
-	for side in [-1.0, 1.0]:
+	for side in ([] if landmark else [-1.0, 1.0]):
 		var wall_x: float = rect.position.x if side < 0.0 else rect.end.x
 		var probe: Vector2 = Vector2(wall_x + side * 1.9, c.y)
 		if probe.x < 0.6 or probe.x > SIZE.x - 0.6 or _point_in_solid(probe, true):
@@ -1472,13 +1525,13 @@ func _build_building(id: StringName) -> void:
 				wz += 3.4
 				col_i += 1
 	# identity touches that read from down the street (the sign post stays untouched and readable)
-	if id == &"hospital":
+	if id == &"hospital" and not landmark:
 		_wall_box(root, "CrossV", door_wall, dir, 0.0, 3.62, 0.1, 0.36, 1.05, 0.12, Color(0.9, 0.22, 0.25), 0.03, 0.5)
 		_wall_box(root, "CrossH", door_wall, dir, 0.0, 3.97, 0.1, 1.05, 0.36, 0.12, Color(0.9, 0.22, 0.25), 0.03, 0.5)
-	elif id == &"police":
+	elif id == &"police" and not landmark:
 		_wall_box(root, "PoliceBand", Vector3(c.x, 0.0, wall_z), dir, 0.0, h - 0.85, 0.08,
 			rect.size.x - 0.5, 0.42, 0.1, Color(0.18, 0.32, 0.85), 0.02, 0.35)
-	elif id == &"casino" or id == &"club_neon" or id == &"club_jazz":
+	elif (id == &"casino" and not landmark) or id == &"club_neon" or id == &"club_jazz":
 		var neon := Color(0.98, 0.35, 0.75) if id != &"club_jazz" else Color(0.35, 0.75, 0.98)
 		_wall_box(root, "NeonBand", Vector3(c.x, 0.0, wall_z), dir, 0.0, h - 0.82, 0.1,
 			rect.size.x - 0.5, 0.2, 0.12, neon, 0.03, 1.6)

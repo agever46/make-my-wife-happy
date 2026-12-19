@@ -14,12 +14,12 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | engine_worn | engine about to break (low car condition), loop; sound exists: `audio/engine_worn.ogg` | LP | P2 | HAVE, wired: replaces engine_idle when the car condition is under 35% |
 | engine_die | engine coughs and dies ("ENGINE DIED") | OS | P1 | HAVE, wired |
 | engine_fix_loop | tinkering/wrench while you hold E on the engine | LP | P2 | MISSING |
-| engine_start | key turn + engine starts (getting in the car) | OS | P2 | MISSING |
-| car_door | door open/close (get in / out) | OS | P2 | MISSING |
-| tire_screech | sharp turns at speed | OS/DY | P2 | MISSING |
+| engine_start | key turn + engine starts (getting in the car) | OS | P2 | HAVE, wired: Car3D driven setter (2026-12-20) |
+| car_door | door open/close (get in / out) | OS | P2 | HAVE, wired: Car3D driven setter (2026-12-20) |
+| tire_screech | sharp turns at speed | OS/DY | P2 | HAVE, wired: hard steer above 8 m/s, 1.5 s cooldown (2026-12-20) |
 | car_scrape | scraping a wall / hitting a building; TWO variants (`car_scrape_a`, `car_scrape_b`) played at random | OS | P1 | HAVE, wired: random variant on a hard hit (max one per 0.5 s) |
-| car_crash_big | hard impact | OS | P2 | MISSING |
-| car_horn | horn (also for the taxi arriving) | OS | P3 | MISSING |
+| car_crash_big | hard impact | OS | P2 | HAVE, wired: impact above 7 (else scrape) (2026-12-20) |
+| car_horn | horn (also for the taxi arriving) | OS | P3 | HAVE, wired: H while driving (2026-12-20) |
 | smoke_hiss | damaged car smoking | LP | P3 | MISSING |
 
 ## 2. Police and the chase
@@ -35,9 +35,9 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | riot_truck_engine + water_cannon | heavy engine; water spray burst when it slows you | LP + OS | P2 | MISSING |
 | tank_engine + tank_rumble | tracks clanking, deep rumble | LP | P2 | MISSING |
 | dog_bark / dog_growl | dog unit spots you | OS | P1 | HAVE (dog_bark), wired: the dog unit appears, or sniffs / sees you |
-| cop_shout | "Stop right there!" mumble (no real words needed) | OS | P2 | MISSING |
+| cop_shout | "Stop right there!" mumble (no real words needed) | OS | P2 | HAVE, wired: chase start, under police_arrive (2026-12-20) |
 | whistle | patrol-call whistle | OS | P3 | MISSING |
-| heat_up | handcuff count goes up | OS | P2 | MISSING |
+| heat_up | handcuff count goes up | OS | P2 | HAVE, wired: Campaign.add_heat crossing a cuff (2026-12-20) |
 
 ## 3. Guns and the heist (the bank)
 | id | what | type | prio | status |
@@ -52,18 +52,18 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | vault_open_a + vault_open_b | steel vault door (random one each time) | ElevenLabs | P2 | HAVE, wired (random one each time) |
 | loot_pickup | cash grab / rustle | OS | P1 | HAVE, wired: register, vault cash and a copied file |
 | car_escape_a | escaping a heist in your own car: tyres + engine | ElevenLabs | P2 | HAVE, wired |
-| glass_break | window / display case | OS | P3 | MISSING |
+| glass_break | window / display case | OS | P3 | HAVE (not wired, candidate: no breakable-glass event yet) (2026-12-20) |
 
 ## 4. Walking, the city, people
 | id | what | type | prio | status |
 |---|---|---|---|---|
 | step_wood | footstep indoors | OS | - | HAVE |
-| step_pavement / step_grass | outdoor steps | OS | P2 | MISSING |
+| step_pavement / step_grass | outdoor steps | OS | P2 | HAVE step_pavement, wired: Sfx.footstep in City scene; step_grass still MISSING (2026-12-20) |
 | city_ambience | distant traffic, birds (loop under everything) | LP | P1 | HAVE (not wired, candidate) |
 | door_enter / door_locked | going into a building; the "closed" thud | OS | P1 | HAVE (not wired, candidates) |
-| pedestrian_oof | you hit a pedestrian ("OOF!") | OS | P2 | MISSING |
+| pedestrian_oof | you hit a pedestrian ("OOF!") | OS | P2 | HAVE, wired: Pedestrian3D.knock_down (2026-12-20) |
 | hide_rustle / dumpster_lid | bush and dumpster hiding | OS | P1 | HAVE (not wired, candidates) |
-| found_in_hiding | cop finds you | OS | P2 | MISSING |
+| found_in_hiding | cop finds you | OS | P2 | HAVE, wired: Pursuit._found (2026-12-20) |
 | costume_change / clothes_change | costume shop, Fashion House | OS | P2 | MISSING |
 | phone_open / phone_tap / taxi_arrive | phone and taxi | OS | P3 | MISSING |
 | helicopter_ride_home | your own helicopter taking off | OS | P3 | MISSING |
@@ -77,7 +77,7 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | denied | "not allowed / impossible" (not enough money, locked door...); sound exists: `audio/denied.ogg` | OS | P1 | HAVE, wired: not enough money / refused purchase, and stepping up to a shut or locked door |
 | cash_register | shops, tills, property income | OS | P2 | HAVE, wired: every purchase and collecting a property's till |
 | property_bought / rank_up | big sting: new property, new reputation rank | OS | P1 | HAVE (not wired, candidates) |
-| upgrade_bought | home upgrade built (hammer + chime) | OS | P2 | MISSING |
+| upgrade_bought | home upgrade built (hammer + chime) | OS | P2 | HAVE, wired: Campaign.buy_home_upgrade (2026-12-20) |
 | thief_raid_success / thief_raid_fail | thieves rob your home / are stopped (alarm, dog bark) | OS | P1 | HAVE (not wired, candidates) |
 | tribute_paid / tax_taken | family collects | OS | P3 | MISSING |
 | pickup, drop, work_loop, step_done, ui_click | home chores | OS/LP | - | HAVE |
@@ -89,9 +89,9 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 | id | what | type | prio | status |
 |---|---|---|---|---|
 | music_day | home music | MU | - | HAVE |
-| music_city | driving music (light, jazzy) | MU | P1 | MISSING |
-| music_heist | tense heist loop | MU | P1 | MISSING |
-| music_chase | fast chase loop (swaps in when the chase starts) | MU | P1 | MISSING |
+| music_city | driving music (light, jazzy) | MU | P1 | HAVE, wired: Sfx music state machine, crossfade (2026-12-20) |
+| music_heist | tense heist loop | MU | P1 | HAVE, wired: Sfx music state machine, crossfade (2026-12-20) |
+| music_chase | fast chase loop (swaps in when the chase starts) | MU | P1 | HAVE, wired: Pursuit sets chase music, crossfade (2026-12-20) |
 | music_garage / music_shop | calm shop loops | MU | P3 | MISSING |
 | menu_open / menu_close / menu_hover | home menu, car menu, phone | OS | P3 | MISSING |
 | day_win, game_over | results | OS | - | HAVE |

@@ -197,3 +197,50 @@ The wife has no sitting pose: seated, she is sunk into the couch (Wife3D._pose_s
 | `assets/models/Char_Shopkeeper.glb` | shopkeeper, apron, bow tie | 1.72 m | 29656 | 01a29070-60f9-7396-abe2-54abc0c4b40f | 01a29071-39bb-7315-92c0-68bdfacb0a7b |
 Verified 2026-12-20 in Godot 4.3: all nine side by side in Walking pose, Menu/Main/City/Heist load,
 zero script errors. Godot extracted textures next to each GLB (`Char_<name>_Image_0.jpg`, `_1.png`, `_2.png`).
+
+## Sound pack (2026-12-20)
+ElevenLabs API (sound-generation `eleven_text_to_sound_v2` default + music endpoint), owner-approved ~5,100 credits (12 SFX x 200 + 3 music minutes x ~900). mp3 originals in `docs/sound-originals/<id>_elevenlabs_2026-12-20.mp3`; converted to mono ogg (ffmpeg, vorbis q4, loudnorm peak -3 dB, leading silence trimmed on SFX, short fade-out). Music loops in code via Sfx (same as music_day).
+| id | length | prompt |
+|---|---|---|
+| `music_city` | 60 s loop | "Light jazzy instrumental driving loop for a cartoon crime-comedy video game: playful upright bass, brushed drums, vibraphone and soft piano, sunny cheerful city mood, seamless loop, no vocals" |
+| `music_heist` | 60 s loop | "Tense sneaky heist instrumental loop for a cartoon crime-comedy video game: pizzicato strings, muted trumpet, ticking percussion and soft bass, playful suspense, seamless loop, no vocals" |
+| `music_chase` | 60 s loop | "Fast frantic cartoon police chase instrumental loop for a comedy video game: driving drums, brass stabs, racing bass line, silly high energy, seamless loop, no vocals" |
+| `engine_start` | 2 s | "A car key turning in the ignition followed by a cheerful cartoon engine starting and settling into idle, short, casual game sound effect, no voices" |
+| `car_door` | 1 s | "A cartoon car door opening then closing with a solid friendly thud, short, casual game sound effect, no voices" |
+| `tire_screech` | 1.5 s | "Car tires screeching sharply during a fast cartoon turn, short skid, casual game sound effect, no engine, no voices" |
+| `car_crash_big` | 2 s | "A big cartoon car crash: heavy metal crunch, shattering glass and a final clunk, funny not violent, casual game sound effect" |
+| `car_horn` | 1 s | "A friendly cartoon car horn double honk, beep beep, short and cheerful, casual game sound effect" |
+| `heat_up` | 1 s | "Police wanted level increases: dramatic short brass sting with a handcuff click, tense cartoon game sound effect" |
+| `cop_shout` | 1.5 s | "A cartoon police officer shouting angrily to stop, muffled and unintelligible with no clear words, short, casual game sound effect" |
+| `glass_break` | 1.5 s | "A shop window shattering, bright glass break with tinkling shards falling, short cartoon game sound effect" (candidate, not wired: no breakable-glass event yet) |
+| `step_pavement` | 0.5 s | "A single soft footstep on concrete pavement, one shoe tap, very short, dry, casual game sound effect" |
+| `pedestrian_oof` | 1 s | "A cartoon man saying oof when bumped into, short comic grunt, funny not painful, casual game sound effect" |
+| `found_in_hiding` | 1.5 s | "Dramatic discovery sting: a cop finds someone hiding, sharp orchestral hit with a whistle, cartoon game sound effect" |
+| `upgrade_bought` | 2 s | "Home upgrade built: a few cheerful hammer taps then a happy sparkling chime, cartoon game sound effect" |
+
+Landmark buildings round (2026-12-20, by Muse with the owner's approval of 150 Meshy credits; balance 504 -> 354):
+Concept images generated with Muse's image model from the `docs/ART.md` template adapted for buildings
+(chunky toy-like, painterly hand-painted texture, three-quarter front view, plain white background,
+no text/letters/logos/people/cars), kept in `docs/art-source/buildings/<name>_concept_2026-12-20.webp`.
+Meshy image-to-3D via API (textured, PBR, target polycount 30000, texture 2k, texture model meshy-7),
+15 credits each, no rigging. Installed as `assets/models/Bld_<name>.glb`; `CityWorld.LANDMARK_MODELS`
+maps building id -> model, scaled non-uniformly to the building's existing rect footprint and height,
+front facing the street; colliders, door triggers, big facade signs and sign posts stay code, and the
+code shell/dressing is skipped for these ten. If a GLB is missing the old code building renders.
+Orientation checked in a lineup render: all fronts face +Z except the dealer (glass front -X, yaw 90
+in `CityWorld.LANDMARK_YAW`). Door alignment is approximate: the model door is centred, the game's
+door trigger stays at `door_x` (dealer door is on the model's side face).
+| File | Building (id, rect, height) | Faces | Meshy task |
+|---|---|---|---|
+| `assets/models/Bld_home.glb` | home, 10x8, 3.4 | 23349 | 01a2908c-1b31-720c-9cca-4cfa41157961 |
+| `assets/models/Bld_bank.glb` | city_bank, 11x11, 4.2 | 26172 | 01a2908d-0c0c-75ed-a557-b09a9556c20f |
+| `assets/models/Bld_mall.glb` | mall, 10x8, 4.0 | 22374 | 01a2908d-076b-7218-86b5-d8b5a259852c |
+| `assets/models/Bld_casino.glb` | casino, 10x11, 5.0 | 29453 | 01a2908d-0ecd-744b-8649-972cf6ea3ec0 |
+| `assets/models/Bld_police.glb` | police, 19x11, 5.0 | 28291 | 01a2908d-085d-71c3-b0c4-b9f498c0c33b |
+| `assets/models/Bld_hospital.glb` | hospital, 22x11, 6.6 | 29799 | 01a2908d-0cc3-74ff-b3a7-b940cdd08be0 |
+| `assets/models/Bld_hotel.glb` | hotel, 9x8, 7.0 | 21888 | 01a2908d-0e9e-7461-8643-d2e4e9526819 |
+| `assets/models/Bld_dealer.glb` | car_dealer, 9x8, 3.8 | 28723 | 01a2908d-0ae0-7619-b1d6-24f84d27fa5c |
+| `assets/models/Bld_garage.glb` | garage, 9x8, 3.4 | 29061 | 01a2908d-09c3-7313-a8f9-01df1bd968c5 |
+| `assets/models/Bld_gunshop.glb` | gun_shop, 9x8, 3.6 | 28532 | 01a2908d-0d7d-70f7-b2b9-d45e65badc5a |
+Verified 2026-12-20 in Godot 4.3: City renders with all ten landmark shells, fronts facing the street,
+zero script errors. Godot extracted textures next to each GLB (`Bld_<name>_0.jpg`, `_1.png`, `_2.png`).

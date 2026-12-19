@@ -16,7 +16,15 @@ const DRAG := 3.5
 const FIX_TIME := 3.5
 const WORN_CONDITION := 35.0 # below this the engine sounds worn out
 
-var driven := false
+var driven := false:
+	set(value):
+		if value == driven:
+			return
+		driven = value
+		if not ai_controlled and is_inside_tree():
+			Sfx.play("car_door", -4.0, 0.04)
+			if driven and not broken:
+				Sfx.play("engine_start", -4.0)
 ## Police cars: driven by the Pursuit (ai_throttle / ai_steer), no wear, no breakdowns, their own model.
 var ai_controlled := false
 var ai_throttle := 0.0
@@ -37,6 +45,8 @@ var _model: Node3D
 var _smoke: Array[MeshInstance3D] = []
 var _smoke_time := 0.0
 var _last_scrape_ms := 0
+var _last_screech_ms := 0
+var _horn_down := false
 
 
 func _ready() -> void:
@@ -112,13 +122,24 @@ func _physics_process(delta: float) -> void:
 		hard_hit.emit()
 		if Time.get_ticks_msec() - _last_scrape_ms > 500:
 			_last_scrape_ms = Time.get_ticks_msec()
-			Sfx.play_random(["car_scrape_a", "car_scrape_b"], -2.0, 0.06)
+			if impact > 7.0:
+				Sfx.play("car_crash_big", -1.0, 0.04)
+			else:
+				Sfx.play_random(["car_scrape_a", "car_scrape_b"], -2.0, 0.06)
 	if driven and not ai_controlled and absf(speed) > 0.5:
 		_wear(absf(speed) * delta * 0.012 * (1.6 - reliability))
 		_maybe_break(delta)
 	# Lean into the turn and nose-dive when braking.
 	_model.rotation.z = lerpf(_model.rotation.z, -steer * 0.05 * grip, 1.0 - exp(-8.0 * delta))
 	_model.rotation.x = lerpf(_model.rotation.x, -clampf(throttle, -1.0, 1.0) * 0.02, 1.0 - exp(-8.0 * delta))
+	if driven and not ai_controlled and GameManager.is_playing():
+		var horn := Input.is_physical_key_pressed(KEY_H)
+		if horn and not _horn_down:
+			Sfx.play("car_horn", -3.0, 0.03)
+		_horn_down = horn
+		if absf(steer) > 0.7 and absf(speed) > 8.0 and Time.get_ticks_msec() - _last_screech_ms > 1500:
+			_last_screech_ms = Time.get_ticks_msec()
+			Sfx.play("tire_screech", -6.0, 0.06)
 	_update_smoke(delta)
 	_update_engine_sound()
 

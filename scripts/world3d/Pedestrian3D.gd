@@ -98,6 +98,7 @@ func knock_down(direction: Vector3) -> void:
 	if knocked:
 		return
 	knocked = true
+	Sfx.play("pedestrian_oof", -4.0, 0.08)
 	_swing(0.0, 0.0)
 	_stars = Node3D.new()
 	_stars.position = Vector3(0.0, 1.9, 0.0)

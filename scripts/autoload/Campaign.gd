@@ -254,7 +254,10 @@ func add_rep(points: int) -> void:
 
 
 func add_heat(amount: float) -> void:
+	var cuffs_before := heat_cuffs()
 	heat = clampf(heat + amount, 0.0, 100.0)
+	if amount > 0.0 and heat_cuffs() > cuffs_before:
+		Sfx.play("heat_up", -3.0)
 	standing_changed.emit()
 
 
@@ -675,6 +678,7 @@ func buy_home_upgrade(id: StringName) -> String:
 	GameManager.add_money(-int(u["price"]))
 	_paid()
 	home_upgrades.append(id)
+	Sfx.play("upgrade_bought", -2.0)
 	if u.has("rep"):
 		add_rep(int(u["rep"]))
 	GameManager.decay_factor = HomeUpgrades.decay_factor()

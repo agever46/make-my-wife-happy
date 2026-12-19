@@ -80,6 +80,8 @@ func setup(city_world: CityWorld, level: StringName) -> void:
 	_spawn_timer = GRACE
 	known_pos = city.player.global_position
 	Sfx.play("police_arrive", -2.0)
+	Sfx.play("cop_shout", -7.0, 0.05)
+	Sfx.set_chase_music(true)
 
 
 func _physics_process(delta: float) -> void:
@@ -152,10 +154,12 @@ func _physics_process(delta: float) -> void:
 			_found()
 		elif hide_time >= HIDE_TIME:
 			_done = true
+			Sfx.set_chase_music(false)
 			lost_them.emit()
 		return
 	if (Campaign.disguised or Campaign.camo_on) and not seen and unseen_time >= DISGUISE_LOST_TIME:
 		_done = true
+		Sfx.set_chase_music(false)
 		lost_them.emit()
 		return
 	# reinforcement: one more car now and then
@@ -177,6 +181,7 @@ func _physics_process(delta: float) -> void:
 		caught = maxf(caught - delta * 0.5, 0.0)
 	if caught >= 1.0:
 		_done = true
+		Sfx.set_chase_music(false)
 		busted.emit()
 		return
 	# lost them?
@@ -184,6 +189,7 @@ func _physics_process(delta: float) -> void:
 		hidden_time += delta
 		if hidden_time >= LOST_TIME:
 			_done = true
+			Sfx.set_chase_music(false)
 			lost_them.emit()
 	else:
 		hidden_time = 0.0
@@ -309,6 +315,7 @@ func _found() -> void:
 	hiding = false
 	caught = 0.6 # they drag you out: one more mistake and it is over
 	known_pos = city.player.global_position
+	Sfx.play("found_in_hiding", -2.0)
 	found.emit()
 
 
