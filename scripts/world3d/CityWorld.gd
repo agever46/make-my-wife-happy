@@ -1196,6 +1196,70 @@ func _build_ground() -> void:
 					_box(ground, "Crosswalk", Vector3(5.0, 0.11, 0.52),
 						Vector3(vx, 0.0, arm_z - 0.85 + i * 0.85), edge, 0.01)
 
+	# Sidewalk paving seams, manholes and asphalt patches: the ground stops looking
+	# like one flat slab. All decoration, culled past 90 m like the facade dressing.
+	var seam := Color(0.48, 0.46, 0.44)
+	for hz: float in ROADS_H:
+		for side in [-1.0, 1.0]:
+			var sx := 2.0
+			while sx < SIZE.x:
+				if not _on_v_road(sx, 2.0):
+					var s1 := _box(ground, "Seam", Vector3(0.09, 0.075, SIDEWALK - 0.4),
+						Vector3(sx, 0.0, hz + side * (ROAD_WIDTH * 0.5 + SIDEWALK * 0.5)), seam, 0.01)
+					(s1 as MeshInstance3D).visibility_range_end = 90.0
+					(s1 as MeshInstance3D).visibility_range_end_margin = 8.0
+				sx += 4.0
+	for vx: float in ROADS_V:
+		for side in [-1.0, 1.0]:
+			var sz := 2.0
+			while sz < SIZE.y:
+				if not _on_h_road(sz, 2.0):
+					var s2 := _box(ground, "Seam", Vector3(SIDEWALK - 0.4, 0.075, 0.09),
+						Vector3(vx + side * (ROAD_WIDTH * 0.5 + SIDEWALK * 0.5), 0.0, sz), seam, 0.01)
+					(s2 as MeshInstance3D).visibility_range_end = 90.0
+					(s2 as MeshInstance3D).visibility_range_end_margin = 8.0
+				sz += 4.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	for i in 26:
+		var on_h := i % 2 == 0
+		var px := rng.randf_range(4.0, SIZE.x - 4.0)
+		var pz: float = ROADS_H[rng.randi_range(0, ROADS_H.size() - 1)] + rng.randf_range(-1.8, 1.8)
+		if not on_h:
+			px = ROADS_V[rng.randi_range(0, ROADS_V.size() - 1)] + rng.randf_range(-1.8, 1.8)
+			pz = rng.randf_range(4.0, SIZE.y - 4.0)
+		var patch := _box(ground, "Patch", Vector3(rng.randf_range(1.4, 2.6), 0.095, rng.randf_range(1.0, 1.8)),
+			Vector3(px, 0.0, pz), Color(0.26, 0.26, 0.3), 0.02)
+		(patch as MeshInstance3D).visibility_range_end = 90.0
+		(patch as MeshInstance3D).visibility_range_end_margin = 8.0
+	for i in 18:
+		var mx := rng.randf_range(4.0, SIZE.x - 4.0)
+		var mz: float = ROADS_H[rng.randi_range(0, ROADS_H.size() - 1)] + rng.randf_range(-2.0, 2.0)
+		var hole := MeshInstance3D.new()
+		hole.name = "Manhole"
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.42
+		cyl.bottom_radius = 0.42
+		cyl.height = 0.11
+		hole.mesh = cyl
+		hole.material_override = PlaceholderFactory.mat(Color(0.2, 0.2, 0.23))
+		hole.position = Vector3(mx, 0.055, mz)
+		hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hole.visibility_range_end = 90.0
+		hole.visibility_range_end_margin = 8.0
+		ground.add_child(hole)
+	# Two-tone grass patches so the green is not one flat colour either.
+	for i in 40:
+		var gx := rng.randf_range(2.0, SIZE.x - 2.0)
+		var gz := rng.randf_range(2.0, SIZE.y - 2.0)
+		if _on_h_road(gz, 5.5) or _on_v_road(gx, 5.5) or _point_in_solid(Vector2(gx, gz)):
+			continue
+		var gp := _box(ground, "GrassPatch", Vector3(rng.randf_range(2.5, 5.0), 0.04, rng.randf_range(2.0, 4.0)),
+			Vector3(gx, 0.0, gz), Color(0.4, 0.68, 0.3) if i % 2 == 0 else Color(0.52, 0.78, 0.38), 0.02)
+		(gp as MeshInstance3D).visibility_range_end = 90.0
+		(gp as MeshInstance3D).visibility_range_end_margin = 8.0
+
+
 ## Rectangles you cannot walk through or see through: the buildings and the filler lots.
 func _solid_rects() -> Array[Rect2]:
 	if _solid.is_empty():
@@ -1311,7 +1375,33 @@ func _build_building(id: StringName) -> void:
 		Vector3(c.x, h - 0.32, c.y), TRIM_WHITE, 0.05)
 	cornice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_box(root, "Roof", Vector3(rect.size.x + 0.5, 0.4, rect.size.y + 0.5), Vector3(c.x, h, c.y), accent, 0.1)
-	_roof_prop(root, rect, h + 0.4, float(b["face"]), variant, is_house)
+	if is_house:
+		# Pitched prism roof over the slab so houses read as houses from the street.
+		var prism := MeshInstance3D.new()
+		prism.name = "PitchedRoof"
+		var pm := PrismMesh.new()
+		pm.size = Vector3(rect.size.x + 0.7, 1.35, rect.size.y + 0.7)
+		pm.left_to_right = 0.5
+		prism.mesh = pm
+		prism.material_override = PlaceholderFactory.mat(accent)
+		prism.position = Vector3(c.x, h + 0.4 + 0.675, c.y)
+		prism.rotation.y = PI * 0.5
+		root.add_child(prism)
+		var ridge := PlaceholderFactory.box(root, "Ridge", Vector3(rect.size.x + 0.8, 0.16, 0.3),
+			Vector3(c.x, h + 1.72, c.y), accent.darkened(0.25), 0.05)
+		ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_roof_prop(root, rect, h + 0.4, float(b["face"]), variant, is_house)
+	# Floor band between storeys and corner pilasters: breaks up the flat box walls.
+	if h > 4.4:
+		var band := PlaceholderFactory.box(root, "FloorBand", Vector3(rect.size.x + 0.18, 0.22, rect.size.y + 0.18),
+			Vector3(c.x, 2.62, c.y), wall_color.darkened(0.18), 0.03)
+		band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for corner_x in [rect.position.x + 0.18, rect.end.x - 0.18]:
+		var pil := PlaceholderFactory.box(root, "Pilaster", Vector3(0.36, h - 0.3, 0.36),
+			Vector3(corner_x, 0.0, rect.end.y - 0.18 if float(b["face"]) > 0.0 else rect.position.y + 0.18),
+			wall_color.lightened(0.12), 0.04)
+		pil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# door, step and windows on the street side
 	var face := float(b["face"])
 	var wall_z: float = rect.end.y if face > 0.0 else rect.position.y
@@ -1392,6 +1482,26 @@ func _build_building(id: StringName) -> void:
 		var neon := Color(0.98, 0.35, 0.75) if id != &"club_jazz" else Color(0.35, 0.75, 0.98)
 		_wall_box(root, "NeonBand", Vector3(c.x, 0.0, wall_z), dir, 0.0, h - 0.82, 0.1,
 			rect.size.x - 0.5, 0.2, 0.12, neon, 0.03, 1.6)
+	# Big landmark letters high on the facade, readable from down the street.
+	const BIG_SIGNS := {&"city_bank": "BANK", &"downtown_bank": "BANK", &"mall": "MALL",
+		&"casino": "CASINO", &"police": "POLICE", &"hospital": "HOSPITAL", &"hotel": "HOTEL",
+		&"car_dealer": "CARS", &"gun_shop": "GUNS", &"garage": "GARAGE"}
+	if BIG_SIGNS.has(id):
+		var big := Label3D.new()
+		big.name = "BigSign"
+		big.text = BIG_SIGNS[id]
+		big.font_size = 128
+		big.pixel_size = 0.011
+		big.outline_size = 18
+		big.outline_modulate = Color(0.16, 0.1, 0.07)
+		big.modulate = Color(1.0, 0.9, 0.55) if id != &"police" else Color(0.75, 0.85, 1.0)
+		big.double_sided = false
+		big.position = Vector3(c.x, h - 0.95, wall_z + face * 0.32)
+		if face < 0.0:
+			big.rotation.y = PI
+		big.visibility_range_end = 130.0
+		big.visibility_range_end_margin = 10.0
+		root.add_child(big)
 	# planters at the front corners, clear of the door and the sign post
 	var post_x := dx + 2.6 if dx + 2.6 < rect.end.x - 0.4 else dx - 2.6
 	for planter_x in [rect.position.x + 0.9, rect.end.x - 0.9]:
