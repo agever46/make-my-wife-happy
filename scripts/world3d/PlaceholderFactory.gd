@@ -573,6 +573,38 @@ static func weapon_model(weapon: StringName) -> Node3D:
 static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 	var arm := model.find_child("ArmR", true, false) as Node3D
 	if arm == null:
+		# Rigged Meshy character: hang the gun on the right-hand bone. The arm does not
+		# raise to aim (no ArmR pivot), so the gun follows the walk/run swing instead.
+		var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+		if skeleton == null:
+			return
+		var bone := -1
+		for i in skeleton.get_bone_count():
+			var bone_name := skeleton.get_bone_name(i).to_lower()
+			if bone_name.contains("righthand") and not bone_name.contains("finger") \
+					and not bone_name.contains("thumb") and not bone_name.contains("index") \
+					and not bone_name.contains("middle") and not bone_name.contains("ring") \
+					and not bone_name.contains("pinky"):
+				bone = i
+				break
+		if bone < 0:
+			return
+		var attach := skeleton.find_child("GunAttach", false, false) as BoneAttachment3D
+		if attach == null:
+			attach = BoneAttachment3D.new()
+			attach.name = "GunAttach"
+			skeleton.add_child(attach)
+			attach.bone_idx = bone
+		var old_bone_gun := attach.find_child("Gun", false, false)
+		if old_bone_gun != null:
+			old_bone_gun.queue_free()
+			old_bone_gun.name = "GunOld"
+		var bone_gun := Node3D.new()
+		bone_gun.name = "Gun"
+		attach.add_child(bone_gun)
+		var bone_held := weapon_model(weapon)
+		if bone_held != null:
+			bone_gun.add_child(bone_held)
 		return
 	var old := arm.find_child("Gun", false, false)
 	if old != null:

@@ -185,6 +185,9 @@ func _process(delta: float) -> void:
 			_arms[0].rotation.x = -swing
 			_arms[1].rotation.x = swing
 		model.position.y = absf(sin(_phase)) * 0.04
+		ModelLoader.drive_animation(model, moved / maxf(delta, 0.001))
+	else:
+		ModelLoader.drive_animation(model, 0.0)
 
 
 func _update_playing(delta: float) -> void:

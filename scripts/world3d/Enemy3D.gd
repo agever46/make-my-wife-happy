@@ -263,6 +263,7 @@ func _animate(delta: float) -> void:
 		_arms[0].rotation.x = -swing * 0.8
 		_arms[1].rotation.x = -1.45 if alerted else swing * 0.8
 	_visual.position.y = absf(sin(_phase)) * 0.04 * clampf(speed / 3.0, 0.0, 1.0)
+	ModelLoader.drive_animation(_model, speed)
 
 
 func _make_health_bar() -> void:

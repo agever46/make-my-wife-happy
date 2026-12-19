@@ -73,7 +73,8 @@ func _pose_seated() -> void:
 	for arm in _arms:
 		arm.rotation.x = -0.35
 	model.rotation.y = 0.0
-	model.position.y = -0.2
+	# Rigged Meshy wife has no leg pivots to fold: sink her into the couch instead.
+	model.position.y = -0.2 if _legs.size() == 2 else -0.38
 
 
 func _pose_standing() -> void:
@@ -253,6 +254,8 @@ func _process(delta: float) -> void:
 		visual_root.rotation.z = sin(_shake * 60.0) * _shake * 0.12
 	elif visual_root.rotation.z != 0.0:
 		visual_root.rotation.z = 0.0
+	if not _walking:
+		ModelLoader.drive_animation(model, 0.0)
 	if _walking:
 		var moved := Vector2(position.x - _last_pos.x, position.z - _last_pos.z).length()
 		_last_pos = position
@@ -266,6 +269,7 @@ func _process(delta: float) -> void:
 				_arms[0].rotation.x = -swing
 				_arms[1].rotation.x = swing
 			model.position.y = absf(sin(_phase)) * 0.03
+		ModelLoader.drive_animation(model, moved / maxf(delta, 0.001))
 	elif _stirring:
 		_stir_time += delta
 		if _arms.size() == 2:

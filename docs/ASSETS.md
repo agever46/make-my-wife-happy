@@ -168,3 +168,32 @@ Meshy image-to-3D via API (textured, PBR, target polycount 30000, texture 2k, te
 | `assets/models/Car_police.glb` | 01a29022-a1f3-73a3-ba65-8d7a7e9b353c | 31404 | white/blue police car, light bar, no lettering |
 | `assets/models/Car_taxi.glb` | 01a29023-53db-7307-9908-cba514099fe4 | 30861 | yellow taxi, checker stripe, blank roof sign |
 Exports: length along X, nose at -X, origin at the centre, ~0.96 m long. Orientation/scale/lift corrections live in `ModelLoader.FIXES` (yaw 90, scale 2.0 -> ~1.92 m, lift so wheels touch the floor); `ModelLoader` gained an optional `lift` fix. Verified 2026-12-19 in Godot 4.3: all five cars side by side (nose +Z, grounded, starter-sized), City and Dealer scenes load with the new sedan/sports on the dealer podiums, zero script errors. Godot extracted textures next to each GLB (`Car_<name>_0.jpg`, `_1.png`, `_2.png`).
+
+Characters round 1 (2026-12-20, by Muse with the owner's approval of 180 Meshy credits; balance 684 -> 504):
+Concept images generated with Muse's image model from the `docs/ART.md` template adapted for characters
+(chunky toy-like, painterly hand-painted texture, full-body front view, symmetrical A-pose, plain white
+background, no text/logos), kept in `docs/art-source/characters/<name>_concept_2026-12-20.webp`.
+Meshy image-to-3D via API (textured, PBR, target polycount 30000, texture 2k, texture model meshy-7,
+A-pose), 15 credits each, then Meshy rigging (biped, with fingers) 5 credits each. The rigging output's
+Walking and Running GLBs were merged into one GLB per character in Blender 5.3.1 (both actions kept as
+NLA tracks, exporter helper icosphere removed); origin bottom-centre, front +Z, real height in metres.
+Installed under the existing model names so `ModelLoader.spawn` picks them up with the code placeholder
+as fallback; `Char_Ped_C` aliases `Char_Ped_B`'s file (`ModelLoader.ALIASES`) instead of duplicating it.
+Animation: `ModelLoader.drive_animation(model, speed)` plays Walking/Running by ground speed (gentle
+idle sway when standing), hooked into Player3D, Pedestrian3D, Enemy3D, FootCop3D, Wife3D and Kid3D.
+Guns attach to the right-hand bone on rigged characters (`PlaceholderFactory.attach_gun`); the arm does
+not raise to aim. Outfit recolour and the disguise still use the code husband (no GLB for them).
+The wife has no sitting pose: seated, she is sunk into the couch (Wife3D._pose_seated).
+| File | Character | Height | Faces | Model task | Rig task |
+|---|---|---|---|---|---|
+| `assets/models/Char_Husband.glb` | husband, blue shirt, stubble | 1.75 m | 31242 | 01a2905f-550e-71d3-abda-0cc36cedeb77 | 01a29060-24a4-7780-9c2c-00062f5d6eb9 |
+| `assets/models/Char_Wife.glb` | wife, pink top, bun | 1.65 m | 27298 | 01a29062-9309-70f6-ab69-34c19e247a14 | 01a29063-97d9-713c-9e14-098afabab415 |
+| `assets/models/Char_Kid_B.glb` | kid boy, green shirt | 1.15 m | 31088 | 01a29064-3fa3-7443-b475-58695a885a35 | 01a29065-bd63-7629-8e3e-b8ecc2d54aa5 |
+| `assets/models/Char_Kid_A.glb` | kid girl, yellow dress, pigtails | 1.10 m | 31266 | 01a29066-465b-75b3-a711-77848fcd36a8 | 01a29066-f4bf-72ee-9bb4-b6b8d798d6f7 |
+| `assets/models/Char_Cop.glb` | police officer, blue uniform, badge | 1.78 m | 31002 | 01a29067-8569-738f-97f1-5f60a876dbb6 | 01a29068-b2a2-7323-8c0e-1fd047f3c52c |
+| `assets/models/Char_Guard.glb` | security guard, sunglasses | 1.78 m | 31396 | 01a29069-7720-75b2-a774-5eea13a56278 | 01a2906b-4635-76a3-9c8c-5975864c6ee5 |
+| `assets/models/Char_Ped_B.glb` | pedestrian man, orange hoodie | 1.75 m | 30967 | 01a2906b-e363-7360-aea8-8070c658c5cd | 01a2906d-b308-775a-8c3e-85c1de6e299e |
+| `assets/models/Char_Ped_A.glb` | pedestrian woman, teal coat, handbag | 1.68 m | 30793 | 01a2906e-4bb7-71da-8fde-d35bfa2949f5 | 01a2906f-a2ca-7228-9b6e-3f9e9dfcc706 |
+| `assets/models/Char_Shopkeeper.glb` | shopkeeper, apron, bow tie | 1.72 m | 29656 | 01a29070-60f9-7396-abe2-54abc0c4b40f | 01a29071-39bb-7315-92c0-68bdfacb0a7b |
+Verified 2026-12-20 in Godot 4.3: all nine side by side in Walking pose, Menu/Main/City/Heist load,
+zero script errors. Godot extracted textures next to each GLB (`Char_<name>_Image_0.jpg`, `_1.png`, `_2.png`).

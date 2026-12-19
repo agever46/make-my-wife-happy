@@ -21,21 +21,57 @@ const FIXES := {
 }
 
 
+## Model names that reuse another model's file (Meshy characters, 2026-12-20):
+## Char_Ped_C shares the pedestrian man's GLB instead of duplicating a 10 MB file.
+const ALIASES := {"Char_Ped_C": "Char_Ped_B"}
+
+
 static func spawn(model_name: String) -> Node3D:
+	var file_name: String = ALIASES.get(model_name, model_name)
 	for ext in ["glb", "gltf"]:
-		var path := "%s%s.%s" % [DIR, model_name, ext]
+		var path := "%s%s.%s" % [DIR, file_name, ext]
 		if ResourceLoader.exists(path):
 			var scene := load(path) as PackedScene
 			if scene != null:
 				var node := scene.instantiate() as Node3D
 				if node != null:
-					if FIXES.has(model_name):
+					if FIXES.has(file_name):
 						var wrapper := Node3D.new()
 						wrapper.add_child(node)
-						node.rotation.y = deg_to_rad(float(FIXES[model_name]["yaw"]))
-						node.scale = Vector3.ONE * float(FIXES[model_name]["scale"])
-						node.position.y = float(FIXES[model_name].get("lift", 0.0))
+						node.rotation.y = deg_to_rad(float(FIXES[file_name]["yaw"]))
+						node.scale = Vector3.ONE * float(FIXES[file_name]["scale"])
+						node.position.y = float(FIXES[file_name].get("lift", 0.0))
 						node = wrapper
 					node.name = model_name
 					return node
 	return PlaceholderFactory.make(model_name)
+
+
+## Drive a rigged Meshy character's Walking/Running animation from its ground speed (m/s).
+## Code placeholder characters have no AnimationPlayer, so this is a no-op for them and
+## their LegL/ArmL pivot swinging keeps working as before.
+static func drive_animation(model: Node3D, speed: float) -> void:
+	if model == null:
+		return
+	var ap := model.get_meta("anim_player", null) as AnimationPlayer
+	if ap == null:
+		ap = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap == null:
+			return
+		model.set_meta("anim_player", ap)
+		for anim_name in ap.get_animation_list():
+			var anim := ap.get_animation(anim_name)
+			if anim != null:
+				anim.loop_mode = Animation.LOOP_LINEAR
+	var want := "Walking"
+	var rate := 0.12 # standing: a gentle idle sway instead of a frozen A-pose
+	if speed >= 2.6 and ap.has_animation("Running"):
+		want = "Running"
+		rate = clampf(speed / 4.0, 0.8, 1.6)
+	elif speed >= 0.15:
+		rate = clampf(speed / 1.4, 0.5, 1.8)
+	if not ap.has_animation(want):
+		return
+	if ap.current_animation != want:
+		ap.play(want, 0.2)
+	ap.speed_scale = rate

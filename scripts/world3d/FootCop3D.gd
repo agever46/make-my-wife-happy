@@ -123,6 +123,7 @@ func _animate(delta: float, v: float) -> void:
 	if _legs.size() == 2:
 		_legs[0].rotation.x = swing
 		_legs[1].rotation.x = -swing
+	ModelLoader.drive_animation(_model, v)
 	if _dog != null:
 		_dog.position.y = absf(sin(_walk * 1.3)) * 0.06 * clampf(v / 4.0, 0.0, 1.0)
 

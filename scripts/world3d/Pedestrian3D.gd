@@ -90,6 +90,7 @@ func _swing(speed: float, delta: float) -> void:
 	if _arms.size() == 2:
 		_arms[0].rotation.x = -swing
 		_arms[1].rotation.x = swing
+	ModelLoader.drive_animation(_model, speed)
 
 
 ## Hit by the car: tumble, stars, get up again.

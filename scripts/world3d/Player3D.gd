@@ -180,6 +180,7 @@ func _animate(delta: float) -> void:
 	# Lean into the run and squash a little, relaxed like a tired husband.
 	_visual.rotation.x = lerpf(_visual.rotation.x, 0.14 * t, 1.0 - exp(-10.0 * delta))
 	_visual.scale = Vector3(1.0 + 0.03 * t, 1.0 - 0.04 * t, 1.0 + 0.03 * t)
+	ModelLoader.drive_animation(_model, speed)
 
 
 # --- Interaction -------------------------------------------------------------
