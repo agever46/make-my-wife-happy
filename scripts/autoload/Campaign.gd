@@ -109,6 +109,7 @@ var _tax_timer := 0.0
 var _standing_timer := 0.0
 var properties: Array[StringName] = []
 var property_cash := {}
+var tutorial_seen := false
 var honest_index := 0
 var honest_progress := 0
 var legal_earned := 0
@@ -167,6 +168,11 @@ func _on_game_started() -> void:
 	_progress = 0.0
 	started = true
 	GameManager.decay_factor = HomeUpgrades.decay_factor()
+	# First gift, first heists: give a new player room to learn the controls
+	# before the Wife-O-Meter becomes a real threat.
+	if index == 0 and heists_done == 0:
+		GameManager.set_happiness(75.0)
+		GameManager.grace_seconds = 120.0
 	demand_changed.emit(current())
 
 
@@ -198,6 +204,7 @@ func _reset_meta() -> void:
 	tribute_left = 0.0
 	properties = []
 	property_cash = {}
+	tutorial_seen = false
 	honest_index = 0
 	honest_progress = 0
 	legal_earned = 0
@@ -571,6 +578,7 @@ func save_game() -> void:
 		"properties": properties, "property_cash": property_cash, "honest_index": honest_index,
 		"honest_progress": honest_progress, "legal_earned": legal_earned,
 		"money": GameManager.money, "happiness": GameManager.wife_happiness,
+		"tutorial_seen": tutorial_seen,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
@@ -644,7 +652,10 @@ func load_save() -> bool:
 	honest_progress = int(d.get("honest_progress", 0))
 	legal_earned = int(d.get("legal_earned", 0))
 	GameManager.decay_factor = HomeUpgrades.decay_factor()
+	tutorial_seen = bool(d.get("tutorial_seen", false))
 	GameManager.add_money(int(d.get("money", 0)) - GameManager.money)
+	# Happiness was saved but never restored; floor it so a reload is not instant death.
+	GameManager.set_happiness(clampf(float(d.get("happiness", GameManager.START_HAPPINESS)), 15.0, 100.0))
 	demand_changed.emit(current())
 	return true
 

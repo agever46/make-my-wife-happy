@@ -20,6 +20,8 @@ func _ready() -> void:
 		var crime_hud := CrimeHUD.new()
 		crime_hud.name = "CrimeHUD"
 		add_child(crime_hud)
+		if not Campaign.tutorial_seen and Campaign.index == 0 and Campaign.heists_done == 0:
+			_show_tutorial()
 	else:
 		GameManager.start_game()
 
@@ -40,6 +42,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if GameMode.is_crime() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_U \
 			and GameManager.state == GameManager.GameState.PLAYING:
 		_open_home_menu()
+		get_viewport().set_input_as_handled()
+		return
+	if GameMode.is_crime() and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H:
+		_show_tutorial()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -79,3 +85,57 @@ func _open_car_menu() -> void:
 	var menu := CarMenu.new()
 	menu.name = "CarMenu"
 	add_child(menu)
+
+
+## First-run help card at home. Dismissed once, remembered in the save. H brings it back.
+func _show_tutorial() -> void:
+	if get_node_or_null("Tutorial") != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "Tutorial"
+	layer.layer = 8
+	add_child(layer)
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.96, 0.87, 0.97)
+	style.corner_radius_top_left = 20
+	style.corner_radius_top_right = 20
+	style.corner_radius_bottom_left = 20
+	style.corner_radius_bottom_right = 20
+	style.border_color = Color(0.33, 0.2, 0.14)
+	style.border_width_left = 5
+	style.border_width_right = 5
+	style.border_width_top = 5
+	style.border_width_bottom = 5
+	style.content_margin_left = 32
+	style.content_margin_right = 32
+	style.content_margin_top = 22
+	style.content_margin_bottom = 22
+	panel.add_theme_stylebox_override("panel", style)
+	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	panel.position = Vector2(-430, -440)
+	panel.size = Vector2(860, 410)
+	layer.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	panel.add_child(v)
+	var head := Label.new()
+	head.text = "YOUR FIRST GIFT"
+	head.add_theme_font_size_override("font_size", 36)
+	head.add_theme_color_override("font_color", Color(0.98, 0.45, 0.62))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(head)
+	var body := Label.new()
+	body.text = "She wants a GOLD NECKLACE ($1,200). The Wife-O-Meter (top)\nis her patience - do not let it hit zero!\n\n1. Walk to the car in the yard, press SPACE to get in.\n2. Drive with WASD to the CITY BANK (follow NEXT).\n3. Inside: hold E to loot, mouse + left button to shoot.\n4. Escape, lose the police, buy the necklace at the MALL,\n   bring it home and hold E at the couch."
+	body.add_theme_font_size_override("font_size", 24)
+	body.add_theme_color_override("font_color", Color(0.33, 0.2, 0.14))
+	v.add_child(body)
+	var ok := Button.new()
+	ok.text = "LET'S GO!"
+	ok.custom_minimum_size = Vector2(260, 56)
+	ok.add_theme_font_size_override("font_size", 28)
+	ok.pressed.connect(func() -> void:
+		Campaign.tutorial_seen = true
+		Campaign.save_game()
+		layer.queue_free())
+	v.add_child(ok)

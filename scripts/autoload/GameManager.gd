@@ -45,6 +45,8 @@ var day_timer_enabled := true
 var base_decay := BASE_DECAY_PER_SECOND
 ## Home upgrades (the comfy couch) slow the wife's unhappiness down.
 var decay_factor := 1.0
+## Seconds at the start of a run with no happiness decay (learning time for new players).
+var grace_seconds := 0.0
 
 var _timer: Timer
 
@@ -74,6 +76,7 @@ func start_game() -> void:
 	money = 0
 	elapsed_time = 0.0
 	decay_per_second = base_decay
+	grace_seconds = 0.0
 	happiness_changed.emit(wife_happiness, wife_happiness)
 	money_changed.emit(money, money)
 	time_changed.emit(int(DAY_LENGTH))
@@ -198,7 +201,10 @@ func _on_tick() -> void:
 	if state != GameState.PLAYING:
 		return
 	elapsed_time += TICK_SECONDS
-	remove_happiness(decay_per_second * decay_factor * TICK_SECONDS)
+	if grace_seconds > 0.0:
+		grace_seconds -= TICK_SECONDS
+	else:
+		remove_happiness(decay_per_second * decay_factor * TICK_SECONDS)
 	if state != GameState.PLAYING: # decay may have ended the game
 		return
 	time_changed.emit(time_left())

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Make My Wife Happy"
 config/description="A humorous, bouncy time-management game: keep the Wife-O-Meter above zero."
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/Menu.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://icon.svg"
 
