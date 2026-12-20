@@ -52,6 +52,8 @@ func build() -> void:
 	_build_partitions()
 	_build_door_frame()
 	_build_furniture()
+	if layout == HouseLayout:
+		_build_home_dressing()
 	_build_boundary()
 
 
@@ -258,6 +260,49 @@ func _build_furniture() -> void:
 		var prop := Station3D.new()
 		furniture.add_child(prop)
 		prop.setup(def)
+
+
+## Cosy home dressing (2026-12-20, Phase E): pictures, lamps, rug pattern, kitchen
+## backsplash. Pure decoration, no colliders, layout/zones unchanged.
+func _build_home_dressing() -> void:
+	var dress := Node3D.new()
+	dress.name = "HomeDressing"
+	add_child(dress)
+	# Framed pictures on the living-room north wall (inner face z = 0), above the couch line.
+	var art := [
+		[8.6, 1.55, 0.9, 0.7, Color(0.45, 0.72, 0.85)],
+		[9.9, 1.65, 1.1, 0.85, Color(0.95, 0.62, 0.42)],
+		[11.3, 1.55, 0.9, 0.7, Color(0.55, 0.78, 0.5)],
+		[12.8, 1.6, 0.8, 0.95, Color(0.72, 0.55, 0.85)],
+	]
+	for a in art:
+		PlaceholderFactory.box(dress, "PictureFrame", Vector3(a[2] + 0.1, a[3] + 0.1, 0.05), Vector3(a[0], a[1] - a[3] * 0.5, 0.03), FRAME, 0.02)
+		PlaceholderFactory.box(dress, "PictureArt", Vector3(a[2], a[3], 0.03), Vector3(a[0], a[1] - a[3] * 0.5, 0.06), a[4], 0.01)
+		PlaceholderFactory.ball(dress, "PictureSun", 0.13, Vector3(a[0] - a[2] * 0.25, a[1] + a[3] * 0.22, 0.09), Color(0.99, 0.85, 0.4), Vector3(1, 1, 0.25), 0.25)
+	# Kitchen backsplash tile strip behind the counter run (north wall, x 0..7).
+	for x in 14:
+		var tile_color := Color(0.62, 0.82, 0.8) if x % 2 == 0 else Color(0.5, 0.74, 0.72)
+		PlaceholderFactory.box(dress, "Backsplash", Vector3(0.48, 0.55, 0.04), Vector3(0.25 + x * 0.5, 0.95, 0.02), tile_color, 0.01)
+	# Rug pattern over the placeholder rug (living room, cell 8,2.6 size 3x2).
+	var rug_c := Vector3(9.5, 0.0, 3.6)
+	PlaceholderFactory.box(dress, "RugStripe", Vector3(2.7, 0.02, 0.22), rug_c + Vector3(0, 0.055, -0.75), Color(0.62, 0.4, 0.72), 0.008)
+	PlaceholderFactory.box(dress, "RugStripe", Vector3(2.7, 0.02, 0.22), rug_c + Vector3(0, 0.055, 0.75), Color(0.62, 0.4, 0.72), 0.008)
+	for dx in [-0.9, 0.0, 0.9]:
+		PlaceholderFactory.ball(dress, "RugDot", 0.16, rug_c + Vector3(dx, 0.06, 0), Color(0.9, 0.55, 0.45), Vector3(1, 0.12, 1))
+	# Floor lamp beside the couch (west end, clear of the wife's path).
+	var lamp_pos := Vector3(7.45, 0.0, 0.75)
+	PlaceholderFactory.ball(dress, "LampBase", 0.16, lamp_pos + Vector3(0, 0.05, 0), FRAME, Vector3(1, 0.35, 1))
+	PlaceholderFactory.box(dress, "LampPole", Vector3(0.05, 1.45, 0.05), lamp_pos, Color(0.45, 0.32, 0.2), 0.015)
+	PlaceholderFactory.ball(dress, "LampShade", 0.24, lamp_pos + Vector3(0, 1.58, 0), Color(1.0, 0.85, 0.55), Vector3(1.15, 0.85, 1.15), 0.9)
+	# Pendant lamp over the dining table (kitchen, cell 3,7 size 2x1).
+	var pend := Vector3(4.0, 0.0, 7.5)
+	PlaceholderFactory.box(dress, "PendantCord", Vector3(0.03, 0.7, 0.03), pend + Vector3(0, 1.95, 0), Color(0.3, 0.25, 0.2), 0.01)
+	PlaceholderFactory.ball(dress, "PendantShade", 0.3, pend + Vector3(0, 1.85, 0), Color(0.95, 0.55, 0.4), Vector3(1.2, 0.7, 1.2), 0.55)
+	# Plant pots flanking the TV.
+	for px in [8.15, 10.85]:
+		PlaceholderFactory.ball(dress, "PlantPot", 0.2, Vector3(px, 0.16, 7.5), Color(0.8, 0.45, 0.32), Vector3(1, 0.8, 1))
+		PlaceholderFactory.ball(dress, "PlantLeaves", 0.3, Vector3(px, 0.55, 7.5), Color(0.35, 0.68, 0.38), Vector3(1, 1.15, 1))
+		PlaceholderFactory.ball(dress, "PlantLeaves", 0.22, Vector3(px + 0.14, 0.78, 7.42), Color(0.45, 0.78, 0.42), Vector3(1, 1.1, 1))
 
 
 ## Invisible walls around the whole map so nobody can walk off the diorama.

@@ -18,6 +18,20 @@ const FIXES := {
 	"Car_sports": {"yaw": 90.0, "scale": 2.0, "lift": 0.42},
 	"Car_police": {"yaw": 90.0, "scale": 2.0, "lift": 0.52},
 	"Car_taxi": {"yaw": 90.0, "scale": 2.0, "lift": 0.55},
+	# Meshy home furniture (Phase E, 2026-12-20): origin at centre, front +Z,
+	# scaled to each HouseLayout cell footprint/height and lifted to the floor.
+	"Prop_Couch": {"yaw": 0.0, "scale": 2.55, "lift": 0.520},
+	"Prop_CoffeeTable": {"yaw": 0.0, "scale": 1.15, "lift": 0.243},
+	"Prop_TV": {"yaw": 0.0, "scale": 1.45, "lift": 0.670},
+	"Prop_DiningTable": {"yaw": 0.0, "scale": 1.75, "lift": 0.396},
+	"Prop_Chair": {"yaw": 0.0, "scale": 1.0, "lift": 0.476},
+	"Prop_Counter": {"yaw": 0.0, "scale": 1.05, "lift": 0.430},
+	"Interact_Fridge": {"yaw": 0.0, "scale": 1.85, "lift": 0.881},
+	"Interact_Stove": {"yaw": 0.0, "scale": 1.05, "lift": 0.500},
+	"Interact_Sink": {"yaw": 0.0, "scale": 1.1, "lift": 0.524},
+	"Interact_Pantry": {"yaw": 0.0, "scale": 1.5, "lift": 0.714},
+	"Interact_WashingMachine": {"yaw": 0.0, "scale": 1.0, "lift": 0.477},
+	"Interact_CoffeeMachine": {"yaw": 0.0, "scale": 1.35, "lift": 0.643},
 }
 
 

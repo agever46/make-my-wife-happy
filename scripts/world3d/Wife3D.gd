@@ -31,6 +31,9 @@ var _tween: Tween
 var _plates: Node3D
 var _steam: Array[MeshInstance3D] = []
 var _generation := 0
+var _sit_time := 0.0
+var _skeleton: Skeleton3D
+var _anim_player: AnimationPlayer
 
 
 func setup(def: Dictionary) -> void:
@@ -53,6 +56,8 @@ func setup(def: Dictionary) -> void:
 		var arm := model.find_child(arm_name, true, false) as Node3D
 		if arm != null:
 			_arms.append(arm)
+	_skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	_anim_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_home_position = position
 	_pose_seated()
 	GameManager.happiness_changed.connect(_on_happiness_changed)
@@ -73,19 +78,60 @@ func _pose_seated() -> void:
 	for arm in _arms:
 		arm.rotation.x = -0.35
 	model.rotation.y = 0.0
-	# Rigged Meshy wife has no leg pivots to fold: sink her into the couch instead.
-	model.position.y = -0.2 if _legs.size() == 2 else -0.38
+	if _skeleton != null:
+		# Rigged Meshy wife: pose the skeleton sitting on the couch cushion
+		# (seat top ~0.56 m): thighs forward, shins down, feet on the floor.
+		if _anim_player != null:
+			_anim_player.stop()
+		_apply_sitting_pose()
+		model.position = Vector3(0.0, -0.2, 0.08) # butt on cushion, knees at seat edge, feet down
+	else:
+		model.position.y = -0.2
+
+
+## Rotate one bone from its rest pose: X flexion plus optional Z roll (inward).
+func _flex_bone(bone_name: String, angle: float, roll: float = 0.0) -> void:
+	var idx := _skeleton.find_bone(bone_name)
+	if idx < 0:
+		return
+	var rest := _skeleton.get_bone_rest(idx)
+	var basis := rest.basis * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, angle)
+	_skeleton.set_bone_pose_rotation(idx, basis.get_rotation_quaternion())
+
+
+func _apply_sitting_pose(t: float = 0.0) -> void:
+	_skeleton.reset_bone_poses()
+	for side in ["Left", "Right"]:
+		if side == "Right":
+			# Right leg crossed over the left at the knee.
+			_flex_bone("mixamorig_RightUpLeg", -1.3, -0.45)
+			_flex_bone("mixamorig_RightLeg", 1.05 + sin(t * 1.8) * 0.045, -0.25) # crossed foot swings gently
+			_flex_bone("mixamorig_RightFoot", 0.25)
+		else:
+			_flex_bone("mixamorig_LeftUpLeg", -1.45, -0.08) # thigh forward, near horizontal
+			_flex_bone("mixamorig_LeftLeg", 1.35) # shin hangs down
+			_flex_bone("mixamorig_LeftFoot", 0.1) # foot flat
+		# Upper arms hang down slightly forward and inward; elbows bend
+		# FORWARD so forearms rest on the thighs, hands in the lap.
+		# (Bone rest axes differ per side, hence the mirrored signs.)
+		var s := 1.0 if side == "Left" else -1.0
+		_flex_bone("mixamorig_%sArm" % side, 0.35 * s, -0.55 * s)
+		_flex_bone("mixamorig_%sForeArm" % side, 0.8 + (sin(t * 2.6) * 0.03 if side == "Right" else 0.0)) # soft hand tap
+	_flex_bone("mixamorig_Spine", -0.12 + sin(t * 1.4) * 0.018) # lean back + breathing
+	_flex_bone("mixamorig_Head", 0.08, sin(t * 0.45) * 0.05) # slow head tilt
 
 
 func _pose_standing() -> void:
 	pose = Pose.STANDING
+	if _skeleton != null:
+		_skeleton.reset_bone_poses() # walking animation takes over in _process
 	for leg in _legs:
 		leg.rotation.x = 0.0
 	for knee in _knees:
 		knee.rotation.x = 0.0
 	for arm in _arms:
 		arm.rotation.x = 0.0
-	model.position.y = 0.0
+	model.position = Vector3.ZERO
 
 
 # --- the cooking story -----------------------------------------------------------
@@ -254,7 +300,10 @@ func _process(delta: float) -> void:
 		visual_root.rotation.z = sin(_shake * 60.0) * _shake * 0.12
 	elif visual_root.rotation.z != 0.0:
 		visual_root.rotation.z = 0.0
-	if not _walking:
+	if pose == Pose.SEATED and _skeleton != null and not _walking:
+		_sit_time += delta
+		_apply_sitting_pose(_sit_time) # breathing, head tilt, crossed-foot swing
+	if not _walking and pose != Pose.SEATED:
 		ModelLoader.drive_animation(model, 0.0)
 	if _walking:
 		var moved := Vector2(position.x - _last_pos.x, position.z - _last_pos.z).length()

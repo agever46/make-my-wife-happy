@@ -279,3 +279,45 @@ are clean low loops (~100 Hz) and were kept.
   Owner approved BOTH (2026-12-20): A installed as `audio/engine_start.ogg` (healthy
   car), B installed as `audio/engine_start_old.ogg` (worn car, condition < 35),
   selected in Car3D driven setter.
+
+## Footsteps replacement (2026-12-20)
+- `audio/step_wood.ogg`, `audio/step_pavement.ogg` replaced with locally synthesized single footsteps (numpy+ffmpeg, mono ogg q4, peak -6.4 dB): heel-strike transient + sole noise + low thump; wood 0.22s hollow plank knock resonances, pavement 0.20s gritty sole tap. No paid generation. Owner reported previous steps did not sound real; samples sent for listening verdict.
+- Footsteps v2 candidates (2026-12-20): owner rejected synthesized steps. Two
+  ElevenLabs sequences (approved <=200 credits; 2 s each, ~80 credits each):
+  wood "Single realistic footsteps walking on wooden floor indoors, sneakers, four
+  clear steps, close dry recording, no music, no voices"; pavement "Single
+  realistic footsteps walking on concrete pavement outdoors, sneakers, four clear
+  steps, close dry recording, no music, no voices". Originals
+  docs/sound-originals/step_{wood,pavement}_elevenlabs_2026-12-20.mp3. One clean
+  step extracted from each (wood 0.82-1.07s, pavement 0.79-1.04s) as mono ogg q4
+  0.25s peak -6 dB previews step_{wood,pavement}_v2.ogg; game files not yet replaced,
+  awaiting owner listening verdict.
+
+## Phase E home furniture round (2026-12-20)
+Owner approved 12 Meshy items x 15 = 180 credits (balance 354 -> 174, verified).
+Concepts in docs/art-source/furniture/<name>_concept_2026-12-20.webp, generated
+with the image model, shared prompt prefix: "Cute stylized cartoon toy-like
+painterly 3D game asset concept, single object centered, three-quarter front
+view, plain white background, soft studio light, chunky rounded forms, no
+people, no text, no logos, whole object visible with margin:" + item line
+(purple 3-seat sofa; oval oak coffee table; TV on 2-drawer console; oak dining
+table; chair with teal cushion; cream kitchen counter; mint retro fridge;
+cream stove; sink cabinet with faucet; wood pantry with jars; front-load
+washing machine; red espresso machine on side cabinet).
+Meshy image-to-3D: meshy-t2.5, textured PBR, target polycount 30000, texture
+2k, texture model meshy-7, no rigging. Installed under HouseLayout model names,
+fit via ModelLoader.FIXES (origin centre, front +Z, scale/lift per cell):
+- Prop_Couch task 01a29234-4b69-775a-8309-7c31983b1bd5
+- Prop_CoffeeTable task 01a29235-00f3-7525-bbc3-a0728dbbbc41
+- Prop_TV task 01a29235-b286-77f4-a871-16b26bebfec4
+- Prop_DiningTable task 01a29236-62fb-70f8-a110-c17698c2c70b
+- Prop_Chair task 01a29237-2a9f-72b6-9903-f84cfac007fa
+- Prop_Counter task 01a29237-2c42-731f-b50b-3718e7fd7ce4
+- Interact_Fridge task 01a29237-2bcd-731c-89c8-1b516ee69d92
+- Interact_Stove task 01a29237-2b03-7630-a9a2-afabea09a20b
+- Interact_Sink task 01a29238-30e9-7467-9f32-620193e42943
+- Interact_Pantry task 01a29238-302b-77a2-8d9f-de34eabf99fe
+- Interact_WashingMachine task 01a29238-2ece-711d-bb21-1b09308c986d
+- Interact_CoffeeMachine task 01a29238-2f21-76a0-b264-fbb580b02977
+Home dressing in code (HouseBuilder._build_home_dressing): wall pictures,
+kitchen backsplash, rug pattern, floor/pendant lamps, plants by the TV.
