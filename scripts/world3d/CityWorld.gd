@@ -1,6 +1,7 @@
 class_name CityWorld
 extends Node3D
-## The street between home, the banks and the gun shop. Drive the car with WASD / arrows, press SPACE to get in or out,
+## The street between home, the banks and the gun shop. Drive the car with WASD / arrows, press E or SPACE to get in or out
+## (the same key everywhere in the game, home included; E next to a broken engine fixes it instead),
 ## walk to a door to go inside. Buildings: Home, City Bank, Downtown Bank, Gun Shop.
 ## Everything is built here from the BUILDINGS list: roads, sidewalks, buildings, doors, trees.
 
@@ -235,7 +236,7 @@ func _ready() -> void:
 		pursuit.lost_them.connect(_on_lost_them)
 		pursuit.busted.connect(_on_busted)
 		pursuit.found.connect(_on_found)
-		EventManager.announcement.emit("POLICE CHASE!  Lose them or get home")
+		EventManager.announcement.emit("POLICE CHASE!  Run to your car (E / SPACE gets in), lose them or get home")
 	_family_events()
 	GameManager.decay_per_second = 0.12 # she can wait while you drive
 
@@ -249,13 +250,13 @@ func _physics_process(delta: float) -> void:
 	if driving:
 		player.global_position = car.global_position # the camera follows the player, who rides along
 		rig.extra_distance = lerpf(rig.extra_distance, clampf(absf(car.speed) * 0.35, 0.0, 6.0), 1.0 - exp(-3.0 * delta))
-		_hint.text = "SPACE  get out" if absf(car.speed) < 5.0 else "SPACE  get out (slow down first)"
+		_hint.text = "E / SPACE  get out" if absf(car.speed) < 5.0 else "E / SPACE  get out (slow down first)"
 	else:
 		rig.extra_distance = lerpf(rig.extra_distance, 0.0, 1.0 - exp(-4.0 * delta))
-		_hint.text = "SPACE  get in the car" if _near_car() else ""
+		_hint.text = "E / SPACE  get in the car" if _near_car() else ""
 	_update_spray(delta)
 	if car.broken and (driving or _near_car()):
-		_hint.text = "ENGINE DEAD  -  hold E to fix  (%d%%)" % int(car.fix_ratio() * 100.0)
+		_hint.text = "ENGINE DEAD  -  hold E to fix  (%d%%)%s" % [int(car.fix_ratio() * 100.0), "   SPACE  get out" if driving else ""]
 	_car_label.text = "%s  %d%%" % [String(Campaign.car_stats()["name"]).to_upper(), int(car.condition)]
 	_car_bar.value = car.condition
 	(_car_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color(0.95, 0.35, 0.3).lerp(Color(0.45, 0.85, 0.5), clampf(car.condition / 100.0, 0.0, 1.0))
@@ -296,9 +297,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		patrol.finished.connect(func(_c: bool) -> void: patrol = null)
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE and GameManager.is_playing():
+	# E or SPACE, the same everywhere: get in / out of the car (and out of a hiding place).
+	# E is the exception next to a broken engine: holding it fixes the engine, so it must not
+	# also throw you out of / into the car. SPACE still gets you out.
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_E, KEY_SPACE] and GameManager.is_playing():
 		if _hiding:
 			_leave_hide()
+		elif car.broken and event.physical_keycode == KEY_E and (driving or _near_car()):
+			pass # hold E = fix the engine (see _physics_process)
 		elif driving:
 			_get_out()
 		elif _near_car():
@@ -688,7 +694,7 @@ func _check_hiding(delta: float) -> void:
 	_hide_msg_cooldown = maxf(_hide_msg_cooldown - delta, 0.0)
 	if _hiding:
 		player.global_position = _hide_pos
-		_hint.text = "HIDING  -  SPACE to come out"
+		_hint.text = "HIDING  -  E / SPACE to come out"
 		return
 	if driving:
 		_hide_hold = 0.0

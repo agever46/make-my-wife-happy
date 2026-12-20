@@ -24,23 +24,23 @@ The mall only lets you buy the gift she wants right now. Gifts are not lost if y
 - Loot (City Bank): 4 cash registers ($200 each), the vault ($1,000 per money pile, 3 piles) behind the vault door (hold E ~4 s to crack it).
 - **Quiet is possible:** guards patrol; if one sees you it shoots. The ALARM goes off when you fire a shot or open the vault.
 - After the alarm the **police** arrive in waves from the street (first one after 15 s, then every 17 s, 2-7 officers).
-- **Getaway car** on the street (your own car: the one you bought, or the Old Beater at the start; camouflage paint shows): hold E there with loot to escape; the money is yours. Guards and cops you knock out drop cash.
+- **Getaway car** on the street (your own car: the one you bought, or the Old Beater at the start; camouflage paint shows): hold E there with loot to get out of the bank **on foot**; your car waits outside where you parked it (run to it, E / Space gets in) and the money is yours once you get away. Guards and cops you knock out drop cash.
 - Counters, crates and half walls are **cover**: bullets fly at 0.8 m height.
 - Health 100; it slowly recovers after 4 s without being hit. At 0 you are busted: no loot, a fine, back home.
 - Each later heist adds one more guard.
 
 ## Driving in the city (`scenes/City.tscn`)
-- Use the car in the yard at home (hold E): you are on the street, behind the wheel. Nothing is a menu any more: you drive.
-- **WASD / arrows** drive (W gas, S brake and reverse, A D steer). **SPACE** gets you out of the car (slow down first) or into it (stand within ~3.5 m). The camera follows and pulls back when you are fast.
+- Use the car in the yard at home (hold E / Space): you drive it out onto the street yourself. Nothing is a menu any more: you drive.
+- **WASD / arrows** drive (W gas, S brake and reverse, A D steer). **E or SPACE** gets you out of the car (slow down first) or into it (stand within ~3.5 m) - the same key at home, in the city and after a bank. Next to a broken engine E fixes it instead (hold), Space still gets you out. The camera follows and pulls back when you are fast.
 - Walk to a door to go in: **Home** (back to the house), **City Bank** and **Downtown Bank** (the heist), **Gun Shop**. Stand at the door for half a second; the Downtown Bank door is locked until you have robbed a bank.
-- Leaving a bank (escape in your car) or the shop puts you back on the street in front of the building, with the car at the curb. Then drive home and walk in, or go to the next place.
+- Leaving a bank puts you back on the street in front of the building **on foot**, with your car waiting outside where you parked it (at the curb if it was not parked). Run to it, E / Space gets in, then drive home and walk in, or go to the next place. Leaving the shop/mall is the same on-foot exit.
 - Buildings, roads and doors are built in `CityWorld.gd` from the `BUILDINGS` list; `Car3D.gd` is the car (arcade physics: it slows down when it scrapes a wall).
 - **Minimap** (bottom right): roads, buildings, your car and you; the building you should go to next pulses yellow (`Campaign.objective_place()`: rob a bank -> mall -> home).
 - **Pedestrians** (`Pedestrian3D.gd`, 25 of them) walk the sidewalks and cross the main street at three crossings. They step aside from a fast car; if it still hits them they tumble (stars, "OOF!") and get up again. Nobody is hurt.
 - Not yet: other cars on the road.
 
 ## Police chase (`Pursuit.gd`)
-- If you escape from a heist **after the alarm went off** (and carried loot or files), the loot is *hot*: you start the chase in your car on the street. Medium/hard/extreme places send 1/2/3 police cars; easy ones none.
+- If you escape from a heist **after the alarm went off** (and carried loot or files), the loot is *hot*: you start the chase **on foot** in front of the bank and must run to your waiting car (E / Space gets in) while the police close in. Medium/hard/extreme places send 1/2/3 police cars; easy ones none.
 - Police cars (`Car_police`, flashing lights) appear on a FREE street 45-95 m from you, out of sight (`CityWorld.pick_spawn_spot`: tested against the real colliders; the old "far end of a street" spawn could be inside a filler building, so the car never moved and the chase silently ended), and follow the road grid towards you. A car that cannot move for 5 s appears again on a free street. Their top speed comes from the risk level (`Difficulty.gd`: 11 / 15 / 19.5 m/s) - the Old Beater (12) can outrun only the easy ones, so harder places need a better car. One more car joins about every 18 s.
 - **Busted:** a police car within 4 m while you are slow (or on foot) fills the red bar (3 s). Full = the loot is lost, you pay a fine, she is upset, you wake up at home. Police rams also damage your car.
 - **Lose them:** stay more than 40 m from every police car for 5 s (after the first 10 s), or walk into **home** while they are 15 m or more away. Then the loot is yours. Other doors are locked during the chase.
@@ -97,7 +97,7 @@ No gun / siren sounds (the audio set has none), no second player in the heist, n
 
 ## Slipping away from the police
 - **Costume shop** (`COSTUMES`, between home and the mall; open during a chase): stay at the door and pay $250. You walk out in a pink dress, blond wig and sunglasses (`Char_Disguise`). **On foot and more than 12 m from every police car, they cannot see you**: they drive to where they last saw you and look around. Out of sight for 6 s in a row = they give up and the loot is yours. In the car you are still recognised, so leave the car first. The disguise ends with the chase.
-- **Dumpsters** (8, behind the buildings, marked HIDE): on foot, hold E next to one to climb in (only if no police car is within 14 m: "They can see you!"). Hidden for 6 s = they give up. A police car within 7 m of your dumpster for 2.5 s searches it: you are pulled out and the caught bar jumps to 60%. Press SPACE to come out yourself.
+- **Dumpsters** (8, behind the buildings, marked HIDE): on foot, hold E next to one to climb in (only if no police car is within 14 m: "They can see you!"). Hidden for 6 s = they give up. A police car within 7 m of your dumpster for 2.5 s searches it: you are pulled out and the caught bar jumps to 60%. Press E / SPACE to come out yourself.
 - **Behind the buildings:** cars cannot follow you on foot between the buildings; this is just the normal chase rule (40 m away for 5 s).
 - **Bushes** in the narrow gaps between buildings (8) and more dumpsters (15 hiding places in all): cars cannot get in there, only officers on foot.
 - Not yet: hiding inside buildings, a trash-can hide in the street.

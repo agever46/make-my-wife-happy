@@ -915,7 +915,7 @@ func finish_heist(success: bool, loot: int, stolen: Dictionary = {}, alarmed: bo
 		pending_loot = loot
 		pending_intel = stolen
 		pursuit_started.emit()
-	to_city(target, chase) # back on the street; behind the wheel if the police are after you
+	to_city(target, false, true) # back on the street ON FOOT: the car waits outside where it was parked, run to it (E / SPACE gets in)
 
 
 func _bank_loot(loot: int, stolen: Dictionary) -> void:
@@ -958,10 +958,12 @@ func end_pursuit(escaped: bool) -> void:
 
 
 ## Go out onto the street. `place` = the building you come from / stand at; in_car = start behind the wheel.
-func to_city(place: StringName, in_car: bool = false) -> void:
+## keep_car = the car stays where it was parked (leaving a bank on foot); otherwise it waits at the curb of `place`.
+func to_city(place: StringName, in_car: bool = false, keep_car: bool = false) -> void:
 	save_game()
 	city_arrival = {"place": place, "in_car": in_car}
-	car_pos = Vector3.INF # the city puts the car at the curb of that place
+	if not keep_car:
+		car_pos = Vector3.INF # the city puts the car at the curb of that place
 	heist = null
 	get_tree().change_scene_to_file.call_deferred(CITY_SCENE)
 

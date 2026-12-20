@@ -179,7 +179,7 @@ func _complete(station_id: StringName) -> void:
 		"escape":
 			finished = true
 			Sfx.play("car_escape_a", -2.0)
-			EventManager.announcement.emit("ESCAPED with $ %d%s!" % [loot, (" + files" if not intel_loot.is_empty() else "")])
+			EventManager.announcement.emit("OUT!  Run to your car - it waits outside (E / SPACE gets in)")
 			await get_tree().create_timer(1.3).timeout
 			Campaign.finish_heist(true, loot, intel_loot, alarm)
 

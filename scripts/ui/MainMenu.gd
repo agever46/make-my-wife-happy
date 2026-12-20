@@ -173,7 +173,7 @@ func _build_how_panel() -> void:
 	head.add_theme_constant_override("outline_size", 0)
 	v.add_child(head)
 	var body := Label.new()
-	body.text = "Your wife wants expensive gifts. Keep the Wife-O-Meter\nabove zero, or she leaves!\n\n1. See what she wants (top of the screen at home).\n2. Take the car in the yard and drive to the bank.\n3. Rob it, escape the police, hide until the heat cools.\n4. Buy the gift at the Shopping Mall and bring it home.\n\nMove / drive:  WASD or arrows\nGet in / out of the car:  SPACE\nInteract, loot, give gift:  hold E\nShoot:  mouse aim + hold left button\nPause:  ESC"
+	body.text = "Your wife wants expensive gifts. Keep the Wife-O-Meter\nabove zero, or she leaves!\n\n1. See what she wants (top of the screen at home).\n2. Take the car in the yard and drive to the bank.\n3. Rob it, escape the police, hide until the heat cools.\n4. Buy the gift at the Shopping Mall and bring it home.\n\nMove / drive:  WASD or arrows\nGet in / out of the car:  E or SPACE (everywhere)\nInteract, loot, give gift:  hold E or SPACE\nShoot:  mouse aim + hold left button\nPause:  ESC"
 	body.add_theme_font_size_override("font_size", 23)
 	body.add_theme_color_override("font_color", BROWN)
 	v.add_child(body)

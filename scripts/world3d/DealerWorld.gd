@@ -1,6 +1,8 @@
 class_name DealerWorld
 extends Node3D
-## The car dealer scene: four cars on podiums with price tags and their top speed, a salesman, the car that takes you back.
+## The car dealer scene: four cars on podiums, a salesman, the car that takes you back.
+## No text hangs over/under the cars (it hid them): name, price and speed show at the bottom of the screen
+## while you stand at a podium.
 ## The rules are in DealerManager.
 
 const PLAYER_SCENE := preload("res://scenes/Player3D.tscn")
@@ -8,7 +10,7 @@ const PLAYER_SCENE := preload("res://scenes/Player3D.tscn")
 var player: Player3D
 var manager: DealerManager
 var hud: CrimeHUD
-var _tags := {}
+var _hint: Label
 var _cars: Array[Node3D] = []
 
 
@@ -39,9 +41,7 @@ func _ready() -> void:
 	hud = CrimeHUD.new()
 	hud.name = "CrimeHUD"
 	add_child(hud)
-	Campaign.inventory_changed.connect(_refresh_tags)
-	GameManager.money_changed.connect(func(_n: int, _o: int) -> void: _refresh_tags())
-	_refresh_tags()
+	_build_hint()
 	GameManager.decay_per_second = 0.05
 
 	await get_tree().create_timer(0.8).timeout
@@ -53,6 +53,44 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	for car in _cars:
 		car.rotation.y += delta * 0.5
+	_update_hint()
+
+
+## Bottom-of-screen info for the podium you stand at (instead of text over the car).
+func _build_hint() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_hint = Label.new()
+	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint.position = Vector2(-320, -64)
+	_hint.size = Vector2(640, 40)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_font_size_override("font_size", 24)
+	_hint.add_theme_color_override("font_color", Color.WHITE)
+	_hint.add_theme_constant_override("outline_size", 8)
+	_hint.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.05))
+	layer.add_child(_hint)
+
+
+func _update_hint() -> void:
+	var best: Station3D = null
+	var best_d := 3.0
+	for id in manager.stations:
+		var station: Station3D = manager.stations[id]
+		if not station.def.has("car"):
+			continue
+		var d := Vector2(player.global_position.x - station.global_position.x,
+			player.global_position.z - station.global_position.z).length()
+		if d < best_d:
+			best_d = d
+			best = station
+	if best == null:
+		_hint.text = ""
+		return
+	var model: StringName = best.def["car"]
+	var info: Dictionary = Cars.MODELS[model]
+	var state := "YOUR CAR" if model == Campaign.car_model else ("OWNED - hold E to take it" if Campaign.cars_owned.has(model) else "$ %d - hold E to buy" % int(info["price"]))
+	_hint.text = "%s   SPEED %d   RELIABILITY %d%%   %s" % [String(info["name"]).to_upper(), int(info["max_speed"]), int(float(info["reliability"]) * 100.0), state]
 
 
 func _add_car(station: Station3D) -> void:
@@ -60,34 +98,6 @@ func _add_car(station: Station3D) -> void:
 	car.position = Vector3(0.0, 0.25, 0.0)
 	station.add_child(car)
 	_cars.append(car)
-	var tag := Label3D.new()
-	tag.font_size = 42
-	tag.pixel_size = 0.0058
-	tag.outline_size = 14
-	tag.outline_modulate = Color(0.15, 0.1, 0.1)
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.no_depth_test = true
-	tag.render_priority = 5
-	tag.position = Vector3(0.0, 1.5, 1.2)
-	station.add_child(tag)
-	_tags[station.station_id] = tag
-
-
-func _refresh_tags() -> void:
-	for id in _tags:
-		var tag: Label3D = _tags[id]
-		var model: StringName = manager.stations[id].def["car"]
-		var info: Dictionary = Cars.MODELS[model]
-		var lines := "%s\nSPEED %d  RELIABILITY %d%%\n" % [String(info["name"]).to_upper(), int(info["max_speed"]), int(float(info["reliability"]) * 100.0)]
-		if model == Campaign.car_model:
-			tag.text = lines + "YOUR CAR"
-			tag.modulate = Color(0.6, 1.0, 0.7)
-		elif Campaign.cars_owned.has(model):
-			tag.text = lines + "OWNED - take it"
-			tag.modulate = Color(0.85, 0.9, 1.0)
-		else:
-			tag.text = lines + "$ %d" % int(info["price"])
-			tag.modulate = Color(1.0, 0.9, 0.5) if GameManager.money >= int(info["price"]) else Color(1.0, 0.6, 0.55)
 
 
 ## Floating text that rises and fades.

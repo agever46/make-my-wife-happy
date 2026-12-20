@@ -1,7 +1,8 @@
 class_name HomeDrive
 extends Node
 ## At home: you get into the car in the yard and DRIVE it out of the parking spot onto the road. When the car reaches
-## the road at the east edge, the city (the map of the world's roads) opens. SPACE gets you out again.
+## the road at the east edge, the city (the map of the world's roads) opens. E or SPACE gets you out again
+## (the same car key as everywhere else; getting in at home is hold E / SPACE at the car station).
 
 const ROAD_X := 19.6 # the road starts here (see HouseLayout.MAP)
 const START := Vector3(15.0, 0.0, 9.9)
@@ -39,7 +40,7 @@ func setup(world_root: Node3D) -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_label = Label.new()
-	_label.text = "Drive out to the road  (WASD)      SPACE: get out"
+	_label.text = "Drive out to the road  (WASD)      E / SPACE: get out"
 	_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_label.position = Vector2(-220, -70)
 	_label.add_theme_font_size_override("font_size", 22)
@@ -62,7 +63,7 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _done or car == null:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_E, KEY_SPACE]:
 		_get_out()
 		get_viewport().set_input_as_handled()
 

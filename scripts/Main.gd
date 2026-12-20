@@ -150,7 +150,7 @@ func _show_tutorial() -> void:
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
 	var body := Label.new()
-	body.text = "She wants a GOLD NECKLACE ($1,200). The Wife-O-Meter (top)\nis her patience - do not let it hit zero!\n\n1. Walk to the car in the yard, press SPACE to get in.\n2. Drive with WASD to the CITY BANK (follow NEXT).\n3. Inside: hold E to loot, mouse + left button to shoot.\n4. Escape, lose the police, buy the necklace at the MALL,\n   bring it home and hold E at the couch."
+	body.text = "She wants a GOLD NECKLACE ($1,200). The Wife-O-Meter (top)\nis her patience - do not let it hit zero!\n\n1. Walk to the car in the yard, hold E or SPACE to get in,\n   E or SPACE gets you out again.\n2. Drive with WASD to the CITY BANK (follow NEXT).\n3. Inside: hold E to loot, mouse + left button to shoot.\n4. Escape, lose the police, buy the necklace at the MALL,\n   bring it home and hold E at the couch."
 	body.add_theme_font_size_override("font_size", 24)
 	body.add_theme_color_override("font_color", Color(0.33, 0.2, 0.14))
 	v.add_child(body)
