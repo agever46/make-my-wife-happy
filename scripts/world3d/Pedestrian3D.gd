@@ -99,7 +99,10 @@ func knock_down(direction: Vector3) -> void:
 		return
 	knocked = true
 	Sfx.play("pedestrian_oof", -4.0, 0.08)
-	_swing(0.0, 0.0)
+	_swing(0.0, 0.0) # static Idle pose: lying still, not running on the floor
+	var ap := _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		ap.speed_scale = 0.0
 	_stars = Node3D.new()
 	_stars.position = Vector3(0.0, 1.9, 0.0)
 	for i in 3:
@@ -109,9 +112,11 @@ func knock_down(direction: Vector3) -> void:
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(_model, "rotation:x", -1.5, 0.25)
+	tw.tween_property(_model, "position:y", 0.18, 0.25) # lying on the floor, not sunk under it
 	tw.tween_property(self, "position", position + direction.normalized() * 2.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_interval(2.2)
 	tw.chain().tween_property(_model, "rotation:x", 0.0, 0.3)
+	tw.parallel().tween_property(_model, "position:y", 0.0, 0.3)
 	tw.chain().tween_callback(_get_up)
 
 

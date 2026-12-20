@@ -343,3 +343,11 @@ rig tasks, merged into the existing GLBs in Blender 5.3.1 as extra NLA tracks
 ## Playtest fixes round (2026-12-20)
 - GunAim clip copied for free from Char_Husband.glb into Char_Cop.glb / Char_Guard.glb (same Mixamo skeleton, rotation channels mapped by bone name, hips translation dropped) so police/guards aim with gun in hand; bullets spawn at muzzle.
 - tire_screech.ogg rebuilt from the existing ElevenLabs original (1.4 s, pitched down, low-passed) — no new spend.
+
+## One-hand aim + idle fix (2026-12-20, no spend)
+tools/fix_gunaim_idle.py edited all Char_*.glb in place: GunAim left-arm
+chain frozen in a down pose averaged from Walking (one-hand pistol hold,
+owner request); static `Idle` clip added to every character (averaged
+arms/legs/hips from Walking) so standing/knocked characters no longer
+walk/run in place. Gun turned -90 degrees in the hand bone
+(PlaceholderFactory.attach_gun) so the barrel points forward, not skyward.

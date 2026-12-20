@@ -615,15 +615,18 @@ static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 		bone_gun.name = "Gun"
 		attach.add_child(bone_gun)
 		var bone_held := weapon_model(weapon)
-		# Chunky cartoon scale: at real size the pistol was too short for the
-		# two-handed GunAim grip and the front hand held empty air.
-		var gun_scale := 1.5 if weapon == &"pistol" else 1.3
+		# One-hand hold: the GunAim clip's left arm hangs at the side, and the
+		# gun is turned in the right hand so the barrel points forward from
+		# the fist (unrotated, the hand bone aimed it at the sky).
+		var gun_scale := 1.35 if weapon == &"pistol" else 1.3
 		bone_gun.scale = Vector3.ONE * gun_scale
-		bone_gun.position = Vector3(0, 0, -0.04) # grip sits between both hands
+		bone_gun.rotation.x = -PI * 0.5
+		bone_gun.position = Vector3(0, 0.02, 0.0) # grip inside the fist
 		if bone_held != null:
 			bone_gun.add_child(bone_held)
-		# Grip at the origin, barrel along +Z, bore ~0.12 above the grip.
-		_add_muzzle(bone_gun, weapon, Vector3(0, 0.12, MUZZLE_LENGTH.get(weapon, 0.32)))
+		# Grip at the origin, barrel along +Z; after the -90 degree turn the
+		# bore sits ~0.12 above the grip along local -Y.
+		_add_muzzle(bone_gun, weapon, Vector3(0, -0.12, MUZZLE_LENGTH.get(weapon, 0.32)))
 		return
 	var old := arm.find_child("Gun", false, false)
 	if old != null:

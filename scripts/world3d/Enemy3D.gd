@@ -230,9 +230,14 @@ func take_damage(amount: float, _dir: Vector3 = Vector3.ZERO) -> void:
 func _knock_out() -> void:
 	ko = true
 	# Stop the walk/run clip dead: he falls over, he does not keep running on the floor.
+	# Static Idle pose (arms at sides) instead of the A-pose stop() would reset to.
 	var ap := _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap != null:
-		ap.stop()
+		if ap.has_animation("Idle"):
+			ap.play("Idle")
+			ap.seek(0.5, true)
+		else:
+			ap.stop()
 		ap.speed_scale = 0.0
 	velocity = Vector3.ZERO
 	# one cry of pain, only when he goes down (not on every bullet): one of four, never the same twice in a row
@@ -242,7 +247,7 @@ func _knock_out() -> void:
 	_bar.visible = false
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_visual, "rotation:x", -1.5, 0.3)
-	tw.tween_property(_visual, "position:y", -0.15, 0.3)
+	tw.tween_property(_visual, "position:y", 0.18, 0.3) # lying ON the floor, not sunk under it
 	for leg in _legs:
 		leg.rotation.x = 0.0
 	for arm in _arms:
