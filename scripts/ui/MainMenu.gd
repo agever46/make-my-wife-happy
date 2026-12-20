@@ -63,16 +63,26 @@ func _label(text: String, size: int, color: Color) -> Label:
 	return l
 
 
+## Centre a control on its anchor point using offsets directly.
+## (Setting .position/.size here is wrong: position is absolute, so a
+## centre-anchored panel ended up cut off in the top-left corner.)
+func _place_centred(c: Control, width: float, top: float, height: float) -> void:
+	c.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	c.grow_vertical = Control.GROW_DIRECTION_BOTH
+	c.offset_left = -width * 0.5
+	c.offset_right = width * 0.5
+	c.offset_top = top
+	c.offset_bottom = top + height
+
+
 func _build_title() -> void:
 	var title := _label("MAKE MY WIFE HAPPY", 84, CREAM)
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title.position = Vector2(-640, 70)
-	title.size = Vector2(1280, 110)
+	_place_centred(title, 1280, 70, 110)
 	add_child(title)
 	var sub := _label("She wants gifts. You need money. The bank has money.", 30, Color.WHITE)
 	sub.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	sub.position = Vector2(-640, 185)
-	sub.size = Vector2(1280, 44)
+	_place_centred(sub, 1280, 185, 44)
 	add_child(sub)
 
 
@@ -108,8 +118,7 @@ func _button(text: String, color: Color) -> Button:
 func _build_buttons() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.position = Vector2(-190, -40)
-	box.size = Vector2(380, 320)
+	_place_centred(box, 380, -40, 320)
 	box.add_theme_constant_override("separation", 18)
 	add_child(box)
 	if Campaign.has_save():
@@ -156,17 +165,16 @@ func _panel() -> PanelContainer:
 
 func _build_how_panel() -> void:
 	_how_panel = _panel()
-	_how_panel.position = Vector2(-420, -260)
-	_how_panel.size = Vector2(840, 520)
+	_place_centred(_how_panel, 880, -320, 640)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 10)
 	_how_panel.add_child(v)
 	var head := _label("HOW TO PLAY", 44, PINK)
 	head.add_theme_constant_override("outline_size", 0)
 	v.add_child(head)
 	var body := Label.new()
 	body.text = "Your wife wants expensive gifts. Keep the Wife-O-Meter\nabove zero, or she leaves!\n\n1. See what she wants (top of the screen at home).\n2. Take the car in the yard and drive to the bank.\n3. Rob it, escape the police, hide until the heat cools.\n4. Buy the gift at the Shopping Mall and bring it home.\n\nMove / drive:  WASD or arrows\nGet in / out of the car:  SPACE\nInteract, loot, give gift:  hold E\nShoot:  mouse aim + hold left button\nPause:  ESC"
-	body.add_theme_font_size_override("font_size", 26)
+	body.add_theme_font_size_override("font_size", 23)
 	body.add_theme_color_override("font_color", BROWN)
 	v.add_child(body)
 	var close := _button("GOT IT!", ORANGE)
@@ -176,8 +184,7 @@ func _build_how_panel() -> void:
 
 func _build_confirm_panel() -> void:
 	_confirm_panel = _panel()
-	_confirm_panel.position = Vector2(-360, -170)
-	_confirm_panel.size = Vector2(720, 340)
+	_place_centred(_confirm_panel, 760, -170, 340)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 18)
 	_confirm_panel.add_child(v)
