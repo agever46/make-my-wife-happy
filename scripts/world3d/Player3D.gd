@@ -168,7 +168,8 @@ func _animate(delta: float) -> void:
 	var speed := velocity.length()
 	var t := clampf(speed / max_speed, 0.0, 1.0)
 	var step_before := floori(_phase / PI)
-	_phase += TAU * speed / stride_length * delta
+	var cycle := 2.6 if speed >= 2.6 else 1.5 # metres per animation cycle, matches ModelLoader
+	_phase += TAU * speed / (cycle * body_scale) * delta
 	if speed > 0.5 and floori(_phase / PI) != step_before:
 		Sfx.footstep()
 	var swing := sin(_phase) * 0.75 * t

@@ -78,15 +78,16 @@ static func drive_animation(model: Node3D, speed: float, aiming: bool = false) -
 				ap.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	var want := "Walking"
 	var rate := 0.12 # standing: a gentle idle sway instead of a frozen A-pose
+	# Playback rate from ground speed so feet plant instead of moonwalking:
+	# rate = speed * clip_length / metres-per-cycle (two steps per cycle).
 	if aiming and ap.has_animation("GunAim"):
-		# Walk Forward While Shooting: arm raised to aim; slow in place when standing.
 		want = "GunAim"
-		rate = clampf(speed / 1.4, 0.18, 1.6)
+		rate = clampf(speed * ap.get_animation("GunAim").length / 4.2, 0.25, 2.2)
 	elif speed >= 2.6 and ap.has_animation("Running"):
 		want = "Running"
-		rate = clampf(speed / 4.0, 0.8, 1.6)
+		rate = clampf(speed * ap.get_animation("Running").length / 2.6, 0.4, 2.0)
 	elif speed >= 0.15:
-		rate = clampf(speed / 1.4, 0.5, 1.8)
+		rate = clampf(speed * ap.get_animation("Walking").length / 1.5, 0.3, 2.0) if ap.has_animation("Walking") else clampf(speed / 1.4, 0.5, 1.8)
 	if not ap.has_animation(want):
 		return
 	if ap.current_animation != want:

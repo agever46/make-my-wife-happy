@@ -40,6 +40,7 @@ func setup(city_world: CityWorld, level: Dictionary, dog: bool, at: Vector3, mod
 	_model = ModelLoader.spawn(model)
 	_model.scale = Vector3.ONE * Pedestrian3D.WALKER_SCALE
 	add_child(_model)
+	PlaceholderFactory.attach_gun(_model, &"pistol") # gun in hand, raised when he sees you
 	for n in ["LegL", "LegR"]:
 		var leg := _model.find_child(n, true, false) as Node3D
 		if leg != null:
@@ -123,7 +124,7 @@ func _animate(delta: float, v: float) -> void:
 	if _legs.size() == 2:
 		_legs[0].rotation.x = swing
 		_legs[1].rotation.x = -swing
-	ModelLoader.drive_animation(_model, v)
+	ModelLoader.drive_animation(_model, v, sees_player)
 	if _dog != null:
 		_dog.position.y = absf(sin(_walk * 1.3)) * 0.06 * clampf(v / 4.0, 0.0, 1.0)
 

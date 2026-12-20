@@ -1,8 +1,19 @@
 extends Node3D
 ## Day 1 scene: starts the game and handles pause / restart keys.
 
+var _rig: CameraRig
+var _player: Player3D
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS # so Esc can un-pause
+	# Third-person camera behind the husband at home too (V = top view):
+	# characters read big, walls between camera and husband are cut away.
+	_rig = get_node_or_null("CameraRig") as CameraRig
+	if _rig != null:
+		_rig.chase_distance_foot = 3.6
+		_rig.chase_fade_walls = true
+		_rig.enable_chase()
 	if GameMode.is_crime():
 		Campaign.begin_if_needed() # coming home from the bank keeps the story going
 		Campaign.destinations_requested.connect(_start_home_drive)
@@ -24,6 +35,18 @@ func _ready() -> void:
 			_show_tutorial()
 	else:
 		GameManager.start_game()
+
+
+func _process(_delta: float) -> void:
+	if _rig == null:
+		return
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("players") as Player3D
+		if _player != null:
+			_player.mouse_control = false # mouse looks around in chase view; WASD walks
+	if _player != null:
+		_player.input_yaw = _rig.yaw
+	_rig.capture_allowed = get_node_or_null("HomeMenu") == null and get_node_or_null("Tutorial") == null and not DebugConsole.is_open()
 
 
 func _open_home_menu() -> void:

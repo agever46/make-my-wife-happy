@@ -88,12 +88,18 @@ func _ready() -> void:
 		var arm := _model.find_child(arm_name, true, false) as Node3D
 		if arm != null:
 			_arms.append(arm)
+	PlaceholderFactory.attach_gun(_model, &"pistol") # gun in the right hand, like the husband
 	add_child(ContactShadow.make(Vector2(0.55, 0.4), 0.2, 0.55))
 	_make_health_bar()
 
 
 func _physics_process(delta: float) -> void:
-	if ko or not GameManager.is_playing():
+	if ko:
+		velocity = Vector3.ZERO
+		if _stars != null:
+			_stars.rotation.y += delta * 5.0
+		return
+	if not GameManager.is_playing():
 		velocity = Vector3.ZERO
 		return
 	var player := _player()
@@ -170,9 +176,17 @@ func _try_shoot(to_player: Vector3, sees: bool, delta: float) -> void:
 func _shoot(to_player: Vector3) -> void:
 	_fire_cd = _stats["fire"] * randf_range(0.9, 1.3)
 	var dir := to_player.normalized().rotated(Vector3.UP, deg_to_rad(randf_range(-7.0, 7.0)))
-	Bullet3D.fire(get_parent(), global_position + dir * 0.6, dir, BULLET_SPEED, _stats["damage"], &"enemy")
+	Bullet3D.fire(get_parent(), _muzzle_position(dir), dir, BULLET_SPEED, _stats["damage"], &"enemy")
 	Sfx.play("shot_enemy", -6.0, 0.06)
 	_visual.scale = Vector3(1.0, 1.0, 0.9)
+
+
+## Bullets leave from the gun's muzzle in the hand, not from the belly.
+func _muzzle_position(dir: Vector3) -> Vector3:
+	var muzzle := _model.find_child("Muzzle", true, false) as Node3D
+	if muzzle != null:
+		return muzzle.global_position
+	return global_position + Vector3(0.0, 1.25, 0.0) + dir * 0.55
 
 
 func _flash_aim() -> void:
@@ -215,6 +229,12 @@ func take_damage(amount: float, _dir: Vector3 = Vector3.ZERO) -> void:
 
 func _knock_out() -> void:
 	ko = true
+	# Stop the walk/run clip dead: he falls over, he does not keep running on the floor.
+	var ap := _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		ap.stop()
+		ap.speed_scale = 0.0
+	velocity = Vector3.ZERO
 	# one cry of pain, only when he goes down (not on every bullet): one of four, never the same twice in a row
 	Sfx.play_random(HURT_SOUNDS, -3.0, 0.04)
 	remove_from_group("enemies")
@@ -250,7 +270,6 @@ func drop_value() -> int:
 
 func _animate(delta: float) -> void:
 	if ko:
-		_stars.rotation.y += delta * 5.0
 		return
 	var speed := velocity.length()
 	_phase += TAU * speed / 1.9 * delta
@@ -263,7 +282,7 @@ func _animate(delta: float) -> void:
 		_arms[0].rotation.x = -swing * 0.8
 		_arms[1].rotation.x = -1.45 if alerted else swing * 0.8
 	_visual.position.y = absf(sin(_phase)) * 0.04 * clampf(speed / 3.0, 0.0, 1.0)
-	ModelLoader.drive_animation(_model, speed)
+	ModelLoader.drive_animation(_model, speed, alerted) # GunAim clip: arm raised, gun pointing at the player
 
 
 func _make_health_bar() -> void:

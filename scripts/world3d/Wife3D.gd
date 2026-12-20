@@ -89,7 +89,7 @@ func _pose_seated() -> void:
 		_anim_player.get_animation("Sitting").loop_mode = Animation.LOOP_LINEAR
 		_anim_player.speed_scale = 1.0
 		_anim_player.play("Sitting", 0.35)
-		model.position = Vector3(-0.23, -0.04, 0.74)
+		model.position = Vector3(-0.23, 0.07, 0.60) # raised + back: butt ON the cushion top, not sunk into it
 	else:
 		model.position.y = -0.2
 

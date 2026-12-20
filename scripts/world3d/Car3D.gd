@@ -45,7 +45,8 @@ var fix_progress := 0.0
 var _model: Node3D
 var _smoke: Array[MeshInstance3D] = []
 var _smoke_time := 0.0
-var _last_scrape_ms := 0
+var _crash_armed := true
+var _contact_free := 0.0
 var _last_screech_ms := 0
 var _horn_down := false
 
@@ -118,15 +119,24 @@ func _physics_process(delta: float) -> void:
 	speed = get_real_velocity().dot(forward())
 	position.y = 0.0
 	var impact := before - speed
+	# One crash sound per impact: disarm until the car has been clear of
+	# contact for a moment, so grinding along a car/wall does not retrigger it.
+	if get_slide_collision_count() == 0:
+		_contact_free += delta
+		if _contact_free > 0.8:
+			_crash_armed = true
+	else:
+		_contact_free = 0.0
 	if impact > 3.0 and not ai_controlled:
 		_wear(impact * 0.9)
 		hard_hit.emit()
-		if Time.get_ticks_msec() - _last_scrape_ms > 500:
-			_last_scrape_ms = Time.get_ticks_msec()
-			if impact > 7.0:
-				Sfx.play("car_crash_big", -1.0, 0.04)
+		if _crash_armed:
+			_crash_armed = false
+			var vol := lerpf(-12.0, -1.0, clampf((impact - 3.0) / 7.0, 0.0, 1.0))
+			if impact > 5.0:
+				Sfx.play("car_crash_big", vol, 0.04)
 			else:
-				Sfx.play_random(["car_scrape_a", "car_scrape_b"], -2.0, 0.06)
+				Sfx.play_random(["car_scrape_a", "car_scrape_b"], vol, 0.06)
 	if driven and not ai_controlled and absf(speed) > 0.5:
 		_wear(absf(speed) * delta * 0.012 * (1.6 - reliability))
 		_maybe_break(delta)
@@ -141,7 +151,7 @@ func _physics_process(delta: float) -> void:
 		# Screech only on a truly extreme turn at speed, rarely and quietly.
 		if absf(steer) > 0.95 and absf(speed) > maxf(10.0, max_speed * 0.85) and Time.get_ticks_msec() - _last_screech_ms > 3000:
 			_last_screech_ms = Time.get_ticks_msec()
-			Sfx.play("tire_screech", -14.0, 0.06)
+			Sfx.play("tire_screech", -8.0, 0.03)
 	_update_smoke(delta)
 	_update_engine_sound()
 

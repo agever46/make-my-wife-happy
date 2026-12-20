@@ -339,3 +339,7 @@ rig tasks, merged into the existing GLBs in Blender 5.3.1 as extra NLA tracks
   GunController sets Player3D.gun_aiming while aiming in the heist,
   ModelLoader.drive_animation plays GunAim by speed (slow in place standing);
   gun stays on the right-hand bone.
+
+## Playtest fixes round (2026-12-20)
+- GunAim clip copied for free from Char_Husband.glb into Char_Cop.glb / Char_Guard.glb (same Mixamo skeleton, rotation channels mapped by bone name, hips translation dropped) so police/guards aim with gun in hand; bullets spawn at muzzle.
+- tire_screech.ogg rebuilt from the existing ElevenLabs original (1.4 s, pitched down, low-passed) — no new spend.

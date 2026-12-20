@@ -615,6 +615,11 @@ static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 		bone_gun.name = "Gun"
 		attach.add_child(bone_gun)
 		var bone_held := weapon_model(weapon)
+		# Chunky cartoon scale: at real size the pistol was too short for the
+		# two-handed GunAim grip and the front hand held empty air.
+		var gun_scale := 1.5 if weapon == &"pistol" else 1.3
+		bone_gun.scale = Vector3.ONE * gun_scale
+		bone_gun.position = Vector3(0, 0, -0.04) # grip sits between both hands
 		if bone_held != null:
 			bone_gun.add_child(bone_held)
 		# Grip at the origin, barrel along +Z, bore ~0.12 above the grip.
