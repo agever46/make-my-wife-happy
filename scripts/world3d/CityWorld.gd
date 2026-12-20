@@ -1023,37 +1023,57 @@ const FORMAL_IDS := [&"city_bank", &"downtown_bank", &"agency", &"police", &"hos
 const GARAGE_IDS := [&"garage", &"quick_lube", &"speedy_garage", &"fire_station"]
 
 ## Landmark buildings with Meshy models (Phase B, 2026-12-20): building id -> model file in assets/models.
-## The model replaces the code shell, scaled non-uniformly to the building rect/height; colliders, door
-## triggers and signs stay code. If the GLB is missing the old code building renders (fallback).
+## The model replaces the code shell; colliders, door triggers and signs stay code.
+## If the GLB is missing the old code building renders (fallback).
 const LANDMARK_MODELS := {&"home": "Bld_home", &"city_bank": "Bld_bank", &"mall": "Bld_mall",
 	&"casino": "Bld_casino", &"police": "Bld_police", &"hospital": "Bld_hospital", &"hotel": "Bld_hotel",
 	&"car_dealer": "Bld_dealer", &"garage": "Bld_garage", &"gun_shop": "Bld_gunshop"}
 ## Yaw (degrees) that brings each model's front to +Z, checked in a lineup render: all face +Z already
-## except the dealer, whose glass front faces -X.
+## except the dealer, whose glass showroom front faces -X and whose modelled door is on a plain
+## side face; the glass front goes to the street and a code door is drawn on it at the mat (below).
 const LANDMARK_YAW := {"Bld_dealer": 90.0}
+## Fix round (2026-12-20): per-building display size (width, height, depth) chosen near the concept
+## proportions instead of squashing/stretching to the old code rect+height. Landmarks may stand taller
+## than the code building and narrower than the lot; the front is aligned to the street wall so doors,
+## mats and triggers still line up. [size, front_out, x_off]: front_out pushes the facade past the wall
+## line (casino/police facades sit back inside their model AABB, behind steps/plinth), x_off shifts the
+## model sideways so its door lands on the door_x mat.
+const LANDMARK_FIT := {
+	&"home": [Vector3(10.0, 5.6, 8.0), 0.0, 0.0],
+	&"city_bank": [Vector3(11.0, 6.4, 9.8), 0.0, 0.0],
+	&"mall": [Vector3(10.0, 5.0, 6.6), 0.0, 0.0],
+	&"casino": [Vector3(10.0, 7.0, 8.8), 0.5, 0.0],
+	&"police": [Vector3(16.5, 7.2, 9.8), 0.45, 0.0],
+	&"hospital": [Vector3(19.0, 6.6, 11.0), 0.0, 0.0],
+	&"hotel": [Vector3(6.4, 10.5, 6.0), 0.0, 0.0],
+	&"car_dealer": [Vector3(9.0, 4.0, 6.4), 0.1, 0.0],
+	&"garage": [Vector3(8.6, 4.9, 8.4), 0.0, 0.0],
+	&"gun_shop": [Vector3(9.0, 5.4, 7.4), 0.0, 0.0],
+}
 
 
-## Spawn the Meshy shell for a landmark building, fitted to its rect footprint and height, front facing
-## the street (face +1 = front to +Z, -1 = front to -Z). Returns false when there is no model file.
-func _add_landmark_model(root: Node3D, id: StringName, rect: Rect2, h: float, face: float) -> bool:
+## Spawn the Meshy shell for a landmark building at its LANDMARK_FIT display size, front facing the
+## street (face +1 = front to +Z, -1 = front to -Z) and aligned to the street wall. Returns a Dictionary
+## {height, center, size, front_out} for sign/plinth placement, or {} when there is no model file.
+func _add_landmark_model(root: Node3D, id: StringName, rect: Rect2, face: float) -> Dictionary:
 	if not LANDMARK_MODELS.has(id):
-		return false
+		return {}
 	var model_name: String = LANDMARK_MODELS[id]
 	var path := "res://assets/models/%s.glb" % model_name
 	if not ResourceLoader.exists(path):
-		return false
+		return {}
 	var scene := load(path) as PackedScene
 	if scene == null:
-		return false
+		return {}
 	var node := scene.instantiate() as Node3D
 	if node == null:
-		return false
+		return {}
 	var wrap := Node3D.new()
 	wrap.name = "LandmarkModel"
 	root.add_child(wrap)
 	node.rotation.y = deg_to_rad(float(LANDMARK_YAW.get(model_name, 0.0)) + (0.0 if face > 0.0 else 180.0))
 	wrap.add_child(node)
-	# Measure the rotated model, then scale/offset so it fills the rect exactly and sits on the ground.
+	# Measure the rotated model, then scale to the display size and sit it on the ground.
 	var aabb := AABB()
 	var first := true
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
@@ -1063,12 +1083,19 @@ func _add_landmark_model(root: Node3D, id: StringName, rect: Rect2, h: float, fa
 		first = false
 	if first or aabb.size.x <= 0.0 or aabb.size.y <= 0.0 or aabb.size.z <= 0.0:
 		wrap.queue_free()
-		return false
+		return {}
+	var fit: Array = LANDMARK_FIT.get(id, [Vector3(rect.size.x, 4.0, rect.size.y), 0.0, 0.0])
+	var size: Vector3 = fit[0]
+	var front_out: float = fit[1]
+	var x_off: float = fit[2]
 	var c := rect.get_center()
-	wrap.scale = Vector3(rect.size.x / aabb.size.x, h / aabb.size.y, rect.size.y / aabb.size.z)
-	wrap.position = Vector3(c.x - aabb.get_center().x * wrap.scale.x,
-		-aabb.position.y * wrap.scale.y, c.y - aabb.get_center().z * wrap.scale.z)
-	return true
+	var wall_z: float = rect.end.y if face > 0.0 else rect.position.y
+	# Front AABB edge on the street wall line (plus front_out), centred on the lot (plus x_off).
+	var centre := Vector3(c.x + x_off, 0.0, wall_z + face * (front_out - size.z * 0.5))
+	wrap.scale = Vector3(size.x / aabb.size.x, size.y / aabb.size.y, size.z / aabb.size.z)
+	wrap.position = Vector3(centre.x - aabb.get_center().x * wrap.scale.x,
+		-aabb.position.y * wrap.scale.y, centre.z - aabb.get_center().z * wrap.scale.z)
+	return {"height": size.y, "center": centre, "size": size, "front_out": front_out}
 
 
 ## A decorative box on a wall. `wall` is a point on the wall surface, `dir` the outward normal (axis aligned),
@@ -1414,10 +1441,18 @@ func _build_building(id: StringName) -> void:
 	root.name = String(id)
 	add_child(root)
 	var c := rect.get_center()
-	var landmark := _add_landmark_model(root, id, rect, h, float(b["face"]))
-	# plinth at the foot, walls, white cornice under the roof, layered roof slab
-	var plinth := PlaceholderFactory.box(root, "Plinth", Vector3(rect.size.x + 0.26, 0.55, rect.size.y + 0.26),
-		Vector3(c.x, 0.0, c.y), wall_color.darkened(0.3), 0.04)
+	var lm := _add_landmark_model(root, id, rect, float(b["face"]))
+	var landmark := not lm.is_empty()
+	var display_h: float = lm.get("height", h)
+	# plinth at the foot (sized to the model footprint for landmarks, not the whole lot),
+	# walls, white cornice under the roof, layered roof slab
+	var plinth_size := Vector3(rect.size.x + 0.26, 0.55, rect.size.y + 0.26)
+	var plinth_pos := Vector3(c.x, 0.0, c.y)
+	if landmark:
+		var lm_size: Vector3 = lm["size"]
+		plinth_size = Vector3(lm_size.x + 0.3, 0.55, lm_size.z + 0.3)
+		plinth_pos = lm["center"]
+	var plinth := PlaceholderFactory.box(root, "Plinth", plinth_size, plinth_pos, wall_color.darkened(0.3), 0.04)
 	plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var walls := _box(root, "Walls", Vector3(rect.size.x, h, rect.size.y), Vector3(c.x, 0.0, c.y), wall_color, 0.08, true)
 	if landmark:
@@ -1463,6 +1498,10 @@ func _build_building(id: StringName) -> void:
 	var door_color := Color(0.45, 0.28, 0.18) if is_house else accent.darkened(0.3)
 	if not landmark:
 		_door_detail(root, door_wall, dir, accent, door_color, is_formal, not (is_shop and rect.size.x >= 7.5))
+	elif id == &"car_dealer":
+		# The model's own door is on its side face; draw the entrance on the glass front, on the mat.
+		_door_detail(root, Vector3(dx, 0.0, wall_z + face * float(lm["front_out"])), dir, accent,
+			Color(0.25, 0.45, 0.65), false, false)
 	_box(root, "Mat", Vector3(2.2, 0.08, 0.9), Vector3(dx, 0.0, wall_z + face * 1.55), Color(0.85, 0.35, 0.3), 0.02)
 	# a roll-up door for the garages and the fire station, on whichever side of the entrance has room
 	var rollup_x := -999.0
@@ -1540,21 +1579,35 @@ func _build_building(id: StringName) -> void:
 		&"casino": "CASINO", &"police": "POLICE", &"hospital": "HOSPITAL", &"hotel": "HOTEL",
 		&"car_dealer": "CARS", &"gun_shop": "GUNS", &"garage": "GARAGE"}
 	if BIG_SIGNS.has(id):
-		var big := Label3D.new()
-		big.name = "BigSign"
-		big.text = BIG_SIGNS[id]
-		big.font_size = 128
-		big.pixel_size = 0.011
-		big.outline_size = 18
-		big.outline_modulate = Color(0.16, 0.1, 0.07)
-		big.modulate = Color(1.0, 0.9, 0.55) if id != &"police" else Color(0.75, 0.85, 1.0)
-		big.double_sided = false
-		big.position = Vector3(c.x, h - 0.95, wall_z + face * 0.32)
-		if face < 0.0:
-			big.rotation.y = PI
-		big.visibility_range_end = 130.0
-		big.visibility_range_end_margin = 10.0
-		root.add_child(big)
+		# Warm cream/gold letters matching the UI, rendered at double resolution (font 256 at half
+		# pixel size = same world size, no pixelation), emboldened, clean dark outline plus a soft
+		# drop-shadow copy behind. Centred on the building (model centre for landmarks), sitting
+		# just above the roofline so the letters never cover the roof; code buildings keep them
+		# high on the facade.
+		var sign_font := FontVariation.new()
+		sign_font.base_font = ThemeDB.fallback_font
+		sign_font.variation_embolden = 0.55
+		var sign_x: float = (lm["center"] as Vector3).x if landmark else c.x
+		var sign_pos := Vector3(sign_x, display_h + 0.42, wall_z + face * (float(lm.get("front_out", 0.0)) + 0.3)) \
+			if landmark else Vector3(c.x, h - 0.95, wall_z + face * 0.32)
+		for layer in 2:
+			var big := Label3D.new()
+			big.name = "BigSign" if layer == 1 else "BigSignShadow"
+			big.text = BIG_SIGNS[id]
+			big.font = sign_font
+			big.font_size = 256
+			big.pixel_size = 0.0055
+			big.outline_size = 26 if layer == 1 else 30
+			big.outline_modulate = Color(0.23, 0.13, 0.06) if layer == 1 else Color(0.1, 0.06, 0.04, 0.55)
+			big.modulate = (Color(1.0, 0.93, 0.72) if id != &"police" else Color(0.82, 0.9, 1.0)) \
+				if layer == 1 else Color(0.1, 0.06, 0.04, 0.55)
+			big.double_sided = false
+			big.position = sign_pos if layer == 1 else sign_pos + Vector3(face * 0.07, -0.07, -face * 0.03)
+			if face < 0.0:
+				big.rotation.y = PI
+			big.visibility_range_end = 130.0
+			big.visibility_range_end_margin = 10.0
+			root.add_child(big)
 	# planters at the front corners, clear of the door and the sign post
 	var post_x := dx + 2.6 if dx + 2.6 < rect.end.x - 0.4 else dx - 2.6
 	for planter_x in [rect.position.x + 0.9, rect.end.x - 0.9]:
@@ -1601,11 +1654,11 @@ func _build_building(id: StringName) -> void:
 	icon.shaded = false
 	icon.no_depth_test = true
 	icon.render_priority = 3
-	icon.position = Vector3(dx, h + 1.8, wall_z + face * 0.5)
+	icon.position = Vector3(dx, display_h + 1.8, wall_z + face * 0.5)
 	root.add_child(icon)
 	var tw := icon.create_tween().set_loops()
-	tw.tween_property(icon, "position:y", h + 2.1, 0.8).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(icon, "position:y", h + 1.8, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(icon, "position:y", display_h + 2.1, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(icon, "position:y", display_h + 1.8, 0.8).set_trans(Tween.TRANS_SINE)
 	if Campaign.DESTINATIONS.has(id) and Campaign.DESTINATIONS[id].has("difficulty"):
 		var level := Difficulty.get_level(Campaign.DESTINATIONS[id]["difficulty"])
 		sign_label.text = "%s\n(%s)" % [b["title"], level["name"]]
