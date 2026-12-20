@@ -25,15 +25,20 @@ var map_size := Vector2(-1, -1)
 ## Added to the zoom distance, e.g. while driving fast.
 var extra_distance := 0.0
 
-## Turning the view (only where `rotatable` is on: the city and the heists): Q / R, or hold the RIGHT (or middle) mouse button and drag.
+## Turning the top view (where `rotatable` is on, and everywhere the chase camera exists, home included):
+## Q / R, or hold the RIGHT (or middle) mouse button and drag. So the mouse can always turn the camera,
+## even after V switched the chase camera off.
 ## Lets you walk round a building to see its door. `yaw` is in radians, 0 = the normal view.
 var rotatable := false
 var yaw := 0.0
 var _yaw_goal := 0.0
 var _dragging := false
 
-## Chase camera (third person, behind the character, like a shooter): only where `chase_available` is on (the city, see `enable_chase`).
+## Chase camera (third person, behind the character, like a shooter): only where `chase_available` is on
+## (home, the city and the heists, see `enable_chase`).
 ## The mouse looks around (captured while playing), V switches back to the top view; the choice is remembered.
+## While the top view is on, a hint at the bottom of the screen says how to get the mouse camera back (V),
+## because a stray V press otherwise looks like a broken camera that even a restart does not fix.
 ## On foot the keys walk relative to the view (`yaw`, the city copies it to `Player3D.input_yaw`); in the car the view swings behind the car
 ## (`follow_yaw`) unless the mouse was moved in the last second. Wheel / + / - zoom.
 var chase_available := false
@@ -68,6 +73,7 @@ var _captured := false
 var _chase_focus := Vector3.ZERO
 
 var camera: Camera3D
+var _hint: Label
 var distance: float = 15.0
 var _distance_goal: float = 15.0
 var _focus := Vector3(11.0, 0.0, 5.0)
@@ -83,32 +89,73 @@ func _ready() -> void:
 	camera.fov = fov
 	camera.current = true
 	add_child(camera)
+	_build_hint()
 	_focus = _clamped_focus(_player_position() - Vector3(0.0, 0.0, look_ahead_north), distance)
 	_apply()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if chase_available:
-		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
-			set_chase(not chase)
-			return
-		if chase and event is InputEventMouseMotion and _captured:
+## Small line at the bottom of the screen, only while the mouse camera is off / not captured.
+func _build_hint() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 9
+	add_child(layer)
+	_hint = Label.new()
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint.position = Vector2(-320, -64)
+	_hint.size = Vector2(640, 40)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_font_size_override("font_size", 22)
+	_hint.add_theme_color_override("font_color", Color.WHITE)
+	_hint.add_theme_color_override("font_outline_color", Color(0.15, 0.08, 0.05))
+	_hint.add_theme_constant_override("outline_size", 8)
+	layer.add_child(_hint)
+
+
+## True while the chase camera should own the mouse right now.
+func _want_capture() -> bool:
+	return chase and capture_allowed and GameManager.is_playing() and not get_tree().paused
+
+
+## Camera input lives in _input, not _unhandled_input: a HUD panel under the cursor must not
+## swallow mouse motion and freeze the camera.
+func _input(event: InputEvent) -> void:
+	if not chase_available and not rotatable:
+		return
+	# V only while actually playing with no menu / phone / console open (those turn
+	# capture_allowed off), so typing or clicking in a menu can never kill the mouse camera.
+	if chase_available and capture_allowed and GameManager.is_playing() and not get_tree().paused \
+			and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
+		set_chase(not chase)
+		get_viewport().set_input_as_handled()
+		return
+	if chase:
+		# Look around whenever the chase camera should own the mouse, even if the OS just
+		# released the capture (Alt-Tab, Esc, click outside): _process re-captures it, and
+		# in the meantime the relative motion still turns the view instead of doing nothing.
+		if event is InputEventMouseMotion and _want_capture():
 			var motion := event as InputEventMouseMotion
 			yaw -= motion.relative.x * CHASE_SENS
 			_yaw_goal = yaw
 			_pitch_adjust = clampf(_pitch_adjust + motion.relative.y * CHASE_SENS, -0.35, 0.9)
 			_idle = 0.0
-			return
-	if rotatable and not chase:
-		if event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE or event.button_index == MOUSE_BUTTON_RIGHT):
-			_dragging = event.pressed
-		elif event is InputEventMouseMotion and _dragging:
-			_yaw_goal -= event.relative.x * 0.008
-		elif event is InputEventKey and event.pressed and not event.echo:
-			if event.physical_keycode == KEY_Q:
-				_yaw_goal += PI / 4.0
-			elif event.physical_keycode == KEY_R:
-				_yaw_goal -= PI / 4.0
+		return
+	# Top view: right / middle drag turns it (home included, see the note at `rotatable`).
+	if not capture_allowed or not GameManager.is_playing() or get_tree().paused:
+		_dragging = false
+		return
+	if event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE or event.button_index == MOUSE_BUTTON_RIGHT):
+		_dragging = event.pressed
+	elif event is InputEventMouseMotion and _dragging:
+		_yaw_goal -= event.relative.x * 0.008
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if (rotatable or chase_available) and not chase and event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_Q:
+			_yaw_goal += PI / 4.0
+		elif event.physical_keycode == KEY_R:
+			_yaw_goal -= PI / 4.0
 	if event is InputEventMouseButton and event.pressed:
 		if chase and not chase_wheel_zoom:
 			pass
@@ -150,7 +197,7 @@ func _zoom(amount: float) -> void:
 	set_distance(_distance_goal + amount)
 
 
-## Turns the chase camera on for this scene (the city). The saved choice decides whether it starts on (default: on).
+## Turns the chase camera on for this scene (home, city, heist). The saved choice decides whether it starts on (default: on).
 func enable_chase() -> void:
 	chase_available = true
 	var cfg := ConfigFile.new()
@@ -175,6 +222,7 @@ func set_chase(on: bool, save: bool = true) -> void:
 		_yaw_goal = 0.0 # back to the normal top view
 		_fade_walls_between(Vector3.ZERO, Vector3.ZERO, true)
 	chase = on
+	_dragging = false
 	if save:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS_PATH)
@@ -189,10 +237,18 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	if chase_available:
-		var want := chase and capture_allowed and GameManager.is_playing() and not get_tree().paused
-		if want != _captured:
-			_captured = want
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
+		var want := _want_capture()
+		# Re-assert the capture every frame, do not only set it on a change: the OS, Esc,
+		# Alt-Tab or another node (CrimeHUD) can release / hide the mouse behind our back,
+		# and with change-only setting the cursor then stays free, hits the screen edge and
+		# the camera looks broken until the scene changes. This heals itself next frame.
+		if want:
+			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif _captured:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_captured = want
+		_update_hint(want)
 		camera.fov = lerpf(camera.fov, CHASE_FOV if chase else fov, 1.0 - exp(-6.0 * delta))
 		if chase:
 			_process_chase(delta)
@@ -202,6 +258,19 @@ func _process(delta: float) -> void:
 	var wanted := _clamped_focus(_player_position() - Vector3(0.0, 0.0, look_ahead_north).rotated(Vector3.UP, yaw), distance)
 	_focus = _focus.lerp(wanted, 1.0 - exp(-follow_speed * delta))
 	_apply()
+
+
+func _update_hint(want: bool) -> void:
+	if _hint == null:
+		return
+	if not GameManager.is_playing() or get_tree().paused or not capture_allowed:
+		_hint.text = "" # a menu / phone / console / pause screen has its own UI
+	elif not chase:
+		_hint.text = "TOP VIEW  -  press V for the mouse camera"
+	elif want and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_hint.text = "Click the game to capture the mouse"
+	else:
+		_hint.text = ""
 
 
 func _process_chase(delta: float) -> void:

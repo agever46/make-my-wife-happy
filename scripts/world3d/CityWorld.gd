@@ -266,6 +266,7 @@ func _physics_process(delta: float) -> void:
 	_update_chase_hud()
 	_update_job(delta)
 	player.input_yaw = rig.yaw
+	player.mouse_control = not rig.chase and not driving # top view (V): click-to-walk, like at home
 	rig.follow_yaw = (car.rotation.y + PI) if driving else null
 	rig.capture_allowed = not phone.is_open() and not DebugConsole.is_open()
 	if patrol != null:

@@ -57,6 +57,7 @@ var _nav_station: Station3D = null
 var _nav_item: Item3D = null
 var _auto_work := false
 var _mouse_down := false
+var _right_down_pos := Vector2.INF # right press: drop/pick on release, unless it was a camera drag
 var _stuck := 0.0
 var _detour_left := 0.0
 var _detour_sign := 1.0
@@ -310,14 +311,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_mouse_down = click.pressed
 			if click.pressed:
 				_click_at(click.position)
-		elif click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
-			_cancel_nav()
-			if is_instance_valid(held_item):
-				drop_item()
+		elif click.button_index == MOUSE_BUTTON_RIGHT:
+			if click.pressed:
+				_right_down_pos = click.position
+			elif _right_down_pos != Vector2.INF and click.position.distance_to(_right_down_pos) < 8.0:
+				# A plain right click, not a right-drag turning the top-view camera (CameraRig).
+				_cancel_nav()
+				if is_instance_valid(held_item):
+					drop_item()
+				else:
+					var item := _nearest_item()
+					if item != null:
+						give_item(item)
+				_right_down_pos = Vector2.INF
 			else:
-				var item := _nearest_item()
-				if item != null:
-					give_item(item)
+				_right_down_pos = Vector2.INF
 	elif event is InputEventMouseMotion and _mouse_down and _nav_station == null and _nav_item == null:
 		# Dragging: keep walking towards the cursor.
 		var floor_point = _floor_point(event.position)

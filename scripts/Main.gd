@@ -42,9 +42,10 @@ func _process(_delta: float) -> void:
 		return
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("players") as Player3D
-		if _player != null:
-			_player.mouse_control = false # mouse looks around in chase view; WASD walks
 	if _player != null:
+		# Chase view: the mouse looks around, WASD walks. Top view (V): click-to-walk is back,
+		# so the mouse is never completely dead at home.
+		_player.mouse_control = not _rig.chase
 		_player.input_yaw = _rig.yaw
 	_rig.capture_allowed = get_node_or_null("HomeMenu") == null and get_node_or_null("Tutorial") == null and not DebugConsole.is_open()
 
