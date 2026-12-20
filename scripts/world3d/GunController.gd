@@ -1,7 +1,7 @@
 class_name GunController
 extends Node
 ## Gives the husband a gun for the heist: aims at the mouse cursor on the floor (top view) or at the crosshair in the middle of the screen (chase camera), shoots while the left mouse button is held.
-## Child of the Player3D. Bullets fly at 0.8 m, so cover works.
+## Child of the Player3D. Bullets leave from the gun's muzzle, at hand height.
 
 var player: Player3D
 var aim_direction := Vector3(0, 0, 1)
@@ -50,6 +50,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if player.dead or not GameManager.is_playing():
 		player.look_override = null
+		player.gun_aiming = false
 		return
 	var rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	var point = rig.aim_point(Bullet3D.HEIGHT, player.global_position) if rig != null and rig.chase else _floor_point()
@@ -59,6 +60,7 @@ func _physics_process(delta: float) -> void:
 		if to.length() > 0.2:
 			aim_direction = to.normalized()
 	player.look_override = aim_direction
+	player.gun_aiming = true # GunAim clip raises the arm to aim
 	if _arm != null:
 		_arm.rotation.x = -1.45 # arm up, pointing where we look
 	_cooldown -= delta
@@ -66,12 +68,26 @@ func _physics_process(delta: float) -> void:
 		_fire()
 
 
+## Where the bullet leaves: the gun's muzzle marker (on the hand bone / ArmR gun),
+## falling back to the gun node, then to chest height in front of the player.
+func _muzzle_position() -> Vector3:
+	var visual := player.get_node("Visual") as Node3D
+	var muzzle := visual.find_child("Muzzle", true, false) as Node3D
+	if muzzle != null:
+		return muzzle.global_position
+	var gun := visual.find_child("Gun", true, false) as Node3D
+	if gun != null:
+		return gun.global_position + aim_direction * 0.35
+	return player.global_position + Vector3(0, 1.25, 0) + aim_direction * 0.5
+
+
 func _fire() -> void:
 	_cooldown = weapon["interval"]
+	var from := _muzzle_position()
 	for i in int(weapon["pellets"]):
 		var spread: float = weapon["spread"]
 		var dir := aim_direction.rotated(Vector3.UP, deg_to_rad(randf_range(-spread, spread)))
-		Bullet3D.fire(player.get_parent(), player.global_position + dir * 0.7, dir, weapon["speed"], weapon["damage"], &"player")
+		Bullet3D.fire(player.get_parent(), from, dir, weapon["speed"], weapon["damage"], &"player")
 	Sfx.play("shot_%s" % String(Campaign.equipped), -3.0, 0.04)
 	# A kick.
 	var visual := player.get_node("Visual") as Node3D

@@ -569,12 +569,24 @@ static func weapon_model(weapon: StringName) -> Node3D:
 	return model
 
 
+## Barrel-tip distance from the grip per weapon (the GLB bounds: barrel along +Z).
+const MUZZLE_LENGTH := {&"pistol": 0.32, &"smg": 0.38, &"shotgun": 0.64, &"rifle": 0.76}
+
+
+## Marks where bullets leave the gun, so GunController can spawn them at the muzzle.
+static func _add_muzzle(gun: Node3D, _weapon: StringName, offset: Vector3) -> void:
+	var muzzle := Marker3D.new()
+	muzzle.name = "Muzzle"
+	muzzle.position = offset
+	gun.add_child(muzzle)
+
+
 ## A chunky cartoon gun in the right hand (ArmR pivot). Replaces the gun it already holds.
 static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 	var arm := model.find_child("ArmR", true, false) as Node3D
 	if arm == null:
-		# Rigged Meshy character: hang the gun on the right-hand bone. The arm does not
-		# raise to aim (no ArmR pivot), so the gun follows the walk/run swing instead.
+		# Rigged Meshy character: hang the gun on the right-hand bone. The GunAim
+		# clip (husband) raises the arm to aim; other rigged characters swing it.
 		var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
 		if skeleton == null:
 			return
@@ -605,6 +617,8 @@ static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 		var bone_held := weapon_model(weapon)
 		if bone_held != null:
 			bone_gun.add_child(bone_held)
+		# Grip at the origin, barrel along +Z, bore ~0.12 above the grip.
+		_add_muzzle(bone_gun, weapon, Vector3(0, 0.12, MUZZLE_LENGTH.get(weapon, 0.32)))
 		return
 	var old := arm.find_child("Gun", false, false)
 	if old != null:
@@ -620,6 +634,8 @@ static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 		held.rotation.x = PI * 0.5
 		held.position = Vector3(0, -0.62, 0)
 		gun.add_child(held)
+		# The 90-degree turn maps the barrel (+Z) onto the arm's -Y and the bore height onto +Z.
+		_add_muzzle(gun, weapon, Vector3(0, -0.62 - MUZZLE_LENGTH.get(weapon, 0.32), 0.12))
 		return
 	var dark := Color(0.2, 0.2, 0.25)
 	var wood := Color(0.45, 0.28, 0.16)
@@ -639,6 +655,7 @@ static func attach_gun(model: Node3D, weapon: StringName = &"pistol") -> void:
 		_:
 			box(gun, "Barrel", Vector3(0.08, 0.1, 0.34), Vector3(0, -0.7, 0.17), dark, 0.02)
 			box(gun, "Grip", Vector3(0.07, 0.16, 0.08), Vector3(0, -0.82, 0.05), wood, 0.02)
+	_add_muzzle(gun, weapon, Vector3(0, -0.7, MUZZLE_LENGTH.get(weapon, 0.32)))
 
 
 static func _vault_door(r: Node3D) -> void:

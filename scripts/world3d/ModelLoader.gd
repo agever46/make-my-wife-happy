@@ -61,25 +61,28 @@ static func spawn(model_name: String) -> Node3D:
 	return PlaceholderFactory.make(model_name)
 
 
-## Drive a rigged Meshy character's Walking/Running animation from its ground speed (m/s).
+## Drive a rigged Meshy character's Walking/Running (or GunAim while aiming) animation from its ground speed (m/s).
 ## Code placeholder characters have no AnimationPlayer, so this is a no-op for them and
 ## their LegL/ArmL pivot swinging keeps working as before.
-static func drive_animation(model: Node3D, speed: float) -> void:
+static func drive_animation(model: Node3D, speed: float, aiming: bool = false) -> void:
 	if model == null:
 		return
-	var ap := model.get_meta("anim_player", null) as AnimationPlayer
+	var ap := (model.get_meta("anim_player") if model.has_meta("anim_player") else null) as AnimationPlayer
 	if ap == null:
 		ap = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if ap == null:
 			return
 		model.set_meta("anim_player", ap)
-		for anim_name in ap.get_animation_list():
-			var anim := ap.get_animation(anim_name)
-			if anim != null:
-				anim.loop_mode = Animation.LOOP_LINEAR
+		for anim_name in ["Walking", "Running", "GunAim", "Sitting"]:
+			if ap.has_animation(anim_name):
+				ap.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	var want := "Walking"
 	var rate := 0.12 # standing: a gentle idle sway instead of a frozen A-pose
-	if speed >= 2.6 and ap.has_animation("Running"):
+	if aiming and ap.has_animation("GunAim"):
+		# Walk Forward While Shooting: arm raised to aim; slow in place when standing.
+		want = "GunAim"
+		rate = clampf(speed / 1.4, 0.18, 1.6)
+	elif speed >= 2.6 and ap.has_animation("Running"):
 		want = "Running"
 		rate = clampf(speed / 4.0, 0.8, 1.6)
 	elif speed >= 0.15:

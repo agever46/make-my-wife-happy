@@ -321,3 +321,21 @@ fit via ModelLoader.FIXES (origin centre, front +Z, scale/lift per cell):
 - Interact_CoffeeMachine task 01a29238-2f21-76a0-b264-fbb580b02977
 Home dressing in code (HouseBuilder._build_home_dressing): wall pictures,
 kitchen backsplash, rug pattern, floor/pendant lamps, plants by the TV.
+
+## Library animations round (2026-12-20)
+Owner approved 9 Meshy credits total (3 library animations x 3 credits; balance
+174 -> 165, verified). Applied via Meshy animate API to the existing Phase A
+rig tasks, merged into the existing GLBs in Blender 5.3.1 as extra NLA tracks
+(Walking/Running, mesh, skins and textures preserved):
+- Wife rig 01a29063-97d9-713c-9e14-098afabab415, animate task
+  01a29245-a63e-700d-a493-b58bb8425b8a (6 credits): action 32 Chair Sit Idle
+  Female -> clip `Sitting` (looping seated idle, replaces the code pose in
+  Wife3D._pose_seated), action 52 Sit to Stand Transition Female -> clip
+  `SitToStand` (played at 1.5x when she gets up to cook; walk waits for it).
+- Husband rig 01a29060-24a4-7780-9c2c-00062f5d6eb9, animate task
+  01a29247-50b6-7561-9959-22ea16fba814 (3 credits): action 234 Walk Forward
+  While Shooting -> clip `GunAim` (chosen over bow/rifle/crouch variants as
+  the pistol-appropriate aim; two-handed grip, arm raised). Wired:
+  GunController sets Player3D.gun_aiming while aiming in the heist,
+  ModelLoader.drive_animation plays GunAim by speed (slow in place standing);
+  gun stays on the right-hand bone.

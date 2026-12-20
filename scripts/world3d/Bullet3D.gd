@@ -1,6 +1,7 @@
 class_name Bullet3D
 extends Node3D
-## A cartoon bullet. Flies in a straight line at 0.8 m height (so counters, crates and half walls are COVER),
+## A cartoon bullet. Flies in a straight line at the height it was fired from (the player's
+## gun muzzle; enemies fire at HEIGHT, 0.8 m, so counters and crates are cover from them),
 ## and hits whatever is first on its way. team "player" hits enemies and walls, team "enemy" hits the player and walls.
 
 const LAYER_PLAYER := 1
@@ -23,7 +24,8 @@ static func fire(parent: Node, from: Vector3, direction: Vector3, speed: float, 
 	bullet.damage = dmg
 	bullet.team = shooter_team
 	parent.add_child(bullet)
-	bullet.global_position = Vector3(from.x, HEIGHT, from.z)
+	# Respect a real muzzle height; a ground-level origin (enemies) uses the cover height.
+	bullet.global_position = Vector3(from.x, from.y if from.y > 0.05 else HEIGHT, from.z)
 	bullet.look_at(bullet.global_position + bullet.velocity, Vector3.UP)
 	return bullet
 
