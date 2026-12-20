@@ -7,8 +7,63 @@ const DIR := "res://audio/"
 const WARN_RATIO := 0.25        # below this share of the Wife-O-Meter the warning pulse starts
 const WARN_EVERY := 3.0         # seconds between warning pulses
 const MAX_VOICES := 12
-const MUSIC_DB := -16.0         # the background music sits well under the effects
+const MUSIC_DB := -10.0         # the background music sits well under the effects
 const LOOP_TTL := 0.2           # a dynamic loop stops this long after the last set_loop() call (so a freed scene never leaves it running)
+
+## Per-file loudness compensation (dB), measured 2026-12-20: the raw files span ~35 dB
+## (shot_pistol/alarm/cash_register near-silent, busted/car_escape clipping), so every
+## id is pulled toward the same loudness before the call-site volume is added.
+const GAIN := {
+	"alarm_loop": 17.5,
+	"bullet_hit_wall": -5.5,
+	"busted": -9.0,
+	"buy": 8.0,
+	"car_crash_big": 3.0,
+	"car_door": -3.0,
+	"car_escape_a": -9.0,
+	"car_scrape_a": -3.0,
+	"car_scrape_b": -3.5,
+	"cash_register": 20.0,
+	"coin": 3.0,
+	"day_win": -7.5,
+	"denied": -6.0,
+	"dog_bark": -7.0,
+	"drop": 3.0,
+	"engine_die": -3.5,
+	"engine_start": -2.0, # ElevenLabs v3a 2026-12-20, peak -3 dB
+	"engine_start_old": -2.0, # ElevenLabs v3b sputtering start, worn cars
+	"engine_worn": 7.0,
+	"escaped": -7.5,
+	"game_over": -6.5,
+	"heat_up": 4.5,
+	"hit_player": -3.5,
+	"loot_pickup": 6.5,
+	"meter_warning": -7.0,
+	"music_chase": 0.5,
+	"music_city": -3.5,
+	"music_day": -7.0,
+	"music_heist": -6.0,
+	"police_arrive": -6.5,
+	"police_car_ram": 3.5,
+	"quest_failed": -7.0,
+	"shot_enemy": 20.0,
+	"shot_pistol": 20.0,
+	"shot_shotgun": 15.0,
+	"shot_smg": -8.5,
+	"siren_near": 13.5,
+	"step_done": 19.5,
+	"step_wood": 6.5,
+	"ui_click": 9.0,
+	"upgrade_bought": 4.0,
+	"vault_open_a": -9.0,
+	"vault_open_b": -7.0,
+	"weapon_switch": 4.5,
+	"wife_angry": -5.0,
+	"wife_happy": 4.5,
+	"work_loop": 6.0,
+}
+## music_city / music_chase end with 1-2 s of silence; loop before it so there is no gap.
+const LOOP_END := {"music_city": 59.0, "music_chase": 57.9}
 
 var _cache := {}
 var _voices: Array[AudioStreamPlayer] = []
@@ -67,7 +122,7 @@ func play(id: String, volume_db: float = 0.0, pitch_jitter: float = 0.0) -> void
 	if voice == null:
 		voice = _voices[0]
 	voice.stream = stream
-	voice.volume_db = volume_db
+	voice.volume_db = volume_db + float(GAIN.get(id, 0.0))
 	voice.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	voice.play()
 
@@ -103,7 +158,7 @@ func set_loop(channel: String, id: String, volume_db: float = 0.0, pitch: float 
 		entry["id"] = id
 		player.stream = stream
 		player.play()
-	player.volume_db = volume_db
+	player.volume_db = volume_db + float(GAIN.get(id, 0.0))
 	player.pitch_scale = maxf(pitch, 0.05)
 
 
@@ -132,6 +187,8 @@ func _loop_stream(id: String) -> AudioStream:
 		if stream != null and "loop" in stream:
 			stream = stream.duplicate()
 			stream.loop = true
+			if LOOP_END.has(id) and "loop_end" in stream:
+				stream.loop_end = float(LOOP_END[id])
 		_loop_cache[id] = stream
 	return _loop_cache[id]
 
@@ -179,7 +236,7 @@ func _play_music(id: String, immediate := false) -> void:
 		_music_tween.kill()
 	if immediate or not _music.playing:
 		_music.stream = stream
-		_music.volume_db = MUSIC_DB
+		_music.volume_db = MUSIC_DB + float(GAIN.get(id, 0.0))
 		_music.play()
 		return
 	_music_tween = create_tween()
@@ -187,7 +244,7 @@ func _play_music(id: String, immediate := false) -> void:
 	_music_tween.tween_callback(func() -> void:
 		_music.stream = stream
 		_music.play())
-	_music_tween.tween_property(_music, "volume_db", MUSIC_DB, 0.8)
+	_music_tween.tween_property(_music, "volume_db", MUSIC_DB + float(GAIN.get(id, 0.0)), 0.8)
 
 
 func stop_music(fade := 1.5) -> void:

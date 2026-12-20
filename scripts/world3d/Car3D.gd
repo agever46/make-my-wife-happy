@@ -24,7 +24,8 @@ var driven := false:
 		if not ai_controlled and is_inside_tree():
 			Sfx.play("car_door", -4.0, 0.04)
 			if driven and not broken:
-				Sfx.play("engine_start", -4.0)
+				# A worn-out car sputters to life; a healthy one starts clean.
+				Sfx.play("engine_start_old" if condition < WORN_CONDITION else "engine_start", -4.0)
 ## Police cars: driven by the Pursuit (ai_throttle / ai_steer), no wear, no breakdowns, their own model.
 var ai_controlled := false
 var ai_throttle := 0.0
@@ -137,9 +138,10 @@ func _physics_process(delta: float) -> void:
 		if horn and not _horn_down:
 			Sfx.play("car_horn", -3.0, 0.03)
 		_horn_down = horn
-		if absf(steer) > 0.7 and absf(speed) > 8.0 and Time.get_ticks_msec() - _last_screech_ms > 1500:
+		# Screech only on a truly extreme turn at speed, rarely and quietly.
+		if absf(steer) > 0.95 and absf(speed) > maxf(10.0, max_speed * 0.85) and Time.get_ticks_msec() - _last_screech_ms > 3000:
 			_last_screech_ms = Time.get_ticks_msec()
-			Sfx.play("tire_screech", -6.0, 0.06)
+			Sfx.play("tire_screech", -14.0, 0.06)
 	_update_smoke(delta)
 	_update_engine_sound()
 

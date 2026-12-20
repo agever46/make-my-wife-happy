@@ -244,3 +244,38 @@ door trigger stays at `door_x` (dealer door is on the model's side face).
 | `assets/models/Bld_gunshop.glb` | gun_shop, 9x8, 3.6 | 28532 | 01a2908d-0d7d-70f7-b2b9-d45e65badc5a |
 Verified 2026-12-20 in Godot 4.3: City renders with all ten landmark shells, fronts facing the street,
 zero script errors. Godot extracted textures next to each GLB (`Bld_<name>_0.jpg`, `_1.png`, `_2.png`).
+
+## Sound fix round 2 (2026-12-20, local synthesis, no spend)
+Playtest: groaning/laughing sound on entering car; tire screech too frequent/loud/long.
+Root cause: ElevenLabs `engine_start.ogg` was mostly silence (0.4-1.2s) then a pure-tone
+sweep 1930->705->380 Hz — a vocal-like groan, not an engine. `engine_idle`/`engine_worn`
+are clean low loops (~100 Hz) and were kept.
+- `audio/engine_start.ogg` REPLACED: locally synthesized (numpy+ffmpeg, mono ogg q4) starter
+  crank (pulsed 52 Hz saw + filtered noise) -> ignition rev (58->115 Hz harmonics) -> idle
+  settle, 1.25s, peak -2.3 dB. Original ElevenLabs mp3 kept in docs/sound-originals/.
+- `audio/pickup.ogg` REPLACED (was silent, -63 dB peak): synthesized two-note chime
+  (988/1319/1976 Hz sines), 0.38s, peak -3.6 dB.
+- `audio/tire_screech.ogg` trimmed 1.48s -> 0.55s with fade, peak -5.1 -> -10.6 dB;
+  trigger in Car3D now |steer|>0.95 and speed>max(10, 85% max_speed), cooldown 3000ms,
+  call-site -14 dB (was steer>0.7, speed>8, 1500ms, -6 dB).
+- `engine_start` v2 (2026-12-20): owner rejected v1 synthesis (did not sound like an
+  engine start). Re-synthesized locally (numpy/scipy, no spend): key click + solenoid
+  clunk, starter gear-mesh whine (~1.2 kHz harmonics + 800-2500 Hz band noise) amplitude/
+  frequency-wobbled by uneven ~11 Hz compression pulses with low crank thumps and intake
+  puffs, irregular first firings (weak/near-misfire pulses), exhaust impulse-response
+  resonances, rev flare ~1350 rpm settling to ~750 rpm idle (25 Hz firing rate), 1.42s
+  mono ogg q4, peak -3 dB. Alternative slower/deeper variant (8.6 Hz crank, 840 Hz whine,
+  1.5s) delivered as engine_start_v2b.ogg for owner choice; not in game.
+- `engine_start` v3 (2026-12-20): owner also rejected v2 synthesis. Two ElevenLabs
+  variants generated (owner approved <=200 credits; 2 s each): A "Real car engine
+  starting: key turn click, starter motor cranking whine for half a second, gasoline
+  engine ignites and revs briefly, then settles into steady idle rumble. Close
+  recording, dry, no music, no voices." B "Old small hatchback car starting up:
+  starter cranks twice, engine catches with a sputter, exhaust putters into idle.
+  Realistic field recording inside car, no speech, no music." Originals
+  docs/sound-originals/engine_start_v3{a,b}_elevenlabs_2026-12-20.mp3; mono ogg q4
+  peak -3 dB previews engine_start_v3{a,b}.ogg. Spectral check: A low ~100 Hz rumble
+  throughout; B ~1.2 kHz starter whine then low idle; no vocal sweep in either.
+  Owner approved BOTH (2026-12-20): A installed as `audio/engine_start.ogg` (healthy
+  car), B installed as `audio/engine_start_old.ogg` (worn car, condition < 35),
+  selected in Car3D driven setter.

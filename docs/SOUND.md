@@ -100,3 +100,10 @@ Wiring: `scripts/autoload/Sfx.gd` plays `audio/<id>.ogg`; a missing file is sile
 About 70 sounds are missing. Suggested order: P1 of sections 1, 2, 3 (driving, chase, guns, alarm) + city_ambience + music_city/chase/heist, then the rest.
 Implementation notes: the engine and the siren are *dynamic* (they need code that sets pitch/volume every frame), the rest are plain `Sfx.play(id)` calls to add at the right place. Music should crossfade between city / chase / heist.
 Record every file in `docs/ASSETS.md` (tool, date, prompt) like the first sounds.
+
+## Fix round 2 (2026-12-20)
+engine_start groan traced to the file itself (tone sweep); synthesis attempts rejected
+by owner; final: ElevenLabs v3a clean start (healthy car) + v3b sputtering start as
+engine_start_old (worn car, condition < 35), both owner-approved. pickup was silent;
+replaced with synthesized chime (0.38s).
+tire_screech trimmed to 0.55s, quieter, extreme-turn-only trigger. See docs/ASSETS.md.
